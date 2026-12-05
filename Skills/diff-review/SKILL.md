@@ -5,9 +5,9 @@ type: injector
 disable-model-invocation: true
 user-invocable: false
 defaultSkill: true
-version: "1.3.0"
+version: "1.5.0"
 frameworkCompatibility: ">=0.108.0"
-lastUpdated: "2026-11-24"
+lastUpdated: "2026-12-04"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [code-review, git, json-schema]
@@ -47,13 +47,17 @@ The reviewer receives exactly these inputs:
 What makes this review lightweight is a **count-first** read, the same pattern the framework's prior-art sweep uses:
 
 1. **Count before reading.** Run `git diff --numstat <base>...<branch>` to list every changed file with its added and removed line counts, and `git log --oneline <base>..<branch>` to list the commits. Record the file list, the per-file counts and the totals in the findings document's `budget` block before any hunk is read. The dot counts differ on purpose: for `git log`, `A..B` is the commit range `^A B`; for `git diff`, `A..B` compares the two endpoints and `A...B` compares from their merge base, so only the three-dot form confines the diff to the branch's own commits once `<base>` has moved on. Every `git diff` the reviewer runs uses three dots; `git log` keeps two. A numstat row of `-` `-` is a binary file: list it in `budget.binaryFiles[]` by path, count it as 0 lines in the totals and treat it as changed but unreadable. Never invent a line count for it and never drop it — a binary file in the range is itself something the `scope-declared` check must see.
-2. **Read within caps, with function context.** Read the hunks with `git diff -W <base>...<branch>` — `-W` is git's built-in `--function-context`, which widens each hunk to its whole enclosing function, and the three dots keep the merge-base form. A defect that lives between new code and the unchanged code of the same function — a value the unchanged lines set, a cleanup or a warning they owe — is invisible from the hunk alone. When the caller confines the review to named commits rather than a branch range, run `git show -W <sha>` for each named commit instead. The caps come from `review-criteria.json` → `budget`: `filesReadInFull` (default 20) and `diffLinesReadInFull` (default 2600), counted in function-context lines — record that basis as `budget.lineCountBasis: "function-context"` in the findings document, so `diffLinesRead` and each `countedNotRead` line count are never mistaken for hunk-only counts. The caller may override either. Read files in `budget.readOrder`: files the issue declares in `Files to modify:` first, then test files, then the remaining files by diff size ascending, so the files most likely to decide the verdict are read while budget remains.
+2. **Read within caps, with function context.** Read the hunks with `git diff -W <base>...<branch>` — `-W` is git's built-in `--function-context`, which widens each hunk to its whole enclosing function, and the three dots keep the merge-base form. A defect that lives between new code and the unchanged code of the same function — a value the unchanged lines set, a cleanup or a warning they owe — is invisible from the hunk alone. When the caller confines the review to named commits rather than a branch range, run `git show -W <sha>` for each named commit instead. The caps come from `review-criteria.json` → `budget`: `filesReadInFull` (default 20) and `diffLinesReadInFull` (default 2600), counted in function-context lines — record that basis as `budget.lineCountBasis: "function-context"` in the findings document (`"mixed"` or `"hunk-only"` when the range holds files with no enclosing function, below), so `diffLinesRead` and each `countedNotRead` line count are never mistaken for hunk-only counts. The caller may override either. Read files in `budget.readOrder`: files the issue declares in `Files to modify:` first, then test files, then the remaining files by diff size ascending, so the files most likely to decide the verdict are read while budget remains.
+
+   **A file with no enclosing function is read hunk-only.** In a data, configuration or prose format — JSON, YAML, TOML, Markdown, plain text, CSV, a lock file — there is no function for `-W` to widen to, so `-W` widens each hunk to the whole file. Read such a file with `git diff <base>...<branch> -- <path>` (or `git show <sha> -- <path>`), without `-W`, and count it against `diffLinesReadInFull` at its hunk lines: the lines of its hunks as `git diff` prints them, context included, the basis the 1500 hunk-only default was set against. Its widening is then never read and never counted, so it alone cannot push a range into `countedNotRead`. A source file keeps `-W` even where a hunk falls outside any function, such as a top-level constant.
+
+   **The basis names the mix.** Set `budget.lineCountBasis` from the files in the range: `"function-context"` when every file was read with `-W`, `"hunk-only"` when every file has no enclosing function and was read without it, and `"mixed"` when the range holds both kinds — a source file's count is then in function-context lines and the other files' counts in hunk lines, which the rule above decides by file format.
 3. **Search the same file for callers.** For each changed function, search its own file for the function's callers — a search, not a full-file read, as `state-composition` already does for other writers — and judge the change against those call sites: a changed return shape, a newly thrown error, a dropped side effect or a new precondition is a defect where an unchanged caller in that file still relies on the old behavior. Cite the call site's file and line in the finding.
 4. **Report what was not read.** A file not read in full because a cap was reached is listed in `budget.countedNotRead[]` with its path and line count. Counted-not-read files are never silently dropped or omitted: the count is itself evidence, and the verdict rule below caps a review that could not read everything at `warn`.
 
 Every criterion is still evaluated against what was read; the `budget` block tells the consumer how complete the read was.
 
-**The line cap is re-derived for function-context reads** — `diffLinesReadInFull` moves from 1500 to 2600 because the 1500 default was set against hunk-only lines, and reading each hunk with its enclosing function widens the same change by about 1.7× (measured on a JavaScript commit: 152 hunk lines became 263 function-context lines). 1500 × 1.7 is 2550, rounded up to 2600 so that a range the hunk-only read covered in full does not land in `countedNotRead`, and cap its verdict at `warn`, from the widening alone. `filesReadInFull` stays 20: function context widens each file's read, not the number of files.
+**The line cap is re-derived for function-context reads** — `diffLinesReadInFull` moves from 1500 to 2600 because the 1500 default was set against hunk-only lines, and reading each hunk with its enclosing function widens the same change by about 1.7× (measured on a JavaScript commit: 152 hunk lines became 263 function-context lines). 1500 × 1.7 is 2550, rounded up to 2600 so that a range the hunk-only read covered in full does not land in `countedNotRead`, and cap its verdict at `warn`, from the widening alone. `filesReadInFull` stays 20: function context widens each file's read, not the number of files. The 1.7× rests on the hunk-only rule for files with no enclosing function: a JSON, YAML or Markdown file has no function for `-W` to stop at, so its widening is the whole file and no single factor bounds it, which is why such a file is read hunk-only and counted at its hunk lines rather than measured against 2600 at a widened size — the 1.7× then applies to source files alone, as it was measured.
 
 **The correctness criteria leave the caps unchanged** — `filesReadInFull` and `diffLinesReadInFull` are not raised for them — because they judge the same function-context hunks the read already covers: they add evaluation per hunk, not lines read. Where `state-composition` needs to know who else writes a structure, the reviewer searches the repository for that structure's name rather than reading further files in full, so the lookup costs a search, not budget.
 
@@ -83,9 +87,39 @@ The reviewer's final message is **one JSON document and nothing else**, valid ag
 - `issue`, `range`, `budget` — what was reviewed and how completely.
 - `findings[]` — one entry per finding: `criterion` id, `file`, `line` (null when the finding is not line-anchored, such as a commit message), `status` of `pass` / `warn` / `fail`, and `evidence` quoting or locating what was seen. Same shape as the framework's `findings-schema.json` entries so review tooling can read both. A finding whose evidence describes a defect is `warn` or `fail`, never `pass`; a `pass` finding's evidence says why the code is correct (`review-criteria.json` → `findingsPolicy.describedDefect`).
 - `preExisting` / `outsideScope` — optional booleans on a finding, set when the defect predates the range or lies outside the acceptance criteria, so a consumer can file it rather than fix it. A flag never turns a defect into a `pass`: the finding keeps the criterion's severity.
+- `impact` — optional on a finding: `low`, `normal` or `high`, defined below.
 - `verdict` — **exactly one** of `pass`, `warn`, `fail`, derived by `review-criteria.json` → `verdict`: any `fail` finding → `fail`; otherwise any `warn` finding or a non-empty `countedNotRead[]` → `warn`; otherwise `pass`.
 
 The gate acts on `verdict` and routes `findings[]` without reading prose. No recommendation text, no summary paragraph.
+
+### Impact
+
+`impact` is an optional judgment of what follows from a finding, so a consumer can tell a stale comment from a behavior defect raised under the same criterion. Absent means unspecified: documents written before the field, and consumers that ignore it, stay valid.
+
+- `low` — no behavior change follows from the finding: comment or documentation text, wording, naming.
+- `normal` — a behavior defect with a bounded effect: one path, one input class or one caller gets the wrong result, and nothing is lost or exposed.
+- `high` — data loss, a security fault, or a gate that passes when it should fail.
+
+Assign it from what the finding's evidence describes, not from the criterion: impact is independent of `severity`, so a `fail` finding can be `low` (a commit missing `Refs #N`) and a `warn` finding can be `high` (a `partial-failure-and-race` that can delete a user's file). Per criterion, as a starting point:
+
+- `spelling-policy`, `commit-refs` and `charter-conventions` findings on wording or naming are `low`; so is any finding, under any criterion, whose evidence is comment or documentation text only.
+- `security-obvious` and `path-containment` findings are `high`; so is an `error-path-outcome` finding that reports success, or exits 0, on a failure a gate or caller acts on.
+- The remaining criteria default to `normal` and move to `high` when the evidence shows data loss, an exposed secret or a gate passing when it should fail.
+
+Set `impact` on `warn` and `fail` findings; leave it off `pass` findings. It never changes the finding's `status` or the `verdict` — the verdict rule above reads `status` alone.
+
+Example — a comment left describing the old behavior, raised under a behavior criterion but with no behavior change:
+
+```json
+{
+  "criterion": "cross-site-inconsistency",
+  "file": "src/config.js",
+  "line": 12,
+  "status": "warn",
+  "evidence": "The comment above loadConfig still reads \"returns null when the file is missing\"; the changed body now returns {}. Only the comment is stale: every caller in the range already handles {}.",
+  "impact": "low"
+}
+```
 
 ## Optional Extension: anti-pattern-analysis
 

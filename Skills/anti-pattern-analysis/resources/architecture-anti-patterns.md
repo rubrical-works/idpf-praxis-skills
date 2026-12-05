@@ -1,5 +1,5 @@
 # Architecture Anti-Patterns
-**Version:** v0.26.0
+**Version:** v0.27.0
 
 System design and structural issues that affect the overall codebase.
 

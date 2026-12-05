@@ -1,5 +1,5 @@
 # TDD Failure Diagnostic Flowchart
-**Version:** v0.26.0
+**Version:** v0.27.0
 ## Primary Decision: Which Phase?
 ```
 Test behaved unexpectedly

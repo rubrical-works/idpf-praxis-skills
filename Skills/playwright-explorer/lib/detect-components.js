@@ -110,14 +110,25 @@ function detectChromium(dryRunOutput) {
 /**
  * Detect system dependencies (Linux only).
  * @param {string} platform - OS platform (e.g., 'linux', 'win32', 'darwin')
- * @param {string} depsOutput - Output from `npx playwright install-deps --dry-run`
- * @returns {{ component: string, installed?: boolean, skipped?: boolean, missingDeps?: string[] }}
+ * @param {string|null|undefined} depsOutput - Output from `npx playwright install-deps --dry-run`.
+ *   Null, undefined or empty output (the command failed or printed nothing) yields
+ *   `installed: false` with an `error`, never a thrown TypeError.
+ * @returns {{ component: string, installed?: boolean, skipped?: boolean, missingDeps?: string[], error?: string }}
  */
 function detectSystemDeps(platform, depsOutput) {
   if (platform !== 'linux') {
     return {
       component: 'System Dependencies',
       skipped: true
+    };
+  }
+
+  if (!depsOutput) {
+    return {
+      component: 'System Dependencies',
+      installed: false,
+      missingDeps: [],
+      error: 'System dependency check produced no output. Run: npx playwright install-deps --dry-run'
     };
   }
 
@@ -141,27 +152,64 @@ function detectSystemDeps(platform, depsOutput) {
 }
 
 /**
- * Detect stale browser binaries (version mismatch).
- * @param {string} packageVersion - Installed Playwright package version
- * @param {string|null} browserVersion - Installed browser revision/version
- * @returns {{ component: string, stale: boolean }}
+ * Extract a Playwright browser revision number from a revision string or an
+ * ms-playwright install directory name (e.g. '1140' or 'chromium-1140').
+ * @param {string|number|null|undefined} value
+ * @returns {string|null} The revision digits, or null when value is not a revision
  */
-function detectStaleBrowser(packageVersion, browserVersion) {
-  if (!browserVersion || packageVersion !== browserVersion) {
+function toRevision(value) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const match = String(value).trim().match(/^(?:chromium-)?(\d+)$/i);
+  return match ? match[1] : null;
+}
+
+/**
+ * Detect stale browser binaries (revision mismatch).
+ *
+ * Both arguments are Playwright browser REVISIONS — the same scheme — never the
+ * Playwright package version (e.g. '1.48.0') or the Chromium version
+ * (e.g. '130.0.6723.31'), which are different schemes and never equal.
+ *
+ * @param {string|number} expectedRevision - The Chromium revision the installed
+ *   Playwright expects: the `revision` of the `chromium` entry in
+ *   `playwright-core/browsers.json` (e.g. '1140' for Playwright 1.48.0), or the
+ *   `chromium-<rev>` directory named by `npx playwright install --dry-run`.
+ * @param {string|number|null} installedRevision - The installed Chromium revision:
+ *   a revision ('1140') or its ms-playwright directory name ('chromium-1140');
+ *   null when no Chromium is installed.
+ * @returns {{ component: string, stale: boolean, error?: string }}
+ */
+function detectStaleBrowser(expectedRevision, installedRevision) {
+  const expected = toRevision(expectedRevision);
+  if (expected === null) {
     return {
       component: 'Browser Version',
-      stale: true
+      stale: true,
+      error: `Expected browser revision "${expectedRevision}" is not a Playwright browser revision (e.g. "1140"). Pass the chromium revision from browsers.json, not the package version.`
+    };
+  }
+
+  const installed = toRevision(installedRevision);
+  if (installedRevision !== null && installedRevision !== undefined && installed === null) {
+    return {
+      component: 'Browser Version',
+      stale: true,
+      error: `Installed browser revision "${installedRevision}" is not a Playwright browser revision (e.g. "1140" or "chromium-1140").`
     };
   }
 
   return {
     component: 'Browser Version',
-    stale: false
+    stale: installed === null || installed !== expected
   };
 }
 
 /**
  * Format component status array into human-readable summary.
+ * A component carrying an `error` is rendered with that error, so a misuse or
+ * missing-output result is never shown as a plain mismatch or "not installed".
  * @param {Array} components - Array of component status objects
  * @returns {string} Formatted status summary
  */
@@ -169,6 +217,9 @@ function formatStatusSummary(components) {
   return components.map(c => {
     if (c.skipped) {
       return `  - ${c.component}: skipped (not applicable)`;
+    }
+    if (c.error) {
+      return `  ✗ ${c.component}: ${c.error}`;
     }
     if (c.stale === false) {
       return `  ✓ ${c.component}`;

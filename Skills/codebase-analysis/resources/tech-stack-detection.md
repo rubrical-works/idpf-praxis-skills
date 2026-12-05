@@ -1,5 +1,5 @@
 # Tech Stack Detection Guide
-**Version:** v0.26.0
+**Version:** v0.27.0
 **Purpose:** Patterns for detecting technology stacks from codebase analysis
 ## Language Detection
 ### By File Extension

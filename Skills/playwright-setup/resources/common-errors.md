@@ -1,5 +1,5 @@
 # Common Playwright Errors and Solutions
-**Version:** v0.26.0
+**Version:** v0.27.0
 ## Installation Errors
 ### "Executable doesn't exist"
 ```

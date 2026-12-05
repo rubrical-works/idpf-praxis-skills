@@ -18,17 +18,36 @@
 
 /**
  * Extract all visible text content from the page.
- * Excludes elements that are hidden (offsetParent === null).
+ * Walks text nodes, so text nested in several elements is emitted once (#426).
+ * Excludes text whose parent element renders no box (display:none, itself or
+ * an ancestor) or is visibility:hidden/collapse. A display:contents parent is
+ * judged by its nearest box-generating ancestor (#438). Not offsetParent, which is
+ * also null for visible position:fixed elements.
  * @param {Object} page - Playwright page object (injectable)
  * @returns {Promise<string>} Visible text content
  */
 async function extractVisibleText(page) {
   return page.evaluate(/* istanbul ignore next */ () => {
-    const elements = document.querySelectorAll('p, span, div, li, td, th, label, h1, h2, h3, h4, h5, h6');
+    const SHOW_TEXT = 4; // NodeFilter.SHOW_TEXT
+    const isVisible = (el) => {
+      // display:contents generates no box of its own, yet its children render:
+      // look past it to the nearest ancestor that does generate one (#438).
+      let box = el;
+      while (box && box.getClientRects().length === 0) {
+        if (window.getComputedStyle(box).display !== 'contents') return false;
+        box = box.parentElement;
+      }
+      if (!box) return false;
+      const { visibility } = window.getComputedStyle(el);
+      return visibility !== 'hidden' && visibility !== 'collapse';
+    };
+    const walker = document.createTreeWalker(document.body, SHOW_TEXT);
     const texts = [];
-    for (const el of elements) {
-      if (el.offsetParent !== null && el.textContent.trim()) {
-        texts.push(el.textContent.trim());
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.nodeValue.trim();
+      const parent = node.parentElement;
+      if (text && parent && isVisible(parent)) {
+        texts.push(text);
       }
     }
     return texts.join('\n');

@@ -1,7 +1,7 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.26.0",
-  "skillCount": 58,
+  "version": "0.27.0",
+  "skillCount": 59,
   "skills": [
     {
       "name": "anti-pattern-analysis",
@@ -222,10 +222,10 @@
       "name": "diff-review",
       "description": "Lightweight, unanchored per-diff code review against an issue's acceptance criteria and the project charter, emitting machine-readable findings",
       "triggers": [],
-      "version": "1.3.0",
+      "version": "1.5.0",
       "frameworkCompatibility": ">=0.108.0",
-      "lastUpdated": "2026-11-24",
-      "checksum": "309d9558fceefa5ead5496167d7048a7e2a12d864720c5e21cbcce3319c99cfb",
+      "lastUpdated": "2026-12-04",
+      "checksum": "e48af66248204583c62a5fd1f261c0b6dbaa8de77c8a547f3724efd2174860cd",
       "category": "code-quality",
       "categoryLabel": "Code Quality",
       "relevantTechStack": [
@@ -652,6 +652,36 @@
       "copyright": "\"Rubrical Works (c) 2026\""
     },
     {
+      "name": "mermaid-uml",
+      "description": "Draw UML diagrams (sequence, class, state, use case, activity, component, deployment and more) as Mermaid when a conversation asks for one. Writes a Markdown file holding a mermaid block, which renders on GitHub, plus a companion HTML file that renders the same diagram in any browser.",
+      "triggers": [
+        "uml",
+        "mermaid",
+        "sequence diagram",
+        "class diagram",
+        "state diagram",
+        "use case diagram",
+        "activity diagram",
+        "component diagram",
+        "deployment diagram"
+      ],
+      "version": "1.0.0",
+      "frameworkCompatibility": ">=0.60.0",
+      "lastUpdated": "2026-11-28",
+      "checksum": "83e4f4baefbb53599ab35a5e19a804ad08423acc025aaf7329802717a02a0a74",
+      "category": "documentation",
+      "categoryLabel": "Documentation",
+      "relevantTechStack": [
+        "mermaid",
+        "uml",
+        "diagrams",
+        "markdown",
+        "documentation"
+      ],
+      "defaultSkill": true,
+      "copyright": "\"Rubrical Works (c) 2026\""
+    },
+    {
       "name": "migration-patterns",
       "description": "Guide developers through database migration best practices including versioning, rollbacks, and zero-downtime strategies",
       "triggers": [],
@@ -746,10 +776,10 @@
       "name": "playwright-explorer",
       "description": "Interactive browser exploration using Playwright with natural language interaction, DOM reading, and session management",
       "triggers": [],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-11-24",
-      "checksum": "28a0ca041b162b23d0700256877353213171d47071ea1ea497667bde9b97a09c",
+      "lastUpdated": "2026-12-04",
+      "checksum": "775e7c410a1f108a5b3e35d5eb1ad31fe098c1aedd0b067fecbc5f7aaeb11e6c",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [

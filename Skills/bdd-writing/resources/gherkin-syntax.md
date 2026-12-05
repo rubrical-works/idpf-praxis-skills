@@ -1,5 +1,5 @@
 # Gherkin Syntax Reference
-**Version:** v0.26.0
+**Version:** v0.27.0
 ## Keywords
 ### Primary Keywords
 | Keyword | Purpose | Required |

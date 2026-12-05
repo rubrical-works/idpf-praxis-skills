@@ -21,8 +21,8 @@
         "diffLinesRead": { "type": "integer", "minimum": 0, "description": "Lines read, counted in the basis lineCountBasis names, against the diffLinesReadInFull cap" },
         "lineCountBasis": {
           "type": "string",
-          "enum": ["function-context"],
-          "description": "The basis diffLinesRead, countedNotRead lines and the diffLinesReadInFull cap are counted in: function-context lines, from git diff -W (or git show -W per named commit), each hunk widened to its enclosing function. Never omitted, so a consumer can tell these counts from hunk-only ones."
+          "enum": ["function-context", "mixed", "hunk-only"],
+          "description": "The basis diffLinesRead, countedNotRead lines and the diffLinesReadInFull cap are counted in. function-context: every file in the range has functions, and each was read with git diff -W (or git show -W per named commit), each hunk widened to its enclosing function. hunk-only: every file in the range has no enclosing function (JSON, YAML, Markdown and the like) and was read and counted at its hunk lines, without -W. mixed: the range holds both, so a source file's lines are function-context lines and a file with no enclosing function's lines are hunk lines. Never omitted, so a consumer can tell which counts are widened."
         },
         "countedNotRead": {
           "type": "array",
@@ -66,7 +66,8 @@
           "status": { "type": "string", "enum": ["pass", "warn", "fail"] },
           "evidence": { "type": "string", "minLength": 1, "description": "What was seen: a quoted line, a commit subject, or the AC a hunk maps to" },
           "preExisting": { "type": "boolean", "description": "Optional. The defect was already present before the range, so a consumer may file it rather than fix it. Never turns a defect into a pass." },
-          "outsideScope": { "type": "boolean", "description": "Optional. The defect lies outside the issue's acceptance criteria, so a consumer may file it rather than fix it. Never turns a defect into a pass." }
+          "outsideScope": { "type": "boolean", "description": "Optional. The defect lies outside the issue's acceptance criteria, so a consumer may file it rather than fix it. Never turns a defect into a pass." },
+          "impact": { "type": "string", "enum": ["low", "normal", "high"], "description": "Optional. The finding's impact, defined in SKILL.md's Output Contract: low (no behavior change follows), normal (a behavior defect with a bounded effect), high (data loss, a security fault, or a gate that passes when it should fail). Absent means unspecified. Never changes status or the verdict." }
         }
       }
     },

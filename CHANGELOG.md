@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2026-12-04
+
+A new `mermaid-uml` skill draws UML diagrams as Mermaid on request. It writes a Markdown file that renders on GitHub and a companion HTML page that renders the same diagram in any browser. It tells you when a diagram is approximated and declines types Mermaid cannot draw. `diff-review` findings can now carry an optional impact level, and files with no enclosing function no longer use up the read budget. `playwright-explorer` now picks the element a description names more reliably on real pages.
+
+**Upgrade notes:**
+- **New skill: `mermaid-uml` 1.0.0** (`invokable`). The HTML viewer loads Mermaid 12 from a CDN, so viewing it needs an internet connection.
+- **`diff-review` moved 1.3.0 → 1.5.0, so re-import to pick this up.** Findings may carry an optional `impact` field (`low`, `normal`, `high`); consumers that ignore unknown fields are unaffected.
+- **`playwright-explorer` moved 1.0.1 → 1.0.2.** Selector matching and DOM reading fixes; re-import to pick this up.
+
+### Added
+- **`mermaid-uml` skill (#436).** Sequence, class, state and use case diagrams are drawn natively. Activity, interaction overview, component, deployment, package and object diagrams are drawn as named approximations. Timing, communication, composite structure and profile diagrams are declined. Large subjects are split into an overview and detail diagrams.
+- **`diff-review` optional per-finding `impact` field (#435).**
+
+### Changed
+- **`diff-review` reads a file with no enclosing function hunk-only and counts it at hunk lines (#420)**, so non-code files no longer overrun the read budget; `lineCountBasis` records `mixed` and `hunk-only`.
+
+### Fixed
+- **`playwright-explorer` `data-testid` matching (#452–#455, #457).** It used to accept a partial or substring match; it now matches whole words, case-insensitively, including camelCase and dotted test IDs.
+- **`playwright-explorer` role and text strategies (#424, #450, #451, #456).** They used to take the first partial match and could inject page text into a selector; they now prefer whole-word matches and quote page text safely.
+- **`playwright-explorer` `resolveSelector`, `extractVisibleText` and `executeAction` (#423, #425, #426, #438, #443, #444, #448, #449).** Empty test IDs no longer resolve, nested text is no longer repeated, text in hidden parents is handled correctly, and the DOM is re-read after an action.
+- **`playwright-explorer` `detectSystemDeps` and `detectStaleBrowsers` threw on missing output (#427).**
+- **`mermaid-uml` viewer did not round-trip a label containing `<\/` or `<\!--` (#439).**
+
+### Repository
+- **Hub upgraded from v0.122.0 to v0.126.0.**
+- **The hub-path guard in `tests/workflows/deploy-dist-tracked-paths.test.js` parses JavaScript with espree (#468)** and resolves every candidate path through one resolver (#476). Follow-up fixes: #459–#464, #469, #470, #472, #477.
+- **The repository owns its release-notes scripts (#458, #282)**; `update-release-notes.js` no longer publishes a credentialed origin URL and stops retrying unrecoverable errors (#429, #430, #445), and `exec.js` keeps non-timeout failures distinct (#431).
+- **Test infrastructure:** Jest ignores `.tmp-wt-*` worktrees (#446), `npm test` no longer rewrites tracked `.min-mirror/` files (#447), and registry checksums are checked against every package (#440).
+- **Branch diff review skipped for this release (`--skip-review`).**
+
 ## [0.26.0] - 2026-11-24
 
 `diff-review` now reads each changed function in full, together with its callers in the same file, so it judges logic in context instead of only the changed lines. It also adds criteria for inconsistencies across call sites, partial failures, races and calls that have no time limit, and it no longer passes a review whose findings describe a defect. `playwright-explorer` now reads the DOM and resolves natural-language selectors on real pages: its page callbacks no longer expect an argument Playwright never passes, and the stale-browser status line is reported correctly. The distribution and single-skill deploy workflows are also hardened against script injection and against building or tagging the wrong commit.

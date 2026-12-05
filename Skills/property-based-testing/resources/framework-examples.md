@@ -1,5 +1,5 @@
 # Framework Examples
-**Version:** v0.26.0
+**Version:** v0.27.0
 
 Concrete examples for popular property-based testing frameworks.
 

@@ -49,9 +49,12 @@ Procedure:
    A numstat row of - - is a binary file: list it in budget.binaryFiles, count it as 0 lines,
    never invent a count for it.
 3. Read hunks with function context: run git diff -W main...work/142, which widens each hunk
-   to its whole enclosing function. Read within budget.filesReadInFull and
-   budget.diffLinesReadInFull, counting function-context lines, in budget.readOrder, and set
-   budget.lineCountBasis to "function-context".
+   to its whole enclosing function. A file with no enclosing function (JSON, YAML, TOML,
+   Markdown, plain text, CSV, a lock file) is read hunk-only instead: run
+   git diff main...work/142 -- <path>, without -W, and count it at its hunk lines.
+   Read within budget.filesReadInFull and budget.diffLinesReadInFull, in budget.readOrder,
+   and set budget.lineCountBasis to "function-context" when every file was read with -W,
+   "hunk-only" when every file was read without it, and "mixed" when the range holds both.
    List any file you could not read in full in budget.countedNotRead. Never drop one silently.
 4. For each changed function, search the same file for its callers (a search, not a full-file
    read) and judge the change against those call sites.

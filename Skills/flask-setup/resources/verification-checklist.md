@@ -1,5 +1,5 @@
 # Flask Setup Verification Checklist
-**Version:** v0.26.0
+**Version:** v0.27.0
 ## Visual Verification
 ### 1. Terminal Shows (venv)
 ```

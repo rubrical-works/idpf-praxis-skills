@@ -1,5 +1,5 @@
 # PostgreSQL Common Errors
-**Version:** v0.26.0
+**Version:** v0.27.0
 ## Connection Errors
 ### ECONNREFUSED
 ```
