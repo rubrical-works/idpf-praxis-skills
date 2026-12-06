@@ -1,5 +1,5 @@
 # TDD Explained for Beginners
-**Version:** v0.27.0
+**Version:** v0.28.0
 
 ## The TDD Cycle in Detail
 

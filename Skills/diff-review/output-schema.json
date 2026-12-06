@@ -59,6 +59,8 @@
         "type": "object",
         "required": ["criterion", "status", "evidence"],
         "additionalProperties": false,
+        "if": { "properties": { "status": { "const": "pass" } }, "required": ["status"] },
+        "then": { "not": { "required": ["title"] } },
         "properties": {
           "criterion": { "type": "string", "minLength": 1, "description": "A criterion id from review-criteria.json, or an extension's criterionPrefix followed by the checklist item" },
           "file": { "type": ["string", "null"], "description": "Path the finding is anchored to; null when not line-anchored" },
@@ -67,7 +69,8 @@
           "evidence": { "type": "string", "minLength": 1, "description": "What was seen: a quoted line, a commit subject, or the AC a hunk maps to" },
           "preExisting": { "type": "boolean", "description": "Optional. The defect was already present before the range, so a consumer may file it rather than fix it. Never turns a defect into a pass." },
           "outsideScope": { "type": "boolean", "description": "Optional. The defect lies outside the issue's acceptance criteria, so a consumer may file it rather than fix it. Never turns a defect into a pass." },
-          "impact": { "type": "string", "enum": ["low", "normal", "high"], "description": "Optional. The finding's impact, defined in SKILL.md's Output Contract: low (no behavior change follows), normal (a behavior defect with a bounded effect), high (data loss, a security fault, or a gate that passes when it should fail). Absent means unspecified. Never changes status or the verdict." }
+          "impact": { "type": "string", "enum": ["low", "normal", "high"], "description": "Optional. The finding's impact, defined in SKILL.md's Output Contract: low (no behavior change follows), normal (a behavior defect with a bounded effect), high (data loss, a security fault, or a gate that passes when it should fail). Absent means unspecified. Never changes status or the verdict." },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Optional, on warn and fail findings only: a pass finding carrying one is invalid. One plain-language sentence, written by the reviewer, stating the wrong behavior and the condition under which it happens and naming the component; no line numbers, commit hashes, code fragments or criterion phrase. Aim for at most 90 characters; 120 is the hard limit, and a longer title is rewritten, never clipped. A consumer that files the finding as an issue uses it as the issue title. Never changes status or the verdict." }
         }
       }
     },

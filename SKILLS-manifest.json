@@ -69,7 +69,7 @@
       "path": "Skills/debate-prism"
     },
     "diff-review": {
-      "version": "1.5.0",
+      "version": "1.6.0",
       "type": "injector",
       "category": "code-quality",
       "path": "Skills/diff-review"
@@ -223,8 +223,14 @@
       "category": "analysis",
       "path": "Skills/json-validator"
     },
+    "mermaid-cli-setup": {
+      "version": "1.0.1",
+      "type": "invokable",
+      "category": "devops",
+      "path": "Skills/mermaid-cli-setup"
+    },
     "mermaid-uml": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "invokable",
       "category": "documentation",
       "path": "Skills/mermaid-uml"
@@ -374,7 +380,7 @@
       "path": "Skills/resilience-patterns"
     },
     "responsibility-gate": {
-      "version": "1.0.1",
+      "version": "1.0.2",
       "type": "reference",
       "category": "devops",
       "path": "Skills/responsibility-gate"

@@ -5,9 +5,9 @@ type: injector
 disable-model-invocation: true
 user-invocable: false
 defaultSkill: true
-version: "1.5.0"
+version: "1.6.0"
 frameworkCompatibility: ">=0.108.0"
-lastUpdated: "2026-12-04"
+lastUpdated: "2026-12-06"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [code-review, git, json-schema]
@@ -88,6 +88,7 @@ The reviewer's final message is **one JSON document and nothing else**, valid ag
 - `findings[]` — one entry per finding: `criterion` id, `file`, `line` (null when the finding is not line-anchored, such as a commit message), `status` of `pass` / `warn` / `fail`, and `evidence` quoting or locating what was seen. Same shape as the framework's `findings-schema.json` entries so review tooling can read both. A finding whose evidence describes a defect is `warn` or `fail`, never `pass`; a `pass` finding's evidence says why the code is correct (`review-criteria.json` → `findingsPolicy.describedDefect`).
 - `preExisting` / `outsideScope` — optional booleans on a finding, set when the defect predates the range or lies outside the acceptance criteria, so a consumer can file it rather than fix it. A flag never turns a defect into a `pass`: the finding keeps the criterion's severity.
 - `impact` — optional on a finding: `low`, `normal` or `high`, defined below.
+- `title` — optional on a `warn` or `fail` finding: one plain-language sentence a consumer can file the finding under as an issue title, defined below.
 - `verdict` — **exactly one** of `pass`, `warn`, `fail`, derived by `review-criteria.json` → `verdict`: any `fail` finding → `fail`; otherwise any `warn` finding or a non-empty `countedNotRead[]` → `warn`; otherwise `pass`.
 
 The gate acts on `verdict` and routes `findings[]` without reading prose. No recommendation text, no summary paragraph.
@@ -118,6 +119,29 @@ Example — a comment left describing the old behavior, raised under a behavior 
   "status": "warn",
   "evidence": "The comment above loadConfig still reads \"returns null when the file is missing\"; the changed body now returns {}. Only the comment is stale: every caller in the range already handles {}.",
   "impact": "low"
+}
+```
+
+### Title
+
+`title` is an optional sentence the reviewer writes for a `warn` or `fail` finding, so a consumer that files the finding as an issue has a title that reads right at creation instead of one built from the criterion phrase and a clipped first sentence of `evidence`. The reviewer has just worked out the consequence; every later step sees only the evidence. The rule is `review-criteria.json` → `findingsPolicy.title`:
+
+- One sentence stating the wrong behavior and the condition under which it happens, from the caller's or user's side, naming the component.
+- No line numbers, commit hashes, code fragments or criterion phrase: those stay in `evidence`, `file` and `line`. The file may follow in parentheses.
+- About 90 characters. `output-schema.json` rejects a title over 120; a longer title is rewritten, never clipped.
+
+It is optional: documents written before the field, and findings without one, stay valid, and a consumer falls back to its own construction. A `pass` finding carrying a `title` is invalid, since there is nothing to file. Like `impact`, it never changes the finding's `status` or the `verdict`.
+
+Example — the `cross-site-inconsistency` finding a reviewer would otherwise leave to be titled from its evidence:
+
+```json
+{
+  "criterion": "cross-site-inconsistency",
+  "file": "src/config/store.js",
+  "line": 5,
+  "status": "warn",
+  "evidence": "src/config/store.js:5 now writes cfg.review.mode, but its reader loadReviewMode at src/config/store.js:12 still reads cfg.reviewMode.",
+  "title": "Saved review mode is never read back, so the default always applies (store.js)"
 }
 ```
 

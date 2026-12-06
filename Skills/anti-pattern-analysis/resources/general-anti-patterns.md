@@ -1,5 +1,5 @@
 # General Anti-Patterns
-**Version:** v0.27.0
+**Version:** v0.28.0
 
 Design and code smell patterns that apply across languages and frameworks.
 

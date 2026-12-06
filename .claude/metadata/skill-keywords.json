@@ -198,6 +198,15 @@
       "json",
       "validator"
     ],
+    "mermaid-cli-setup": [
+      "mermaid cli setup",
+      "install mmdc",
+      "mermaid cli",
+      "mmdc not found",
+      "render mermaid to svg",
+      "puppeteer chromium download",
+      "headless chromium shared libraries"
+    ],
     "mermaid-uml": [
       "uml",
       "mermaid",
@@ -403,6 +412,7 @@
     "i18n-setup": "platform",
     "install-node": "devops",
     "json-validator": "analysis",
+    "mermaid-cli-setup": "devops",
     "mermaid-uml": "documentation",
     "migration-patterns": "database",
     "mobile-emulator-setup": "devops",

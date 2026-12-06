@@ -1,0 +1,82 @@
+{
+  "$schema": "mermaid-cli-setup.config.schema.json",
+  "_description": "Volatile configuration for mermaid-cli-setup. Re-read at invocation by SKILL.md Step 0. Updating the supported majors, package name or command templates is a JSON edit plus a lastUpdated bump in SKILL.md.",
+  "version": "1.0.0",
+  "package": {
+    "name": "@mermaid-js/mermaid-cli",
+    "binary": "mmdc",
+    "browserPeer": "puppeteer",
+    "_note": "mmdc renders through Puppeteer, a peer dependency that npm 7+ installs automatically; Puppeteer downloads its own headless Chromium on install."
+  },
+  "mmdc": {
+    "targetMajor": 12,
+    "supportedMajors": [11, 12],
+    "versionPattern": "^v?(\\d+)\\.(\\d+)\\.(\\d+)",
+    "_note": "targetMajor is the major the install command pins. supportedMajors are the majors an existing install is accepted at without change. Checked against the npm registry on 2026-12-06 (latest 12.2.0, 11.x ends at 11.17.1)."
+  },
+  "prerequisites": {
+    "nodeMinimumVersion": "22.13.0",
+    "nodeDetectCommand": "node --version",
+    "npmDetectCommand": "npm --version",
+    "installNodeSkill": "install-node",
+    "_note": "nodeMinimumVersion is the engines.node floor of the targetMajor release. When Node or npm is missing or below the floor, route the user to the installNodeSkill and stop."
+  },
+  "detect": {
+    "locateCommand": {
+      "windows": "where mmdc",
+      "macos": "command -v mmdc",
+      "linux": "command -v mmdc"
+    },
+    "versionCommand": "mmdc --version"
+  },
+  "platforms": {
+    "windows": {
+      "installCommand": "npm install -g {package}@{major}",
+      "uninstallCommand": "npm uninstall -g {package}",
+      "notes": [
+        "Run from a normal (non-elevated) shell; npm installs global packages per user under %APPDATA%\\npm.",
+        "If mmdc is not found after install, confirm %APPDATA%\\npm is on PATH and open a new shell."
+      ]
+    },
+    "macos": {
+      "installCommand": "npm install -g {package}@{major}",
+      "uninstallCommand": "npm uninstall -g {package}",
+      "notes": [
+        "Do not prefix with sudo. If npm reports EACCES, the global prefix is root-owned; install Node through a version manager (see the install-node skill) instead."
+      ]
+    },
+    "linux": {
+      "installCommand": "npm install -g {package}@{major}",
+      "uninstallCommand": "npm uninstall -g {package}",
+      "notes": [
+        "Do not prefix with sudo. If npm reports EACCES, the global prefix is root-owned; install Node through a version manager (see the install-node skill) instead.",
+        "Headless Chromium needs system shared libraries a minimal or container image may lack; see linuxSharedLibraries."
+      ]
+    }
+  },
+  "verify": {
+    "sampleFile": "resources/sample.mmd",
+    "outputFileName": "mermaid-cli-setup-verify.svg",
+    "renderCommand": "mmdc -i \"{input}\" -o \"{output}\"",
+    "renderCommandWithPuppeteerConfig": "mmdc -i \"{input}\" -o \"{output}\" -p \"{puppeteerConfig}\"",
+    "successCheck": "The output file exists, is non-empty and contains an <svg element.",
+    "_note": "{input} is the absolute path of sampleFile, {output} a path under a fresh temp directory, {puppeteerConfig} a JSON file written beside it. -p is mmdc's --puppeteerConfigFile option, defined upstream at https://github.com/mermaid-js/mermaid-cli/blob/12.2.0/src/index.js#L287-L290. troubleshooting.noSandboxPuppeteerConfig, passed through it for the sandbox retry, is the workaround upstream documents at https://github.com/mermaid-js/mermaid-cli/blob/12.2.0/docs/linux-sandbox-issue.md, which also records both Chromium sandbox errors. Recorded excerpts are in tests/skills/mermaid-cli-setup-skill.test.js."
+  },
+  "troubleshooting": {
+    "globalRootCommand": "npm root -g",
+    "chromiumReinstallCommand": "npm exec --prefix \"{globalRoot}/{package}\" --no -- puppeteer browsers install chrome-headless-shell",
+    "_chromiumNote": "{globalRoot} is the output of globalRootCommand. npm exec --prefix runs the published puppeteer bin from the mmdc package's own node_modules/.bin, i.e. the puppeteer npm installed as mmdc's peer, so the browser build is the one mmdc looks for. --no makes npm refuse, not fetch, when that puppeteer is absent. mmdc 12 launches puppeteer with headless: 'shell' (chrome-headless-shell). Recorded outputs for a real install are in tests/skills/mermaid-cli-setup-skill.test.js.",
+    "puppeteerCacheLocations": {
+      "windows": "%USERPROFILE%\\.cache\\puppeteer",
+      "macos": "~/.cache/puppeteer",
+      "linux": "~/.cache/puppeteer"
+    },
+    "proxyEnvironmentVariables": ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"],
+    "noSandboxPuppeteerConfig": { "args": ["--no-sandbox"] },
+    "linuxSharedLibraries": {
+      "debian": "sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2",
+      "fedora": "sudo dnf install -y nss atk at-spi2-atk cups-libs libxkbcommon libXcomposite libXdamage libXrandr mesa-libgbm pango cairo alsa-lib",
+      "_note": "The usual set headless Chromium loads. On Debian/Ubuntu releases that ship the t64 transition, libasound2 is named libasound2t64. Read the missing library name from the error and install that package if it is not listed."
+    }
+  }
+}

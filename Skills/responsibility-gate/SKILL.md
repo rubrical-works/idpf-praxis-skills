@@ -3,9 +3,9 @@ name: responsibility-gate
 description: Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.
 type: reference
 disable-model-invocation: true
-version: "1.0.1"
+version: "1.0.2"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-10-17"
+lastUpdated: "2026-12-06"
 license: Complete terms in LICENSE.txt
 category: devops
 relevantTechStack: [skill-authoring, safety, installation, user-consent]
@@ -87,6 +87,7 @@ These install, configure, or modify software and MUST implement the gate:
 | `postgresql-integration` | Installs PostgreSQL client library. |
 | `observability-setup` | Installs OpenTelemetry SDK packages. |
 | `react-native-android-setup` | Installs JDK 17, Android command-line tools, SDK packages and Maestro; sets user environment variables and PATH; moves AVDs; admin phase changes OS networking and hypervisor settings and needs a reboot. Added 2026-10-17 (#343). |
+| `mermaid-cli-setup` | `npm install -g` of the Mermaid CLI (`mmdc`); its Puppeteer peer downloads headless Chromium into the user cache. Added 2026-12-06 (#482). |
 ### Borderline — reclassified in this audit
 | Skill | Original flag | Final classification | Reason |
 |---|---|---|---|

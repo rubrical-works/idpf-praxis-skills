@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.27.0
+**Version:** v0.28.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -25,7 +25,7 @@
 | command-spec-audit | 1.0.0 | 2026-04-02 | Active |
 | common-errors | 1.0.0 | 2026-03-17 | Active |
 | debate-prism | 1.0.2 | 2026-05-18 | Active |
-| diff-review | 1.5.0 | 2026-12-04 | Active |
+| diff-review | 1.6.0 | 2026-12-06 | Active |
 | digitalocean-app-setup | 2.0.0 | 2026-04-25 | Active |
 | drawio-generation | 1.0.0 | 2026-03-17 | Active |
 | electron-cross-build | 1.1.0 | 2026-09-10 | Active |
@@ -45,7 +45,8 @@
 | i18n-setup | 2.0.0 | 2026-04-25 | Active |
 | install-node | 2.0.0 | 2026-04-25 | Active |
 | json-validator | 1.0.1 | 2026-05-15 | Active |
-| mermaid-uml | 1.0.0 | 2026-11-28 | Active |
+| mermaid-cli-setup | 1.0.1 | 2026-12-06 | Active |
+| mermaid-uml | 1.1.0 | 2026-12-06 | Active |
 | migration-patterns | 1.0.0 | 2026-03-17 | Active |
 | mobile-emulator-setup | 1.0.0 | 2026-11-20 | Active |
 | mutation-testing | 1.0.0 | 2026-03-17 | Active |
@@ -59,7 +60,7 @@
 | react-native-android-setup | 1.1.0 | 2026-11-20 | Active |
 | render-project-setup | 2.0.0 | 2026-04-25 | Active |
 | resilience-patterns | 1.0.0 | 2026-04-01 | Active |
-| responsibility-gate | 1.0.1 | 2026-10-17 | Active |
+| responsibility-gate | 1.0.2 | 2026-12-06 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
 | sinatra-setup | 2.0.0 | 2026-04-25 | Active |
 | spar-exocortex | 1.0.1 | 2026-05-18 | Active |
@@ -114,6 +115,7 @@ Skills use independent semantic versioning, decoupled from the framework version
 - electron-error-capture - Interactive Electron error capture session with report generation
 - error-handling-patterns - Error hierarchy and API error responses
 - i18n-setup - Internationalization setup and locale management
+- mermaid-cli-setup - Guided install and verification of the Mermaid CLI (mmdc) and its headless Chromium
 - migration-patterns - Database schema versioning and rollback procedures
 - mutation-testing - Mutation testing operators and score interpretation
 - observability-setup - Application observability with logging, metrics, and tracing

@@ -33,7 +33,8 @@
       "properties": {
         "perCriterion": { "type": "string", "minLength": 1 },
         "lineAnchoring": { "type": "string", "minLength": 1 },
-        "describedDefect": { "type": "string", "minLength": 1, "description": "A finding whose evidence describes a defect is warn or fail, never pass; a pass finding's evidence states why the code is correct" }
+        "describedDefect": { "type": "string", "minLength": 1, "description": "A finding whose evidence describes a defect is warn or fail, never pass; a pass finding's evidence states why the code is correct" },
+        "title": { "type": "string", "minLength": 1, "description": "Optional. The rule for a warn or fail finding's title: one sentence naming the wrong behavior, its condition and the component; no line numbers, commit hashes, code or criterion phrase; about 90 characters, never clipped" }
       }
     },
     "verdict": {

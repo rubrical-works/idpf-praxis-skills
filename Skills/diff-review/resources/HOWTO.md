@@ -60,6 +60,7 @@ Procedure:
    read) and judge the change against those call sites.
 5. Evaluate every entry in criteria[]. Emit at least one finding per criterion: one pass
    finding when it holds, one finding per violation otherwise, at the criterion's severity.
+   Give each warn and fail finding a title by the rule in findingsPolicy.title.
 6. Derive the verdict from the verdict rule in review-criteria.json.
 
 Output: your final message is ONE JSON document valid against
@@ -85,15 +86,15 @@ The findings document the reviewer returned:
   "findings": [
     { "criterion": "hunk-maps-to-ac", "file": "src/routes/sessions.js", "line": 18, "status": "pass", "evidence": "Hunks at lines 18-44 implement the 201 and 401 responses (AC1, AC2)." },
     { "criterion": "hunk-maps-to-ac", "file": "src/auth/verify.js", "line": 9, "status": "pass", "evidence": "Credential check used by both responses (AC1, AC2)." },
-    { "criterion": "hunk-maps-to-ac", "file": "src/routes/health.js", "line": 3, "status": "warn", "evidence": "unrelated: adds a version string to the health endpoint; no AC asks for it." },
-    { "criterion": "scope-declared", "file": "src/routes/health.js", "line": null, "status": "fail", "evidence": "Changed file is absent from Files to modify (src/routes/sessions.js, src/auth/verify.js, tests/routes/sessions.test.js)." },
+    { "criterion": "hunk-maps-to-ac", "file": "src/routes/health.js", "line": 3, "status": "warn", "evidence": "unrelated: adds a version string to the health endpoint; no AC asks for it.", "title": "Health endpoint version string lands under an issue that does not ask for it (health.js)" },
+    { "criterion": "scope-declared", "file": "src/routes/health.js", "line": null, "status": "fail", "evidence": "Changed file is absent from Files to modify (src/routes/sessions.js, src/auth/verify.js, tests/routes/sessions.test.js).", "title": "Branch changes the health route, outside the issue's declared scope (health.js)" },
     { "criterion": "tests-present", "file": "tests/routes/sessions.test.js", "line": 12, "status": "pass", "evidence": "Tests 'returns 201 with a session id' and 'returns 401 without a stack trace' cover AC1 and AC2." },
     { "criterion": "tests-authentic", "file": "tests/routes/sessions.test.js", "line": 31, "status": "pass", "evidence": "Both tests drive the route through the HTTP layer and assert on the response body, not on verify() internals." },
     { "criterion": "charter-conventions", "file": null, "line": null, "status": "pass", "evidence": "Express and Jest only; both are in the charter Tech Stack." },
     { "criterion": "security-obvious", "file": "src/routes/sessions.js", "line": 40, "status": "pass", "evidence": "401 body is the fixed string 'invalid credentials'; the caught error is logged, not returned." },
     { "criterion": "commit-refs", "file": null, "line": null, "status": "pass", "evidence": "3 commits (a1f09c2, 7be4d10, c93e5a7) each carry Refs #142." },
     { "criterion": "spelling-policy", "file": null, "line": null, "status": "pass", "evidence": "No spelling policy declared in CHARTER.md." },
-    { "criterion": "no-debug-leftovers", "file": "src/auth/verify.js", "line": 22, "status": "warn", "evidence": "console.log('verify', username) left in the credential path." },
+    { "criterion": "no-debug-leftovers", "file": "src/auth/verify.js", "line": 22, "status": "warn", "evidence": "console.log('verify', username) left in the credential path.", "title": "Credential check logs every username it verifies (verify.js)" },
     { "criterion": "error-path-outcome", "file": "src/routes/sessions.js", "line": 38, "status": "pass", "evidence": "The catch around verify() responds 401 and returns; no path after a failed verify sends 201." },
     { "criterion": "edge-input", "file": "src/auth/verify.js", "line": 9, "status": "pass", "evidence": "Rejects a missing, null or empty username or password before comparing; credentials are compared whole, never by substring." },
     { "criterion": "path-containment", "file": null, "line": null, "status": "pass", "evidence": "No path in the range is built from external input." },
@@ -457,6 +458,19 @@ Nothing here reports success after a failure, and that was once the reason to pa
   "verdict": "fail"
 }
 ```
+
+## Finding Titles
+
+A consumer that files an unresolved `warn` or `fail` finding as an issue needs a title. Built from the criterion phrase, the file and line, and the first sentence of `evidence`, it opens with a location and is cut off mid-thought, because evidence is written to locate the defect. Issues filed that way were routinely renamed by hand, and every rename took the same shape: the wrong behavior and its condition from the caller's or user's side, the component named, no criterion phrase, line number, hash or code, never clipped. `findingsPolicy.title` asks the reviewer to write that title, since it has just worked out the consequence and every later step sees only the evidence.
+
+Two filed titles and the names they were renamed to:
+
+| Filed as | Renamed to |
+|---|---|
+| Change can stop halfway or interleave: framework-versions.ts:272 — commitVersionedInstall unlinks the framework_root… | Failed commitVersionedInstall can leave the hub with no framework_root (framework-versions.ts) |
+| Counterpart left on the old behavior: skill.ts:249 — skill:projects-progress reports total: projects.length (the… | Skills upgrade progress total counts projects the pre-flight deregistered (skill.ts) |
+
+The left column is what a reader cannot act on: the criterion phrase says which check fired, not what breaks, and the clipped evidence stops before the consequence. The right column states the consequence and the condition, and puts the file in parentheses. Aim for about 90 characters; `output-schema.json` rejects a title over 120, and a longer one is rewritten, never clipped. A `pass` finding carries no title. The worked findings document above shows a title on each of its three non-pass findings.
 
 ## Customization
 

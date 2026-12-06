@@ -1,5 +1,5 @@
 # Deprecation Workflow
-**Version:** v0.27.0
+**Version:** v0.28.0
 Step-by-step process for deprecating and sunsetting API versions.
 ## Deprecation Lifecycle
 ```

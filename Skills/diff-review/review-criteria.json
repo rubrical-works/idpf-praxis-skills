@@ -153,7 +153,8 @@
   "findingsPolicy": {
     "perCriterion": "Emit at least one finding per criterion. A criterion with no violation emits one pass finding; each violation emits its own finding at the criterion's severity.",
     "lineAnchoring": "file and line are null only for findings that are not line-anchored, such as a commit message or a whole-range observation.",
-    "describedDefect": "A finding whose evidence describes a defect is warn or fail, never pass: calling it an observation, a minor note, pre-existing or outside the acceptance criteria does not make it pass. Record it at the criterion's severity and mark its age or scope with the finding's preExisting or outsideScope flag instead. A pass finding's evidence states why the code is correct, not a defect seen and set aside."
+    "describedDefect": "A finding whose evidence describes a defect is warn or fail, never pass: calling it an observation, a minor note, pre-existing or outside the acceptance criteria does not make it pass. Record it at the criterion's severity and mark its age or scope with the finding's preExisting or outsideScope flag instead. A pass finding's evidence states why the code is correct, not a defect seen and set aside.",
+    "title": "A warn and fail finding may carry a title, and a pass finding never does. The title is one sentence stating the wrong behavior and the condition under which it happens, naming the component, written from the caller's or user's side, so a consumer can file the finding as an issue under it. It carries no line numbers, commit hashes, code fragments or criterion phrase; those stay in evidence. The file may follow in parentheses. Keep it to about 90 characters and rewrite a longer one; a title is never clipped. Optional: a finding without one is still valid."
   },
   "verdict": {
     "fail": "Any finding with status fail.",

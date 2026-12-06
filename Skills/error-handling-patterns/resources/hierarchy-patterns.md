@@ -1,5 +1,5 @@
 # Error Hierarchy Patterns
-**Version:** v0.27.0
+**Version:** v0.28.0
 
 Design patterns for structuring application errors.
 

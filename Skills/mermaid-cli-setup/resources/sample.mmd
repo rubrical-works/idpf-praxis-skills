@@ -1,0 +1,6 @@
+flowchart LR
+    A[Detect mmdc] --> B{Supported major?}
+    B -- yes --> C[No changes]
+    B -- no --> D[Install]
+    D --> E[Render sample to SVG]
+    C --> E

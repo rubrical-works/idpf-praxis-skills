@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0] - 2026-12-06
+
+A new `mermaid-cli-setup` skill installs the official Mermaid CLI (`mmdc`) safely. It detects an existing install, prints the command without running it by default, and verifies an install by rendering a sample diagram. `mermaid-uml` can now check each diagram's syntax with `mmdc` when it is installed, and saves a rendered SVG beside the diagram when the check passes. `diff-review` findings can now carry a short plain-language title, so a merge comment or filed issue reads as a sentence instead of a criterion id.
+
+**Upgrade notes:**
+- **New skill: `mermaid-cli-setup` 1.0.1** (`invokable`). Dry-run by default; `--apply` asks two separate confirmations before installing anything, and `--verify` only checks an existing `mmdc`.
+- **`mermaid-uml` moved 1.0.0 → 1.1.0, so re-import to pick this up.** The syntax check is optional and is skipped, never reported as passed, when `mmdc` is not on `PATH`.
+- **`diff-review` moved 1.5.0 → 1.6.0, so re-import to pick this up.** Findings may carry an optional `title`; consumers that ignore unknown fields are unaffected.
+- **`responsibility-gate` moved 1.0.1 → 1.0.2.** Its in-scope audit now lists `mermaid-cli-setup`.
+
+### Added
+- **`mermaid-cli-setup` skill (#482).** Detects `mmdc` and its version, routes a missing or too-old Node to `install-node`, and covers the common Chromium download, Linux shared-library and sandbox failures. Upstream sources for the `-p` option and the sandbox errors are cited (#484).
+- **`mermaid-uml` optional syntax check (#481).** Each diagram is checked with `mmdc`; the result is reported as passed, failed (quoting `mmdc`'s error) or skipped, and an `.svg` is written only on a pass. The claim that `mmdc` 12.2.0 uses Mermaid 12 now cites its `package.json` (#486).
+- **`diff-review` optional per-finding `title` (#483).**
+
+### Fixed
+- **`mermaid-uml` 1.1.0 shipped without its Syntax Check section (#485).** The version, the minimized copy and the package were not updated after #481; all three now carry it.
+
+### Repository
+- **`/prepare-release` rebuilds `skill-registry.json` after `package.json` is bumped (#479)**, so the registry's version matches the release. The hub-side cause is filed upstream as `rubrical-worker/idpf-praxis-dev#4327`.
+- **Branch diff review skipped for this release (`--skip-review`).**
+
 ## [0.27.0] - 2026-12-04
 
 A new `mermaid-uml` skill draws UML diagrams as Mermaid on request. It writes a Markdown file that renders on GitHub and a companion HTML page that renders the same diagram in any browser. It tells you when a diagram is approximated and declines types Mermaid cannot draw. `diff-review` findings can now carry an optional impact level, and files with no enclosing function no longer use up the read budget. `playwright-explorer` now picks the element a description names more reliably on real pages.

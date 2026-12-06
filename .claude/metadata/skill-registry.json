@@ -1,7 +1,7 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.27.0",
-  "skillCount": 59,
+  "version": "0.28.0",
+  "skillCount": 60,
   "skills": [
     {
       "name": "anti-pattern-analysis",
@@ -222,10 +222,10 @@
       "name": "diff-review",
       "description": "Lightweight, unanchored per-diff code review against an issue's acceptance criteria and the project charter, emitting machine-readable findings",
       "triggers": [],
-      "version": "1.5.0",
+      "version": "1.6.0",
       "frameworkCompatibility": ">=0.108.0",
-      "lastUpdated": "2026-12-04",
-      "checksum": "e48af66248204583c62a5fd1f261c0b6dbaa8de77c8a547f3724efd2174860cd",
+      "lastUpdated": "2026-12-06",
+      "checksum": "8de0a2abcd827a90d8755cd182ba5acc594bb4cc73e22c53d9587baa2a504391",
       "category": "code-quality",
       "categoryLabel": "Code Quality",
       "relevantTechStack": [
@@ -652,6 +652,36 @@
       "copyright": "\"Rubrical Works (c) 2026\""
     },
     {
+      "name": "mermaid-cli-setup",
+      "description": "Safe, guided installer for the official Mermaid CLI (mmdc) and the headless Chromium it renders through. Detects an existing mmdc and its version, prints the install command dry-run by default, requires the responsibility gate and a separate command confirmation before --apply runs anything, and verifies the install by rendering a bundled sample diagram to SVG.",
+      "triggers": [
+        "mermaid cli setup",
+        "install mmdc",
+        "mermaid cli",
+        "mmdc not found",
+        "render mermaid to svg",
+        "puppeteer chromium download",
+        "headless chromium shared libraries"
+      ],
+      "version": "1.0.1",
+      "frameworkCompatibility": ">=0.80.0",
+      "lastUpdated": "2026-12-06",
+      "checksum": "8868c39eea13f1bd951e095f5bf6fb6f57b55e8febc139ce6184c9470b0ba61f",
+      "category": "devops",
+      "categoryLabel": "DevOps",
+      "relevantTechStack": [
+        "mermaid",
+        "mmdc",
+        "mermaid-cli",
+        "puppeteer",
+        "chromium",
+        "npm",
+        "node",
+        "installer"
+      ],
+      "copyright": "\"Rubrical Works (c) 2026\""
+    },
+    {
       "name": "mermaid-uml",
       "description": "Draw UML diagrams (sequence, class, state, use case, activity, component, deployment and more) as Mermaid when a conversation asks for one. Writes a Markdown file holding a mermaid block, which renders on GitHub, plus a companion HTML file that renders the same diagram in any browser.",
       "triggers": [
@@ -665,10 +695,10 @@
         "component diagram",
         "deployment diagram"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-11-28",
-      "checksum": "83e4f4baefbb53599ab35a5e19a804ad08423acc025aaf7329802717a02a0a74",
+      "lastUpdated": "2026-12-06",
+      "checksum": "d20019491142b357d7dbae68d270f5527d5d01053afd21895c35585b913f1b0e",
       "category": "documentation",
       "categoryLabel": "Documentation",
       "relevantTechStack": [
@@ -963,10 +993,10 @@
       "name": "responsibility-gate",
       "description": "Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.",
       "triggers": [],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-10-17",
-      "checksum": "299c8fe5584cdcb913e2f8247f1c79da03ba02052235b5d14e9015f0104caec2",
+      "lastUpdated": "2026-12-06",
+      "checksum": "e15872ac792ba15a0e6e36560ea9ea7699947de53712ccb8b8c872cead87f26a",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [

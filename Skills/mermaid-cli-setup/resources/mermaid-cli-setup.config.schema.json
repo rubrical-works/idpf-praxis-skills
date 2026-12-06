@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "mermaid-cli-setup.config.schema.json",
+  "title": "mermaid-cli-setup skill configuration",
+  "description": "Validates resources/mermaid-cli-setup.config.json — the volatile values of the mermaid-cli-setup skill (package name, supported mmdc majors, per-platform install command templates, verification and troubleshooting commands).",
+  "type": "object",
+  "required": ["version", "package", "mmdc", "prerequisites", "detect", "platforms", "verify", "troubleshooting"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "_description": { "type": "string" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "package": {
+      "type": "object",
+      "required": ["name", "binary", "browserPeer"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "binary": { "type": "string", "minLength": 1 },
+        "browserPeer": { "type": "string", "minLength": 1 },
+        "_note": { "type": "string" }
+      }
+    },
+    "mmdc": {
+      "type": "object",
+      "required": ["targetMajor", "supportedMajors", "versionPattern"],
+      "additionalProperties": false,
+      "properties": {
+        "targetMajor": { "type": "integer", "minimum": 1 },
+        "supportedMajors": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "versionPattern": { "type": "string", "minLength": 1 },
+        "_note": { "type": "string" }
+      }
+    },
+    "prerequisites": {
+      "type": "object",
+      "required": ["nodeMinimumVersion", "nodeDetectCommand", "npmDetectCommand", "installNodeSkill"],
+      "additionalProperties": false,
+      "properties": {
+        "nodeMinimumVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "nodeDetectCommand": { "type": "string", "minLength": 1 },
+        "npmDetectCommand": { "type": "string", "minLength": 1 },
+        "installNodeSkill": { "type": "string", "minLength": 1 },
+        "_note": { "type": "string" }
+      }
+    },
+    "detect": {
+      "type": "object",
+      "required": ["locateCommand", "versionCommand"],
+      "additionalProperties": false,
+      "properties": {
+        "locateCommand": { "$ref": "#/$defs/perPlatformString" },
+        "versionCommand": { "type": "string", "minLength": 1 }
+      }
+    },
+    "platforms": {
+      "type": "object",
+      "required": ["windows", "macos", "linux"],
+      "additionalProperties": false,
+      "properties": {
+        "windows": { "$ref": "#/$defs/platformEntry" },
+        "macos": { "$ref": "#/$defs/platformEntry" },
+        "linux": { "$ref": "#/$defs/platformEntry" }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "required": ["sampleFile", "outputFileName", "renderCommand", "renderCommandWithPuppeteerConfig", "successCheck"],
+      "additionalProperties": false,
+      "properties": {
+        "sampleFile": { "type": "string", "pattern": "^resources/.+\\.mmd$" },
+        "outputFileName": { "type": "string", "pattern": "\\.svg$" },
+        "renderCommand": { "type": "string", "pattern": "\\{input\\}.*\\{output\\}" },
+        "renderCommandWithPuppeteerConfig": { "type": "string", "pattern": "\\{puppeteerConfig\\}" },
+        "successCheck": { "type": "string", "minLength": 1 },
+        "_note": { "type": "string" }
+      }
+    },
+    "troubleshooting": {
+      "type": "object",
+      "required": ["globalRootCommand", "chromiumReinstallCommand", "puppeteerCacheLocations", "proxyEnvironmentVariables", "noSandboxPuppeteerConfig", "linuxSharedLibraries"],
+      "additionalProperties": false,
+      "properties": {
+        "globalRootCommand": { "type": "string", "minLength": 1 },
+        "chromiumReinstallCommand": { "type": "string", "pattern": "--prefix \"\\{globalRoot\\}/\\{package\\}\" --no -- " },
+        "_chromiumNote": { "type": "string" },
+        "puppeteerCacheLocations": { "$ref": "#/$defs/perPlatformString" },
+        "proxyEnvironmentVariables": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        },
+        "noSandboxPuppeteerConfig": {
+          "type": "object",
+          "required": ["args"],
+          "properties": {
+            "args": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          }
+        },
+        "linuxSharedLibraries": {
+          "type": "object",
+          "required": ["debian", "fedora"],
+          "additionalProperties": false,
+          "properties": {
+            "debian": { "type": "string", "minLength": 1 },
+            "fedora": { "type": "string", "minLength": 1 },
+            "_note": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "perPlatformString": {
+      "type": "object",
+      "required": ["windows", "macos", "linux"],
+      "additionalProperties": false,
+      "properties": {
+        "windows": { "type": "string", "minLength": 1 },
+        "macos": { "type": "string", "minLength": 1 },
+        "linux": { "type": "string", "minLength": 1 }
+      }
+    },
+    "platformEntry": {
+      "type": "object",
+      "required": ["installCommand", "uninstallCommand", "notes"],
+      "additionalProperties": false,
+      "properties": {
+        "installCommand": { "type": "string", "pattern": "\\{package\\}" },
+        "uninstallCommand": { "type": "string", "pattern": "\\{package\\}" },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
