@@ -1,5 +1,5 @@
 # Framework Examples
-**Version:** v0.28.0
+**Version:** v0.29.0
 Setup and usage examples for popular mutation testing frameworks.
 ## Python - mutmut
 ### Installation

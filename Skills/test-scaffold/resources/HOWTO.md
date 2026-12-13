@@ -4,8 +4,7 @@ Generate testing infrastructure from domain knowledge -- configs, specs, and CI 
 | File | Purpose |
 |------|---------|
 | `SKILL.md` | Orchestrator: project detection, domain selection, artifact generation, summary reporting |
-| `resources/multi-domain-example.md` | Example showing how multiple testing domains combine in a single project |
-| `domains/accessibility.md` | axe-core configs, a11y specs, Lighthouse budgets, CI scanning jobs |
+| `domains/accessibility.md` | axe-core configs, a11y specs, Lighthouse CI assertions, CI scanning jobs |
 | `domains/chaos.md` | Toxiproxy experiment configs, proxy setup, abort conditions, runbooks |
 | `domains/contract-testing.md` | Pact consumer/provider specs, broker config, Can-I-Deploy gate |
 | `domains/performance.md` | k6 load test scripts, threshold configs, CI jobs |

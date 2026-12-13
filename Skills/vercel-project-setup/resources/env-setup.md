@@ -1,38 +1,17 @@
 # Vercel Environment Variable Setup
-## Required GitHub Repository Secrets
-### 1. VERCEL_TOKEN
-**Where to get it:** https://vercel.com/account/tokens
-1. Click "Create" to generate a new token
-2. Name it (e.g., "GitHub Actions")
-3. Set scope to your team or personal account
-4. Copy the token immediately (it won't be shown again)
-**Add to GitHub:** Repository > Settings > Secrets and variables > Actions > New repository secret
-### 2. VERCEL_ORG_ID
-**Where to get it:** `.vercel/project.json` after running `vercel link`
-```json
-{
-  "orgId": "team_xxxxxxxxxxxx",  // <- This value
-  "projectId": "prj_xxxxxxxxxxxx"
-}
-```
-### 3. VERCEL_PROJECT_ID
-**Where to get it:** `.vercel/project.json` after running `vercel link`
-```json
-{
-  "orgId": "team_xxxxxxxxxxxx",
-  "projectId": "prj_xxxxxxxxxxxx"  // <- This value
-}
-```
+## Repository Credentials for GitHub Actions
+Config `secrets.required` lists each credential the workflow needs: its name, where it comes from, and whether it is a repository variable or a secret. SKILL.md Step 2 sets them with `gh variable set <NAME>` and `gh secret set <NAME>`.
+### VERCEL_TOKEN (fallback only)
+Skip it when the workflow authenticates with OIDC (SKILL.md Step 3). Otherwise create an access token whose scope is this one project, not the team or the full account, with an explicit expiration. Copy the value when shown (not shown again), and replace the secret before the token expires.
 ## Environment-Specific Variables
-Set in Vercel Dashboard (Project > Settings > Environment Variables):
-| Variable | Production | Preview | Development | Description |
-|----------|:----------:|:-------:|:-----------:|-------------|
-| `DATABASE_URL` | Yes | Yes | Yes | Database connection string |
-| `API_KEY` | Yes | Yes | No | External API key |
-| `NEXT_PUBLIC_API_URL` | Yes | Yes | Yes | Public API endpoint |
-| `SENTRY_DSN` | Yes | Yes | No | Error tracking |
+Set in the project's Environment Variables settings or with `vercel env add`. Choose a type for each: Secret for credentials (write-only after saving; `vercel env add --type secret`), Config for values team members may need to read (`--type config`).
+| Variable | Type | Production | Preview | Development | Description |
+|----------|------|:----------:|:-------:|:-----------:|-------------|
+| `DATABASE_URL` | Secret | Yes | Yes | Yes | Database connection string |
+| `API_KEY` | Secret | Yes | Yes | No | External API key |
+| `NEXT_PUBLIC_API_URL` | Config | Yes | Yes | Yes | Public API endpoint |
+| `SENTRY_DSN` | Config | Yes | Yes | No | Error tracking |
 ## Tips
-- Use different database instances for production vs. preview environments
-- Prefix client-side variables with `NEXT_PUBLIC_` (Next.js) or `VITE_` (Vite)
-- Preview environment variables apply to all PR deployments
-- Use `vercel env pull .env.local` to sync variables locally
+- Preview variables apply to every preview deployment; branch-specific Preview values override them for one branch.
+- A changed variable takes effect only in a new deployment.
+- `vercel env pull .env.local` syncs variables locally.

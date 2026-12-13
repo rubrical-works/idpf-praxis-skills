@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.28.0
+**Version:** v0.29.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -25,7 +25,7 @@
 | command-spec-audit | 1.0.0 | 2026-04-02 | Active |
 | common-errors | 1.0.0 | 2026-03-17 | Active |
 | debate-prism | 1.0.2 | 2026-05-18 | Active |
-| diff-review | 1.6.0 | 2026-12-06 | Active |
+| diff-review | 1.7.0 | 2026-12-08 | Active |
 | digitalocean-app-setup | 2.0.0 | 2026-04-25 | Active |
 | drawio-generation | 1.0.0 | 2026-03-17 | Active |
 | electron-cross-build | 1.1.0 | 2026-09-10 | Active |
@@ -51,7 +51,7 @@
 | mobile-emulator-setup | 1.0.0 | 2026-11-20 | Active |
 | mutation-testing | 1.0.0 | 2026-03-17 | Active |
 | observability-setup | 1.0.0 | 2026-03-17 | Active |
-| playwright-explorer | 1.0.2 | 2026-12-04 | Active |
+| playwright-explorer | 1.0.3 | 2026-12-13 | Active |
 | playwright-setup | 2.0.0 | 2026-04-25 | Active |
 | postgresql-integration | 2.0.0 | 2026-04-25 | Active |
 | privacy-compliance | 1.0.0 | 2026-03-17 | Active |
@@ -60,7 +60,7 @@
 | react-native-android-setup | 1.1.0 | 2026-11-20 | Active |
 | render-project-setup | 2.0.0 | 2026-04-25 | Active |
 | resilience-patterns | 1.0.0 | 2026-04-01 | Active |
-| responsibility-gate | 1.0.2 | 2026-12-06 | Active |
+| responsibility-gate | 1.0.3 | 2026-12-07 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
 | sinatra-setup | 2.0.0 | 2026-04-25 | Active |
 | spar-exocortex | 1.0.1 | 2026-05-18 | Active |
@@ -71,9 +71,9 @@
 | tdd-red-phase | 1.0.0 | 2026-04-01 | Active |
 | tdd-refactor-coverage-audit | 1.6.0 | 2026-09-13 | Active |
 | tdd-refactor-phase | 1.0.0 | 2026-04-01 | Active |
-| test-scaffold | 1.0.0 | 2026-04-01 | Active |
+| test-scaffold | 1.1.0 | 2026-12-13 | Active |
 | test-writing-patterns | 1.0.0 | 2026-04-01 | Active |
-| vercel-project-setup | 2.0.0 | 2026-04-25 | Active |
+| vercel-project-setup | 2.1.0 | 2026-12-09 | Active |
 
 **Status Values:** Active, Deprecated, Archived
 

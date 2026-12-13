@@ -2,9 +2,9 @@
 name: playwright-explorer
 description: Interactive browser exploration using Playwright with natural language interaction, DOM reading, and session management
 type: invokable
-version: "1.0.2"
+version: "1.0.3"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-04"
+lastUpdated: "2026-12-13"
 license: Complete terms in LICENSE.txt
 category: testing
 relevantTechStack: [playwright, e2e, browser-testing, web-app, frontend]
@@ -33,6 +33,9 @@ Use `browser-connection.connect()` with target URL or auto-detect common dev ser
 ### 3. Explore
 - Read DOM — `dom-reader.extractVisibleText()`, `extractInteractiveElements()`, `extractTestIds()`
 - Interact — `nl-interaction.executeAction()` supports click, fill, type, goto, goBack, waitForSelector
+  - `type` aliases `fill`: both run `page.fill` (replaces value in one step, no per-key events)
+  - Fill report gives value length, never the value (passwords stay out of the conversation)
+  - Missing/malformed intent, or blank `resolveSelector()` description, returns `success: false` with `error` (no throw)
 - Selector priority — data-testid > ARIA role > visible text > CSS
 ### 4. Session Management
 Sessions persist via file-based IPC (`.tmp-pw-cmd.json`, `.tmp-pw-result.json`). Health checks detect stale sessions. Error recovery handles crashes, timeouts, connection loss with automatic cleanup.

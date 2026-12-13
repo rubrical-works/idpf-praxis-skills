@@ -5,9 +5,9 @@ type: injector
 disable-model-invocation: true
 user-invocable: false
 defaultSkill: true
-version: "1.6.0"
+version: "1.7.0"
 frameworkCompatibility: ">=0.108.0"
-lastUpdated: "2026-12-06"
+lastUpdated: "2026-12-08"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [code-review, git, json-schema]
@@ -144,6 +144,16 @@ Example — the `cross-site-inconsistency` finding a reviewer would otherwise le
   "title": "Saved review mode is never read back, so the default always applies (store.js)"
 }
 ```
+
+### Pre-write Self-check
+
+This check is mandatory: before writing the findings document, the reviewer must run it, and a document written without it can fail validation and be rejected by the consumer.
+
+1. **Count every title.** For every `warn` and `fail` finding that carries a `title`, count its characters against `output-schema.json` → `findings[].title.maxLength`, today 120 characters.
+2. **Rewrite, never clip.** A title over the limit is rewritten as a shorter sentence that still states the wrong behavior, its condition and the component — never clipped, never ended with an ellipsis. Aim for about 90 characters so the rewrite fits with room to spare.
+3. **Check the rest of the document.** Confirm the whole document is valid against `output-schema.json`: the required fields present, every `status` and `verdict` one of the allowed values, no `title` on a `pass` finding, and the `verdict` derived by the rule above.
+
+Only then write the document.
 
 ## Optional Extension: anti-pattern-analysis
 

@@ -1,5 +1,5 @@
 # CI/CD Patterns for Playwright
-**Version:** v0.28.0
+**Version:** v0.29.0
 ## GitHub Actions
 ### Basic Configuration
 ```yaml

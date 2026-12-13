@@ -1,25 +1,43 @@
 {
   "$schema": "vercel-project-setup.config.schema.json",
   "_description": "Volatile configuration for vercel-project-setup. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "cli": {
     "name": "vercel",
     "installCommand": "npm install -g vercel",
     "loginCommand": "vercel login",
     "linkCommand": "vercel link",
     "createCommand": "vercel",
-    "devCommand": "vercel dev"
+    "devCommand": "vercel dev",
+    "versionCommand": "vercel --version",
+    "whoamiCommand": "vercel whoami"
   },
   "deployCommands": {
     "list": "vercel ls",
     "rollback": "vercel rollback {deploymentUrl}",
-    "logs": "vercel logs {deploymentUrl}",
-    "logsFollow": "vercel logs {deploymentUrl} --follow",
+    "logs": "vercel logs --deployment {deploymentUrl}",
+    "buildLogs": "vercel inspect {deploymentUrl} --logs",
     "inspect": "vercel inspect {deploymentUrl}",
+    "curl": "vercel curl {deploymentUrl}{path}",
+    "pull": "vercel pull --yes --environment={environment}",
+    "build": "vercel build",
+    "deployPrebuilt": "vercel deploy --prebuilt",
+    "deployStaging": "vercel deploy --environment=staging",
+    "promote": "vercel promote {deploymentUrl}",
     "deployProductionFlag": "--prod"
   },
+  "ciAuth": {
+    "oidcAction": "vercel/authenticate-cli-action@v1.0.0",
+    "teamInput": "team",
+    "jobPermission": "id-token: write",
+    "policyCommand": "vercel oidc-policies create"
+  },
+  "workflowActions": {
+    "checkout": "actions/checkout@v7",
+    "githubScript": "actions/github-script@v9"
+  },
   "githubAction": {
-    "uses": "amondnet/vercel-action@v25",
+    "uses": "amondnet/vercel-action@v42",
     "tokenInput": "vercel-token",
     "orgIdInput": "vercel-org-id",
     "projectIdInput": "vercel-project-id"
@@ -27,19 +45,29 @@
   "secrets": {
     "required": [
       {
-        "name": "VERCEL_TOKEN",
-        "source": "Vercel account → tokens",
-        "description": "API authentication token"
-      },
-      {
         "name": "VERCEL_ORG_ID",
+        "store": "variable",
         "source": ".vercel/project.json → orgId (created by vercel link)",
-        "description": "Vercel organization id"
+        "description": "Vercel team id (team_…); not sensitive"
       },
       {
         "name": "VERCEL_PROJECT_ID",
+        "store": "variable",
         "source": ".vercel/project.json → projectId (created by vercel link)",
-        "description": "Vercel project id"
+        "description": "Vercel project id (prj_…); not sensitive"
+      },
+      {
+        "name": "VERCEL_TOKEN",
+        "store": "secret",
+        "when": "fallback only: skip it when OIDC is set up",
+        "source": "Vercel access token scoped to this project, with an expiration (resources/env-setup.md)",
+        "description": "API authentication token"
+      },
+      {
+        "name": "VERCEL_AUTOMATION_BYPASS_SECRET",
+        "store": "secret",
+        "source": "project Deployment Protection settings → Protection Bypass for Automation",
+        "description": "Lets the CI health check reach deployment URLs behind Deployment Protection"
       }
     ]
   },

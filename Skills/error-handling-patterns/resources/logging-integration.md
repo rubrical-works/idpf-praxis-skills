@@ -1,5 +1,5 @@
 # Logging Integration
-**Version:** v0.28.0
+**Version:** v0.29.0
 
 Integrating error handling with logging and monitoring systems.
 

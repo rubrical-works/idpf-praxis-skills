@@ -1,3 +1,29 @@
+# Vercel deploy workflow: Vercel's prebuilt flow (vercel pull / vercel build /
+# vercel deploy --prebuilt), authenticated with OIDC.
+#
+# Needs: a Vercel CLI OIDC policy for this repository (vercel oidc-policies
+# create); repository variables VERCEL_ORG_ID (team_...) and VERCEL_PROJECT_ID
+# (prj_...); the repository secret VERCEL_AUTOMATION_BYPASS_SECRET for the
+# health check.
+#
+# Token fallback (no OIDC policy): delete the "Authenticate Vercel CLI" steps
+# and the id-token permission, and add to each job's env:
+#   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+#   VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+#
+# Third-party action instead of the CLI steps: replace the Pull, Build and
+# Deploy steps with the action from config githubAction.uses, passing all three
+# inputs from githubAction.*:
+#   - name: Deploy
+#     id: deploy
+#     uses: amondnet/vercel-action@v42
+#     with:
+#       vercel-token: ${{ env.VERCEL_TOKEN }}
+#       vercel-org-id: ${{ vars.VERCEL_ORG_ID }}
+#       vercel-project-id: ${{ vars.VERCEL_PROJECT_ID }}
+#       vercel-args: '--prod'   # production job only
+#   and read the URL from steps.deploy.outputs.preview-url.
+
 name: Vercel Deploy
 on:
   pull_request:
@@ -9,30 +35,53 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+
 jobs:
   deploy-preview:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Deploy Preview
-        id: deploy
-        uses: amondnet/vercel-action@v25
+      - name: Authenticate Vercel CLI
+        uses: vercel/authenticate-cli-action@v1.0.0
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          team: ${{ vars.VERCEL_ORG_ID }}
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Environment Information
+        run: vercel pull --yes --environment=preview
+
+      - name: Build Project Artifacts
+        run: vercel build
+
+      - name: Deploy Project Artifacts
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Comment Preview URL
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `Preview deployed: ${{ steps.deploy.outputs.preview-url }}`
+              body: `Preview deployed: ${{ steps.deploy.outputs.url }}`
             })
 
   deploy-production:
@@ -40,25 +89,44 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Deploy Production
-        id: deploy
-        uses: amondnet/vercel-action@v25
+      - name: Authenticate Vercel CLI
+        uses: vercel/authenticate-cli-action@v1.0.0
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: '--prod'
+          team: ${{ vars.VERCEL_ORG_ID }}
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Environment Information
+        run: vercel pull --yes --environment=production
+
+      - name: Build Project Artifacts
+        run: vercel build --prod
+
+      - name: Deploy Project Artifacts
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Health Check
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          # Deployment URLs are behind Standard Protection by default; the
+          # Protection Bypass for Automation secret lets this request through.
+          BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
-          DEPLOY_URL="${{ steps.deploy.outputs.preview-url }}"
           MAX_RETRIES=5
           RETRY_DELAY=10
 
           for i in $(seq 1 $MAX_RETRIES); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$DEPLOY_URL/api/health")
+            # || true: a timed-out request (curl exit 28, status 000) must
+            # reach the retry below, not end this bash -e step.
+            STATUS=$(curl -s --max-time 10 -o /dev/null -w "%{http_code}" \
+              -H "x-vercel-protection-bypass: $BYPASS_SECRET" \
+              "$DEPLOY_URL/api/health" || true)
             if [ "$STATUS" = "200" ]; then
               echo "Health check passed (attempt $i)"
               exit 0

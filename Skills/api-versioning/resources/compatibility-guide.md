@@ -1,5 +1,5 @@
 # Backward Compatibility Guide
-**Version:** v0.28.0
+**Version:** v0.29.0
 ## Compatibility Levels
 ### Fully Compatible (No Version Bump)
 - Adding new endpoints

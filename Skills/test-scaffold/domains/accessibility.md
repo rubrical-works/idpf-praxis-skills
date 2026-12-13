@@ -2,14 +2,20 @@
 
 **Source:** `Domains/Accessibility/`
 **Tools:** axe-core, Lighthouse, Pa11y
-**Target:** WCAG 2.1 Level AA
+**Target:** WCAG 2.2 Level AA
+
+## Contents
+
+- [Required Packages](#required-packages)
+- [Generated Artifacts](#generated-artifacts) — `axe.config.js`, `tests/a11y/a11y.spec.ts`, `lighthouserc.json`, CI job `axe-scan`
+- [Manual Testing Areas](#manual-testing-areas)
 
 ## Required Packages
 
 ```
 @axe-core/playwright
 axe-core
-lighthouse
+@lhci/cli
 wait-on
 ```
 
@@ -17,15 +23,14 @@ wait-on
 
 ### Artifact 1: `axe.config.js`
 
-axe-core configuration targeting WCAG 2.1 AA with severity-based reporting.
+axe-core configuration targeting WCAG 2.2 AA with severity-based reporting.
 
 ```javascript
 // axe.config.js
 module.exports = {
   rules: {
-    // WCAG 2.1 Level AA ruleset
+    // WCAG 2.2 Level AA ruleset
     'color-contrast': { enabled: true },        // SC 1.4.3
-    'non-text-contrast': { enabled: true },     // SC 1.4.11
     'image-alt': { enabled: true },             // SC 1.1.1
     'label': { enabled: true },                 // SC 3.3.2
     'link-name': { enabled: true },             // SC 2.4.4
@@ -35,14 +40,16 @@ module.exports = {
     'html-has-lang': { enabled: true },         // SC 3.1.1
     'valid-lang': { enabled: true },            // SC 3.1.1
     'bypass': { enabled: true },                // SC 2.4.1
-    'focus-order-semantics': { enabled: true }, // SC 2.4.3
     'region': { enabled: true },
     'aria-allowed-attr': { enabled: true },     // SC 4.1.2
     'aria-required-attr': { enabled: true },    // SC 4.1.2
     'aria-valid-attr': { enabled: true },       // SC 4.1.2
     'aria-valid-attr-value': { enabled: true }, // SC 4.1.2
+    'target-size': { enabled: true },           // SC 2.5.8 (AA): 24×24 CSS px minimum; SC 2.5.5 (44×44) is AAA
   },
-  tags: ['wcag2a', 'wcag2aa', 'wcag21aa'],
+  // Not listed: SC 1.4.11 non-text contrast has no axe rule (check it by hand), and
+  // focus-order-semantics is an experimental best-practice rule, not a WCAG check.
+  tags: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
   resultTypes: ['violations', 'incomplete'],
   reporter: 'v2',
 };
@@ -64,13 +71,13 @@ const routes = [
   // {{DISCOVERED_ROUTES}}
 ];
 
-test.describe('Accessibility - WCAG 2.1 AA', () => {
+test.describe('Accessibility - WCAG 2.2 AA', () => {
   for (const route of routes) {
     test(`${route.name} (${route.path}) has no a11y violations`, async ({ page }) => {
       await page.goto(route.path);
 
       const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
 
       const violations = results.violations.filter(
@@ -93,26 +100,36 @@ test.describe('Accessibility - WCAG 2.1 AA', () => {
 });
 ```
 
-### Artifact 3: `lighthouse-budget.json`
+### Artifact 3: `lighthouserc.json`
 
-Lighthouse performance budget with accessibility score gate.
+Lighthouse CI configuration: an accessibility score gate plus page-weight and Core Web Vitals assertions. Lighthouse 12 removed budget files, so every limit is a Lighthouse CI assertion.
 
 ```json
-[
-  {
-    "path": "/*",
-    "resourceSizes": [
-      { "resourceType": "total", "budget": 500 }
-    ],
-    "timings": [
-      { "metric": "first-contentful-paint", "budget": 2000 },
-      { "metric": "interactive", "budget": 5000 }
-    ]
+{
+  "ci": {
+    "collect": {
+      "url": ["http://localhost:{{PORT}}/"],
+      "numberOfRuns": 3
+    },
+    "assert": {
+      "assertions": {
+        "categories:accessibility": ["error", { "minScore": 0.9 }],
+        "first-contentful-paint": ["warn", { "maxNumericValue": 2000 }],
+        "largest-contentful-paint": ["warn", { "maxNumericValue": 2500 }],
+        "total-blocking-time": ["warn", { "maxNumericValue": 200 }],
+        "cumulative-layout-shift": ["warn", { "maxNumericValue": 0.1 }],
+        "total-byte-weight": ["warn", { "maxNumericValue": 512000 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci"
+    }
   }
-]
+}
 ```
 
-**Note:** Lighthouse accessibility score gate (> 90) is enforced in the CI job via the `--assert` flag or `lhci` configuration, not in the budget file. The budget file covers resource and timing budgets only.
+**Note:** The CI job starts the server before `lhci autorun`, so the config sets no `startServerCommand`. Add discovered routes to `collect.url` to gate them too.
 
 ### CI Job: `axe-scan`
 
@@ -120,12 +137,12 @@ Lighthouse performance budget with accessibility score gate.
 axe-scan:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
@@ -134,37 +151,37 @@ axe-scan:
       run: npx playwright install chromium --with-deps
 
     - name: Build application
-      run: npm run build
+      run: {{BUILD_CMD}}
 
     - name: Start server
-      run: npm run start &
+      run: {{START_CMD}} &
 
     - name: Wait for server
-      run: npx wait-on http://localhost:3000 --timeout 30000
+      run: npx wait-on http://localhost:{{PORT}} --timeout 30000
 
     - name: Run axe accessibility tests
       run: npx playwright test tests/a11y/ --project=chromium
 
+    - name: Run Lighthouse CI assertions
+      run: npx lhci autorun
+
     - name: Upload a11y report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: a11y-report
-        path: playwright-report/
+        path: |
+          playwright-report/
+          .lighthouseci/
 ```
 
 ## Manual Testing Areas
 
-Automated scanning covers roughly 30-40% of accessibility issues. The following require manual verification:
+Automated scanning covers roughly 30-40% of accessibility issues. Check these by hand; the generated artifacts cannot:
 
-- **Keyboard navigation** -- Tab order, focus visibility (SC 2.1.1, 2.4.3, 2.4.7), no keyboard traps (SC 2.1.2)
-- **Screen reader testing** -- Content announced correctly with NVDA (Windows) or VoiceOver (macOS/iOS)
-- **Cognitive accessibility** -- Readability, clear error messages (SC 3.3.1), consistent navigation (SC 3.2.3)
-- **Color-only information** -- Meaning not conveyed by color alone (SC 1.4.1)
-- **Text resize** -- Content remains usable at 200% zoom (SC 1.4.4)
-- **Focus management** -- Focus moves logically after modal dialogs, route changes, and dynamic content updates
-- **Status messages** -- Live regions announce status changes to assistive technology (SC 4.1.3)
-- **Mobile touch targets** -- Minimum 44x44 CSS pixels for interactive elements (SC 2.5.5)
+- **Screen reader output** -- What NVDA (Windows) or VoiceOver (macOS/iOS) announces, and in what order; axe checks the markup, not the speech
+- **Focus order and visibility** -- Focus moves logically and stays visible through modal dialogs, route changes and dynamic updates (SC 2.4.3, 2.4.7); the spec only checks that focus leaves `<body>`
+- **Non-text contrast and color-only meaning** -- Contrast of UI components and graphics (SC 1.4.11) and information carried by color alone (SC 1.4.1); axe covers neither fully
 
 **Severity SLAs (from framework):**
 

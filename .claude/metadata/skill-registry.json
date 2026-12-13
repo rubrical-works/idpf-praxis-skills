@@ -1,6 +1,6 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "skillCount": 60,
   "skills": [
     {
@@ -222,10 +222,10 @@
       "name": "diff-review",
       "description": "Lightweight, unanchored per-diff code review against an issue's acceptance criteria and the project charter, emitting machine-readable findings",
       "triggers": [],
-      "version": "1.6.0",
+      "version": "1.7.0",
       "frameworkCompatibility": ">=0.108.0",
-      "lastUpdated": "2026-12-06",
-      "checksum": "8de0a2abcd827a90d8755cd182ba5acc594bb4cc73e22c53d9587baa2a504391",
+      "lastUpdated": "2026-12-08",
+      "checksum": "7cad23b7049fb0aa6247c6fe064be46ba9230207f89e6e6068e1fbc023c45121",
       "category": "code-quality",
       "categoryLabel": "Code Quality",
       "relevantTechStack": [
@@ -806,10 +806,10 @@
       "name": "playwright-explorer",
       "description": "Interactive browser exploration using Playwright with natural language interaction, DOM reading, and session management",
       "triggers": [],
-      "version": "1.0.2",
+      "version": "1.0.3",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-12-04",
-      "checksum": "775e7c410a1f108a5b3e35d5eb1ad31fe098c1aedd0b067fecbc5f7aaeb11e6c",
+      "lastUpdated": "2026-12-13",
+      "checksum": "65930e2f0dec63b277aa6abadb0c46b2ad0e10881febce4bdbacb226c2b6b1f7",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [
@@ -993,10 +993,10 @@
       "name": "responsibility-gate",
       "description": "Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.",
       "triggers": [],
-      "version": "1.0.2",
+      "version": "1.0.3",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-12-06",
-      "checksum": "e15872ac792ba15a0e6e36560ea9ea7699947de53712ccb8b8c872cead87f26a",
+      "lastUpdated": "2026-12-07",
+      "checksum": "3fab68655e84354fac5cd9f52a4182fb19b3f0b8e172d0ee2f50f1d077acc88d",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -1193,12 +1193,12 @@
     },
     {
       "name": "test-scaffold",
-      "description": "Generate testing infrastructure from IDPF testing domain knowledge — configs, specs, CI workflows for accessibility, chaos, contract, performance, QA, and security testing",
+      "description": "Generate testing infrastructure from IDPF testing domain knowledge — configs, specs and CI workflows for accessibility, chaos, contract, performance, QA and security testing. Use when the user asks to scaffold or set up testing, add accessibility, chaos, contract, performance, QA or security testing to a project, or generate test configs and CI test jobs.",
       "triggers": [],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-04-01",
-      "checksum": "3205fd4c168cec9169272ec6e51b21bddc2ea0a683cabd5bb1c2fef2fd0fe929",
+      "lastUpdated": "2026-12-13",
+      "checksum": "7bbcb48b3b0b28291b4d983c297073bf727e6b9ad3c608625745d8d57fdb14b3",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [
@@ -1243,12 +1243,12 @@
     },
     {
       "name": "vercel-project-setup",
-      "description": "Configure automated preview, staging, and production deployments with Vercel",
+      "description": "Configures Vercel deployments for preview, staging, and production with GitHub Actions. Use when linking a project to Vercel, writing a Vercel deploy workflow, setting up a staging environment, or checking, debugging, or rolling back a Vercel deployment.",
       "triggers": [],
-      "version": "2.0.0",
+      "version": "2.1.0",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-04-25",
-      "checksum": "92d93c2f0165ff0bdbd5c44ec6ddb3912d745863a709357b984cad68344bd826",
+      "lastUpdated": "2026-12-09",
+      "checksum": "645b1c2735b308961cebdc2dacb4db984c4faffc3313b40f0fc779b9ff37f260",
       "category": "platform",
       "categoryLabel": "Platforms & Frameworks",
       "relevantTechStack": [

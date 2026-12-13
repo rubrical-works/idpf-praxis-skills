@@ -69,7 +69,7 @@
       "path": "Skills/debate-prism"
     },
     "diff-review": {
-      "version": "1.6.0",
+      "version": "1.7.0",
       "type": "injector",
       "category": "code-quality",
       "path": "Skills/diff-review"
@@ -293,7 +293,7 @@
       "path": "Skills/observability-setup"
     },
     "playwright-explorer": {
-      "version": "1.0.2",
+      "version": "1.0.3",
       "type": "invokable",
       "category": "testing",
       "path": "Skills/playwright-explorer"
@@ -380,7 +380,7 @@
       "path": "Skills/resilience-patterns"
     },
     "responsibility-gate": {
-      "version": "1.0.2",
+      "version": "1.0.3",
       "type": "reference",
       "category": "devops",
       "path": "Skills/responsibility-gate"
@@ -446,7 +446,7 @@
       "path": "Skills/tdd-refactor-phase"
     },
     "test-scaffold": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "reference",
       "category": "testing",
       "path": "Skills/test-scaffold"
@@ -458,7 +458,7 @@
       "path": "Skills/test-writing-patterns"
     },
     "vercel-project-setup": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/vercel-project-setup"

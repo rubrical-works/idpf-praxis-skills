@@ -1,5 +1,5 @@
 # Testing Anti-Patterns
-**Version:** v0.28.0
+**Version:** v0.29.0
 
 Issues in test code that reduce test effectiveness and maintainability.
 

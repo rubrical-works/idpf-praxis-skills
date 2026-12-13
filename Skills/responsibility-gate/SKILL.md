@@ -3,9 +3,9 @@ name: responsibility-gate
 description: Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.
 type: reference
 disable-model-invocation: true
-version: "1.0.2"
+version: "1.0.3"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-12-06"
+lastUpdated: "2026-12-07"
 license: Complete terms in LICENSE.txt
 category: devops
 relevantTechStack: [skill-authoring, safety, installation, user-consent]
@@ -104,7 +104,7 @@ Ask: **"does this skill execute any command that changes the user's system state
 - Do NOT reproduce the full contract inline — single source of truth is enforced by convention and review
 New install-capable skills without a gate reference MUST fail review.
 ## Why this is a separate skill, not a doc
-- **Discoverability:** skills are enumerated by `/skill-validate` and `build-skill-registry.js`; a docs fragment is not
+- **Discoverability:** skills are enumerated by `/fw-audit-skills` and `build-skill-registry.js`; a docs fragment is not
 - **Versioning:** skills carry semver, so contract changes are explicit and auditable
 - **Distribution:** ships in the same pipeline as install-capable skills, so consumers always hold the contract
 - **Single source of truth:** install-capable skills link by path; duplicating the prose is prohibited

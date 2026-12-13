@@ -2,7 +2,13 @@
 
 **Source:** `Domains/Security/`
 **Tools:** Semgrep (SAST), OWASP ZAP (DAST), Gitleaks (Secret Scanning), Snyk (SCA)
-**Coverage:** OWASP Top 10
+**Coverage:** OWASP Top 10:2025
+
+## Contents
+
+- [Required Packages](#required-packages)
+- [Generated Artifacts](#generated-artifacts) — `.semgrep.yml`, `.zap/rules.tsv`, `.gitleaks.toml`, `security-gates.json`, CI job `sast`, CI job `sca`, CI job `secret-scan`, CI job `dast`
+- [Manual Testing Areas](#manual-testing-areas)
 
 ## Required Packages
 
@@ -10,23 +16,18 @@
 wait-on
 ```
 
-**Note:** Security tools are primarily CLI binaries and GitHub Actions, not npm packages. Semgrep, Gitleaks, and ZAP are installed via their respective GitHub Actions or standalone installers. Snyk requires `SNYK_TOKEN` as a secret.
+**Note:** Security tools are primarily CLI binaries and GitHub Actions, not npm packages. Semgrep runs from its `semgrep/semgrep` container image; Gitleaks and ZAP run from their GitHub Actions or standalone installers. Snyk requires `SNYK_TOKEN` as a secret.
 
 ## Generated Artifacts
 
 ### Artifact 1: `.semgrep.yml`
 
-Semgrep SAST configuration targeting OWASP Top 10 with custom rules for common web vulnerabilities.
+Semgrep SAST configuration targeting the OWASP Top 10:2025 with custom rules for common web vulnerabilities.
 
 ```yaml
-# .semgrep.yml
+# .semgrep.yml — custom project rules. Registry rulesets (p/owasp-top-ten,
+# p/typescript) are added with --config in the sast job, not listed here.
 rules:
-  # Use pre-built OWASP Top 10 ruleset
-  - id: owasp-top-ten
-    # Semgrep registry rulesets
-    # Applied via CLI: semgrep --config p/owasp-top-ten
-
-# Custom project rules
   - id: no-hardcoded-secrets
     patterns:
       - pattern: |
@@ -68,61 +69,65 @@ rules:
     languages: [javascript, typescript]
 ```
 
-### Artifact 2: `zap-config.yaml`
+### Artifact 2: `.zap/rules.tsv`
 
-OWASP ZAP DAST configuration for automated scanning of the running application.
+OWASP ZAP rules file for the full scan in the `dast` job: one line per ZAP alert rule id, with the action to take — `IGNORE`, `INFO` or `FAIL` (an unlisted rule stays a warning). ZAP's highest risk level is High, so the `FAIL` lines name the High alerts the DAST gate treats as critical (`security-gates.json` `dast.failOn`): every High-risk Active and Passive scan rule, release and beta, listed on ZAP's alert reference (https://www.zaproxy.org/docs/alerts/). The list was read from that page on 2026-12-13. High-risk rules whose status there is alpha, such as 40024 (SQL Injection - SQLite (Time Based)) and 40015, are left out: the stable ZAP image the action runs does not ship alpha scan rules. A beta rule that the ZAP image does not install never fires, so its line is harmless. The full scan matches a rules-file line by scan rule (plugin) id only: in zaproxy/zaproxy `docker/zap_common.py`, `load_config` maps each id as read to its level, and `print_rule` and `zap_get_alerts` look an alert up by its `pluginId`, with no use of the alert reference (read at tag v2.17.1, the latest stable ZAP release, on 2026-12-13; the action runs the `ghcr.io/zaproxy/zaproxy:stable` image by default). So a `FAIL` applies to every alert that rule raises, and a sub-alert key such as 40040-3 never matches. A rule whose High alert is only one sub-alert among Medium or Low ones therefore either FAILs whole or warns whole. 40014 (Cross Site Scripting (Persistent)), 10097 (Hash Disclosure), 10032 (Viewstate) and 20020 (Version with Known Vulnerabilities) are mixed-risk but FAILed on purpose: a stored XSS or a crackable password hash outweighs letting their Low sibling alerts (the JSON-response XSS weakness, salted or plain digests) warn; 10032's High sub-alert, Viewstate without MAC Signature, fires only on ASP.NET apps; and 20020's High sub-alerts are PHP and Apache HTTP Server versions with known vulnerabilities. Their lower-risk alerts fail the job too. 40040 (CORS Misconfiguration) stays unlisted, so the whole rule warns: its lower-risk CORS sub-alerts would make the job noisy. The beta rules 20016 (Cross-Domain Misconfiguration), 40013 (Session ID Expiry Time/Max-Age) and 40025 (Proxy Disclosure) stay unlisted too, so each whole rule warns, its High sub-alert included. ZAP's WebSocket rules, such as 110005, are not among the full scan's HTTP Active and Passive rules, so none is listed. Medium alerts such as a missing CSP or anti-clickjacking header stay unlisted too, so they warn, matching `warnOn`. When the pinned `zaproxy/action-full-scan` version is bumped, re-check the `FAIL` lines against that page. The scan crawls from the `target` URL the job gives it.
 
-```yaml
-# zap-config.yaml
-env:
-  contexts:
-    - name: "{{APP_NAME}}"
-      urls:
-        - "http://localhost:3000"
-      includePaths:
-        - "http://localhost:3000.*"
-      excludePaths:
-        - ".*\\.js$"
-        - ".*\\.css$"
-        - ".*\\.png$"
-        - ".*\\.jpg$"
-  parameters:
-    failOnError: true
-    failOnWarning: false
-    progressToStdout: true
-
-jobs:
-  - type: spider
-    parameters:
-      context: "{{APP_NAME}}"
-      maxDuration: 5
-      maxDepth: 5
-
-  - type: spiderAjax
-    parameters:
-      context: "{{APP_NAME}}"
-      maxDuration: 5
-
-  - type: passiveScan-wait
-    parameters:
-      maxDuration: 10
-
-  - type: activeScan
-    parameters:
-      context: "{{APP_NAME}}"
-      maxRuleDurationInMins: 5
-      maxScanDurationInMins: 30
-
-  - type: report
-    parameters:
-      template: "traditional-html"
-      reportDir: "reports/dast"
-      reportFile: "zap-report"
-    risks:
-      - high
-      - medium
-      - low
+```text
+6	FAIL	(Path Traversal)
+7	FAIL	(Remote File Inclusion)
+41	FAIL	(Source Code Disclosure - Git)
+43	FAIL	(Source Code Disclosure - File Inclusion)
+10028	FAIL	(Off-site Redirect)
+10032	FAIL	(Viewstate)
+10034	FAIL	(Heartbleed OpenSSL Vulnerability (Indicative))
+10045	FAIL	(Source Code Disclosure - /WEB-INF Folder)
+10048	FAIL	(Remote Code Execution - Shell Shock)
+10062	FAIL	(PII Disclosure)
+10097	FAIL	(Hash Disclosure)
+10107	FAIL	(Httpoxy - Proxy Header Misuse)
+10115	FAIL	(Script Served From Malicious Domain (polyfill))
+20015	FAIL	(Heartbleed OpenSSL Vulnerability)
+20017	FAIL	(Source Code Disclosure - CVE-2012-1823)
+20018	FAIL	(Remote Code Execution - CVE-2012-1823)
+20019	FAIL	(External Redirect)
+20020	FAIL	(Version with Known Vulnerabilities)
+40009	FAIL	(Server Side Include)
+40012	FAIL	(Cross Site Scripting (Reflected))
+40014	FAIL	(Cross Site Scripting (Persistent))
+40018	FAIL	(SQL Injection)
+40019	FAIL	(SQL Injection - MySQL (Time Based))
+40020	FAIL	(SQL Injection - Hypersonic SQL (Time Based))
+40021	FAIL	(SQL Injection - Oracle (Time Based))
+40022	FAIL	(SQL Injection - PostgreSQL (Time Based))
+40026	FAIL	(Cross Site Scripting (DOM Based))
+40027	FAIL	(SQL Injection - MsSQL (Time Based))
+40031	FAIL	(Out of Band XSS)
+40033	FAIL	(NoSQL Injection - MongoDB)
+40043	FAIL	(Log4Shell)
+40045	FAIL	(Spring4Shell)
+40046	FAIL	(Server Side Request Forgery)
+40047	FAIL	(Text4shell (CVE-2022-42889))
+40048	FAIL	(Remote Code Execution (React2Shell))
+90018	FAIL	(Advanced SQL Injection)
+90019	FAIL	(Server Side Code Injection)
+90020	FAIL	(Remote OS Command Injection)
+90021	FAIL	(XPath Injection)
+90023	FAIL	(XML External Entity Attack)
+90024	FAIL	(Generic Padding Oracle)
+90025	FAIL	(Expression Language Injection)
+90026	FAIL	(SOAP Action Spoofing)
+90029	FAIL	(SOAP XML Injection)
+90034	FAIL	(Cloud Metadata Potentially Exposed)
+90035	FAIL	(Server Side Template Injection)
+90036	FAIL	(Server Side Template Injection (Blind))
+90037	FAIL	(Remote OS Command Injection (Time Based))
+90039	FAIL	(NoSQL Injection - MongoDB (Time Based))
+10027	IGNORE	(Information Disclosure - Suspicious Comments)
+10096	IGNORE	(Timestamp Disclosure)
 ```
+
+**Note:** The full scan's `-c` option and the action's `rules_file_name` input both take this rules format, not an Automation Framework plan. To run an Automation Framework plan (contexts, spider and active-scan jobs in YAML), use `zaproxy/action-af` instead of the full-scan action.
 
 ### Artifact 3: `.gitleaks.toml`
 
@@ -142,17 +147,16 @@ id = "generic-api-key"
 description = "Generic API Key"
 regex = '''(?i)(api[_-]?key|apikey)\s*[=:]\s*['"][a-zA-Z0-9]{20,}['"]'''
 tags = ["key", "api"]
-severity = "high"
 
 [[rules]]
 id = "jwt-token"
 description = "JWT Token"
 regex = '''eyJ[a-zA-Z0-9_-]*\.eyJ[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*'''
 tags = ["token", "jwt"]
-severity = "high"
 
-# Allowlist — paths and patterns that are safe to ignore
-[allowlist]
+# Allowlists — paths and patterns that are safe to ignore
+[[allowlists]]
+description = "Test fixtures, examples and placeholder values"
 paths = [
   '''\.test\.ts$''',
   '''\.spec\.ts$''',
@@ -214,22 +218,20 @@ CI gate configuration defining pass/fail criteria per security scan type.
 ```yaml
 sast:
   runs-on: ubuntu-latest
+  container:
+    image: semgrep/semgrep
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
+    # With a Semgrep AppSec Platform token, run `semgrep ci` instead, with
+    # env SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}; it applies the
+    # platform's policies rather than the --config list below.
     - name: Run Semgrep SAST
-      uses: returntocorp/semgrep-action@v1
-      with:
-        config: >-
-          p/owasp-top-ten
-          p/typescript
-          .semgrep.yml
-      env:
-        SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+      run: semgrep scan --config p/owasp-top-ten --config p/typescript --config .semgrep.yml --error --json --output semgrep-results.json
 
     - name: Upload SAST results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: sast-results
         path: semgrep-results.json
@@ -241,12 +243,12 @@ sast:
 sca:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
@@ -260,7 +262,7 @@ sca:
 
     - name: Upload SCA results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: sca-results
         path: snyk-results.json
@@ -272,19 +274,22 @@ sca:
 secret-scan:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
+    # GITLEAKS_LICENSE is required when the repository belongs to a GitHub
+    # organization (obtain one at gitleaks.io); personal accounts need none.
     - name: Run Gitleaks
-      uses: gitleaks/gitleaks-action@v2
+      uses: gitleaks/gitleaks-action@v3
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
         GITLEAKS_CONFIG: .gitleaks.toml
 
     - name: Upload secret scan results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: secret-scan-results
         path: gitleaks-report.json
@@ -297,61 +302,53 @@ dast:
   runs-on: ubuntu-latest
   needs: [sast, sca, secret-scan]
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
 
     - name: Build application
-      run: npm run build
+      run: {{BUILD_CMD}}
 
     - name: Start application
-      run: npm run start &
+      run: {{START_CMD}} &
 
     - name: Wait for application
-      run: npx wait-on http://localhost:3000 --timeout 30000
+      run: npx wait-on http://localhost:{{PORT}} --timeout 30000
 
     - name: Run OWASP ZAP DAST
-      uses: zaproxy/action-full-scan@v0.10.0
+      uses: zaproxy/action-full-scan@v0.13.0
       with:
-        target: 'http://localhost:3000'
+        target: 'http://localhost:{{PORT}}'
+        rules_file_name: '.zap/rules.tsv'
+        # Fail the job on a FAIL rule. -I stops WARN alerts (every rule the TSV
+        # does not list) from failing it: the scan exits 1 on FAIL, 2 on WARN.
+        fail_action: true
+        cmd_options: '-I'
         allow_issue_writing: false
-        cmd_options: '-c zap-config.yaml'
 
     - name: Upload DAST report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: dast-report
-        path: reports/dast/
+        path: |
+          report_html.html
+          report_json.json
 ```
 
 ## Manual Testing Areas
 
-Automated security scanning catches known vulnerability patterns but cannot replace human analysis:
+Check these by hand; the generated scans cannot:
 
-- **Threat modeling** -- Identifying attack vectors specific to the application's architecture and data flows (OWASP A04: Insecure Design)
-- **Business logic vulnerabilities** -- Authorization bypass, privilege escalation, and workflow manipulation that automated tools miss
-- **Penetration testing** -- Manual exploitation attempts combining multiple vulnerabilities, required quarterly for PCI-DSS
-- **Authentication flow testing** -- OAuth/OIDC edge cases, session management, token rotation, and multi-factor bypass scenarios
-- **SAST false positive triage** -- Reviewing findings to separate true positives from false positives (target < 10% false positive rate)
-- **Vulnerability risk assessment** -- Evaluating CVSS scores in context of the application's deployment and exposure
-- **Security exception management** -- Documenting risk acceptance for known vulnerabilities with time-bounded review dates
-- **Compliance mapping** -- Mapping security test coverage to SOC 2, PCI-DSS, HIPAA, or GDPR controls
-
-**Remediation SLAs (from framework):**
-
-| Severity | CVSS Score | Remediation SLA |
-|----------|------------|-----------------|
-| Critical | 9.0 - 10.0 | 24 hours |
-| High | 7.0 - 8.9 | 7 days |
-| Medium | 4.0 - 6.9 | 30 days |
-| Low | 0.1 - 3.9 | 90 days |
+- **Threat modeling** -- Attack vectors specific to the application's architecture and data flows (OWASP Top 10:2025 A06:2025 Insecure Design); scanners match known patterns, not design flaws
+- **Business logic and access control** -- Authorization bypass, privilege escalation and workflow manipulation that no generated scan exercises
+- **Penetration testing** -- Manual exploitation that chains several findings, required at least every 12 months under PCI DSS
 
 **Pipeline Gate Strategy (from framework):**
 

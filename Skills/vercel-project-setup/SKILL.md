@@ -1,10 +1,10 @@
 ---
 name: vercel-project-setup
-description: Configure automated preview, staging, and production deployments with Vercel
+description: Configures Vercel deployments for preview, staging, and production with GitHub Actions. Use when linking a project to Vercel, writing a Vercel deploy workflow, setting up a staging environment, or checking, debugging, or rolling back a Vercel deployment.
 type: invokable
-version: "2.0.0"
+version: "2.1.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-04-25"
+lastUpdated: "2026-12-09"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [vercel, next, react, node, deployment]
@@ -12,90 +12,47 @@ copyright: "Rubrical Works (c) 2026"
 ---
 # Skill: vercel-project-setup
 **Purpose:** Guide developers through setting up Vercel deployments with GitHub Actions integration
-**Audience:** Developers deploying web applications to Vercel
-**Related Skills:** `ci-cd-pipeline-design`
+**Related Skills:** `ci-cd-pipeline-design` — broader CI/CD pipeline architecture
 ## Step 0 — Re-read Config (MANDATORY)
-Read `resources/vercel-project-setup.config.json` from disk and validate against `resources/vercel-project-setup.config.schema.json` at start of every invocation. Config is source of truth for CLI install/login/link commands, all `vercel` deploy subcommand templates, GitHub Action `uses:` line and its three input names, three required secrets. SKILL.md must not duplicate values.
-## Overview
-Provides structured guidance for configuring Vercel deployments across preview, staging, and production environments. Covers initial project setup through Vercel CLI, GitHub Actions workflows for automated deployments, environment variable management, monitoring.
-## Initial Setup
-## Responsibility Acknowledgement Gate
-Implements pattern in **`responsibility-gate`** skill. See `Skills/responsibility-gate/SKILL.md`.
-- **When this fires:** before running `npm install -g vercel`, `vercel login`, or `vercel link`/`vercel` to install the Vercel CLI and link/create a Vercel project.
+Read `resources/vercel-project-setup.config.json` and validate against `resources/vercel-project-setup.config.schema.json` every invocation. Config is source of truth for CLI commands, `vercel` subcommand templates, CI auth action, workflow action pins, third-party action `uses:` and its three inputs, repository secrets and variables. Never duplicate config values here.
+## Step 1 — Responsibility Acknowledgement Gate
+Run no install, login or link command until the user accepts. Implements pattern in **`responsibility-gate`** skill. See `Skills/responsibility-gate/SKILL.md`.
+- **When this fires:** before running `cli.installCommand`, `cli.loginCommand`, or `cli.linkCommand`/`cli.createCommand` to install the Vercel CLI and link/create a Vercel project.
 - **What is asked:** acceptance of responsibility for change to global npm environment, local `.vercel/` directory, and Vercel account/project binding.
-- **On decline:** exit cleanly; report "Declined — no changes made."; no system changes.
-- **Persistence:** per-invocation; never persisted.
-Use `AskUserQuestion` with two required options (`"I accept responsibility — proceed"` and `"Decline — exit without changes"`).
-### Prerequisites
-- Vercel account (free tier available)
-- Vercel CLI installed via `cli.installCommand` (from config)
-- GitHub repository with push access
-### Linking Your Project
-Use CLI commands recorded in config:
-- `cli.loginCommand` — authenticate CLI locally
-- `cli.linkCommand` — link to existing Vercel project
-- `cli.createCommand` — create new Vercel project
-`cli.linkCommand` creates `.vercel/` directory with `project.json` containing org and project IDs (sourced into `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` per config's `secrets.required`).
-## Environment Configuration
-### Required Secrets
-Configure in GitHub repository settings (Settings > Secrets and variables > Actions):
-| Secret | Source | Description |
-|--------|--------|-------------|
-| `VERCEL_TOKEN` | Vercel Dashboard > Settings > Tokens | API authentication token |
-| `VERCEL_ORG_ID` | `.vercel/project.json` → `orgId` | Your Vercel organization ID |
-| `VERCEL_PROJECT_ID` | `.vercel/project.json` → `projectId` | Your Vercel project ID |
-### Environment Variables
-Set environment-specific variables in Vercel Dashboard (Project > Settings > Environment Variables):
-- **Production**: Variables available only in production deployments
-- **Preview**: Variables available in preview/PR deployments
-- **Development**: Variables available during `vercel dev`
-See `resources/env-setup.md`.
-## GitHub Integration
-### Automated Preview Deployments
-Preview deployments create unique URL for every pull request:
-```yaml
-# See resources/deploy.yml for complete workflow
-on:
-  pull_request:
-    types: [opened, synchronize]
-
-steps:
-  - uses: amondnet/vercel-action@v25
-    with:
-      vercel-token: ${{ secrets.VERCEL_TOKEN }}
-      vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-      vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-```
-Preview URL automatically commented on PR for easy access.
-### Production Deployments
-Production deployments triggered when pushing to main branch or creating release tag:
-```yaml
-on:
-  push:
-    branches: [main]
-    # Or use tags for explicit releases:
-    # tags: ['v*']
-
-steps:
-  - uses: amondnet/vercel-action@v25
-    with:
-      vercel-token: ${{ secrets.VERCEL_TOKEN }}
-      vercel-args: '--prod'
-```
+- **On decline:** exit cleanly; report "Declined — no changes made."; make no system changes.
+- **Persistence:** per-invocation; re-fires every invocation; never persisted.
+Use `AskUserQuestion` with two required options (`"I accept responsibility — proceed"` and `"Decline — exit without changes"`). See `responsibility-gate` for allowed additional options.
+## Step 2 — Link the Project
+Prerequisites: GitHub repository with push access, Vercel account. Hobby covers preview and production deployments; custom environments and rollback past the previous production deployment need Pro.
+Run in order; start a step only after the previous check passes; on a failed check, stop and report output.
+1. **Gate** — Step 1. Check: user chose `"I accept responsibility — proceed"`.
+2. **Install** — run `cli.installCommand`. Check: `cli.versionCommand` prints a version.
+3. **Log in** — run `cli.loginCommand`. Check: `cli.whoamiCommand` prints the expected account.
+4. **Link or create** — `cli.linkCommand` for an existing Vercel project, `cli.createCommand` for a new one. Check: command exits 0 and names the project.
+5. **Confirm `.vercel/project.json`** — Check: holds `orgId` and `projectId`, and `.vercel/` is git-ignored. A project linked through its Git repository is saved in `.vercel/repo.json` at the repository root instead.
+6. **Set CI credentials** — for each config `secrets.required` entry, run `gh variable set <NAME>` when `store` is `variable` and `gh secret set <NAME>` when `secret`; skip an entry whose `when` does not apply (Step 3). Check: `gh variable list` and `gh secret list` show each name.
+Per-environment application variables: `resources/env-setup.md`.
+## Step 3 — CI Authentication
+**Preferred: OIDC.** Create a Vercel CLI OIDC policy with `ciAuth.policyCommand` allowing this repository and the commands the workflow runs (deploy, env pull). Give the job `id-token: write` (`ciAuth.jobPermission`) and run `ciAuth.oidcAction` before any Vercel CLI step, with its `ciAuth.teamInput` input set to the team id (`team_…`, not the slug). It exchanges the job's OIDC token for a short-lived Vercel token, exporting `VERCEL_TOKEN` and `VERCEL_ORG_ID` — nothing to store or rotate.
+Store `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as repository variables (`vars.*`), not secrets: they are not sensitive.
+**Fallback: a `VERCEL_TOKEN` repository secret**, only when OIDC is not set up: a token scoped to this one project, with an explicit expiration (`resources/env-setup.md`).
+## Step 4 — Deploy Workflow
+Start from `resources/deploy.yml` (config `specFiles.deployWorkflow`); do not write the workflow from scratch. It runs Vercel's prebuilt flow: `deployCommands.pull`, `deployCommands.build`, then `deployCommands.deployPrebuilt`, adding `deployCommands.deployProductionFlag` to build and deploy in the production job. The build runs once, in Actions; without `--prebuilt` Vercel builds again.
+To use the third-party action instead of the three CLI steps, use the action from `githubAction.uses` and fill its inputs from `githubAction.*`: token, org id and project id in every job. The file's header shows the step.
 ## Custom Configuration
 ### vercel.json
-Configures build settings, routes, headers, redirects. See `resources/vercel.json`. Key areas: build (framework detection, build command, output directory); routes (rewrites, redirects, custom headers); functions (runtime, memory, timeout); crons (scheduled invocation). Example: `{"buildCommand": "npm run build", "outputDirectory": "dist", "framework": "nextjs", "routes": [{"src": "/api/(.*)", "dest": "/api/$1"}]}`
+Add `vercel.json` only for what framework detection misses, starting from `resources/vercel.json`. Derive `buildCommand`, `outputDirectory` and `framework` from the project (`package.json` scripts, build output); never copy them from the reference.
+- **Routing**: use `rewrites`, `redirects`, `headers`, `cleanUrls` and `trailingSlash`. Use `routes` only for what those cannot express: combining `routes` with them makes `src` matching case-sensitive.
+- **Functions**: set `runtime` and `maxDuration` under `functions`. With Fluid compute, the default for new projects, memory is a dashboard setting, not a `vercel.json` key.
+- **Scheduled work**: `crons` is a legacy feature that Vercel will migrate to Schedules; put new scheduled work in Vercel Schedules.
 ## Deployment Strategies
 ### Preview per PR
-Every pull request gets its own deployment. URL pattern: `https://{project}-{hash}-{scope}.vercel.app`
+Every pull request gets its own deployment at a URL shaped like config `previewUrlPattern`; the workflow comments it on the PR.
 ### Staging Environment
-Use Vercel's environment feature or dedicated branch:
-```yaml
-# Deploy to staging on develop branch push
-on:
-  push:
-    branches: [develop]
-```
+**Choose:** a custom environment on Pro or Enterprise; on Hobby, a preview branch for separate staging credentials, or a staged production deployment to check a build against production configuration.
+- **Custom environment** (Pro and Enterprise only): create `staging` in the project's Environments settings with branch tracking, a domain and its own variables; deploy from the CLI with `deployCommands.deployStaging`.
+- **Preview branch** (all plans, including Hobby): a `staging` branch, a domain assigned to Preview for that branch, and branch-specific Preview variables.
+- **Staged production deployment** (all plans): turn off auto-assignment of custom production domains, check the deployment at its generated URL, then `deployCommands.promote`. Uses production variables and data.
 ### Production with Approval
 Use GitHub environment protection rules for production deployments:
 ```yaml
@@ -104,38 +61,28 @@ jobs:
     environment: production  # Requires approval in GitHub settings
 ```
 ### Instant Rollback
-Vercel maintains deployment history. Use `deployCommands.list` to enumerate, then `deployCommands.rollback` (substitute `{deploymentUrl}`) to promote previous deployment.
+Use `deployCommands.list` to enumerate deployments, then `deployCommands.rollback` (substitute `{deploymentUrl}`). On Hobby, a rollback can target only the previous production deployment; rolling back further needs Pro. A rollback stops new production deployments taking production domains; undo with `deployCommands.promote`, which restores auto-assignment.
 ## Monitoring and Debugging
 ### Deployment Logs
-Use `deployCommands.logs` (substitute `{deploymentUrl}`) for build logs, or `deployCommands.inspect` for deployment metadata. Both live in config.
+Use `deployCommands.buildLogs` (substitute `{deploymentUrl}`) for build logs, or `deployCommands.inspect` for deployment metadata.
 ### Runtime Logs
-Use `deployCommands.logsFollow` (substitute `{deploymentUrl}`) for live streaming. Dashboard's Functions tab also available; ask user what they see rather than describing navigation path.
+Use `deployCommands.logs` (substitute `{deploymentUrl}`). Returns matching runtime log entries and does not stream; run again to see newer entries. Dashboard Functions tab also works; ask the user what they see, never describe navigation.
 ### Health Checks
-After deployment, verify application responds correctly via GitHub Actions step that curls `$DEPLOY_URL/api/health` with `-w "%{http_code}"` and exits 1 if status != 200.
+New projects start with Standard Protection: every deployment URL except production domains requires Vercel login, so unauthenticated requests fail. Check a deployment one of three ways:
+- send the `x-vercel-protection-bypass` header with the project's Protection Bypass for Automation secret, stored as the `VERCEL_AUTOMATION_BYPASS_SECRET` repository secret (Health Check step in `resources/deploy.yml`);
+- `deployCommands.curl`, which adds a bypass token to the request;
+- the production domain, which stays public.
 ## Common Pitfalls and Troubleshooting
-### Build Failures
-- **Missing environment variables**: Ensure all required env vars set in Vercel Dashboard for correct environment scope
-- **Node.js version mismatch**: Set `engines.node` in `package.json` or configure in Vercel project settings
-- **Build command not found**: Verify `buildCommand` in `vercel.json` matches `package.json` scripts
-### Deployment Issues
-- **404 on client-side routes**: Add rewrite rule for SPA routing:
-  ```json
-  { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
-  ```
-- **API routes not working**: Ensure serverless functions in correct directory (`/api` by default)
-- **Large deployment size**: Check `.vercelignore` to exclude unnecessary files
-### CI/CD Issues
-- **Token expired**: Vercel tokens can expire. Regenerate in Dashboard > Settings > Tokens
-- **Rate limiting**: Avoid deploying on every commit. Use `paths-ignore` to skip documentation changes
-- **Concurrent deployments**: Vercel handles concurrent deployments gracefully, but consider using GitHub's concurrency groups to cancel superseded runs
-## Related Skills
-- **`ci-cd-pipeline-design`** — Architecture patterns for CI/CD pipelines
+- **Missing environment variables**: set for one environment (or branch) but not the one deployed; a changed value needs a new deployment
+- **404 on client-side routes**: add the SPA rewrite from `resources/vercel.json`
+- **API routes not working**: functions belong in `/api` by default
+- **Large deployment size**: exclude files with `.vercelignore`
+- **Token expired** (token fallback only): create a new project-scoped token with an expiration and replace the secret, or move to OIDC (Step 3)
 ## Resources
 | File | Purpose |
 |------|---------|
-| `resources/vercel-project-setup.config.json` | Volatile knobs (CLI commands, deploy subcommand templates, GitHub Action pin + inputs, required secrets). Re-read at every invocation. |
+| `resources/vercel-project-setup.config.json` | Volatile knobs (CLI commands, deploy subcommand templates, CI auth action, workflow action pins, third-party GitHub Action pin + inputs, repository secrets and variables). Re-read at every invocation. |
 | `resources/vercel-project-setup.config.schema.json` | JSON Schema validating the config. |
 | `resources/vercel.json` | Reference Vercel project configuration. |
 | `resources/deploy.yml` | GitHub Actions workflow for preview and production deployments. |
 | `resources/env-setup.md` | Environment variable setup guide. |
-| `docs/vercel-project-setup-rationale.md` | Original prose rationale preserved during refurbishment. |

@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.0] - 2026-12-13
+
+`test-scaffold` and `vercel-project-setup` were audited against current tooling and updated. `test-scaffold`'s generated DAST job now fails on every High-risk ZAP rule. Its Playwright jobs get a server and a `baseURL` when they are merged into an existing config. `vercel-project-setup` now targets the current Vercel action and OIDC. `playwright-explorer` no longer echoes filled values and returns structured errors, `diff-review` checks finding titles against their length limit, and skills are now checked against authoring best practices when they are added, edited, audited, tested in CI and released.
+
+**Upgrade notes:**
+- **`test-scaffold` moved 1.0.0 → 1.1.0, so re-import to pick this up.** Regenerate the `dast` job's `.zap/rules.tsv`: it now FAILs every High-risk release and beta ZAP rule, plus the mixed-risk rules 10032 and 20020 as whole rules.
+- **`vercel-project-setup` moved 2.0.0 → 2.1.0, so re-import to pick this up.** Its config schema now requires `store` on credential entries.
+- **`playwright-explorer` moved 1.0.2 → 1.0.3.** Fill and type reports give the value's length instead of the value.
+- **`diff-review` moved 1.6.0 → 1.7.0**, and **`responsibility-gate` moved 1.0.2 → 1.0.3**, which now names `/fw-audit-skills` instead of the retired `/skill-validate`.
+
+### Added
+- **Skill authoring best practices are enforced (#385).** `check-skill-authoring.js` checks every skill when it is added, edited, audited, tested in CI and released, against a baseline of known violations; it now parses frontmatter with js-yaml (#491) and reads multi-line plain descriptions (#490).
+- **A repository test for skill distribution readiness (#384)** checks that every skill has a matching package and registry entry.
+- **`diff-review` checks every finding title against the 120-character limit before writing its findings (#492).**
+
+### Changed
+- **`test-scaffold` audit (#371).** Generated workflows use current action versions, and Lighthouse limits are Lighthouse CI assertions in `lighthouserc.json` (Lighthouse 12 removed budget files); the `dast` job fails on ZAP findings, and the contract provider is built before it starts. The ZAP rules file lists every High-risk rule (#500) and states how each mixed-risk rule is treated, citing ZAP's plugin-id matching (#501). An existing `playwright.config` gets a CI `webServer` (#499) and a matching `use.baseURL` (#502) through the planned diff.
+- **`vercel-project-setup` audit (#372).** Updated for the v42 action, OIDC and repository variables (#495); the config schema requires `store` on credential entries and describes `ciAuth` and `workflowActions` (#496), and the `deploy.yml` example follows the configured action pin (#497).
+- **`playwright-explorer` hardening (#428).** The interactive inventory keeps native controls and widget roles only, decided by the first recognized ARIA role; text suggestions are ranked; a null or invalid intent returns a structured error; `type` is documented as an alias of `fill`.
+- **`/fw-audit-skills` updates a skill's open audit issue instead of filing a duplicate (#493)**, never overwrites kept sections after a failed read (#494), and dates carried findings from the audit that raised them (#498).
+
+### Removed
+- **The `/skill-validate` command (#386).** Its checks are covered by the authoring checker, the distribution-readiness test and `/fw-audit-skills`.
+
+### Repository
+- **Deploy workflows hardened (#409–#412):** `deploy-dist.yml` runs with `contents: read`, drops an overwritten metadata copy and consolidates version injection; `deploy-skill.yml` uses the repository packager; both gain low-severity robustness fixes.
+- **`build-skills-manifest.js --check` reports `hostSetup` config warnings (#401).**
+- **Branch diff review ran for this release** (base `origin/main`, 6 files): no high findings; the medium and low findings are filed as #503–#510.
+
 ## [0.28.0] - 2026-12-06
 
 A new `mermaid-cli-setup` skill installs the official Mermaid CLI (`mmdc`) safely. It detects an existing install, prints the command without running it by default, and verifies an install by rendering a sample diagram. `mermaid-uml` can now check each diagram's syntax with `mmdc` when it is installed, and saves a rendered SVG beside the diagram when the check passes. `diff-review` findings can now carry a short plain-language title, so a merge comment or filed issue reads as a sentence instead of a criterion id.

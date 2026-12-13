@@ -4,13 +4,21 @@
 **Tools:** Pact, Pact Broker
 **Approach:** Consumer-driven contract testing
 
+## Contents
+
+- [Required Packages](#required-packages)
+- [Generated Artifacts](#generated-artifacts) — `tests/contract/consumer.spec.ts`, `tests/contract/provider.spec.ts`, `pact-config.json`, CI job `contract-consumer`, CI job `contract-provider`
+- [Manual Testing Areas](#manual-testing-areas)
+
 ## Required Packages
 
 ```
 @pact-foundation/pact
-@pact-foundation/pact-node
+@pact-foundation/pact-cli
 wait-on
 ```
+
+**Note:** The CI jobs' `pact-broker` command comes from `@pact-foundation/pact-cli` (https://github.com/pact-foundation/pact-cli). `@pact-foundation/pact-node` is deprecated, and `@pact-foundation/pact-core` ships no `pact-broker` command.
 
 ## Generated Artifacts
 
@@ -123,7 +131,7 @@ import { Verifier } from '@pact-foundation/pact';
 import path from 'path';
 
 describe('Provider Verification', () => {
-  const providerBaseUrl = process.env.PROVIDER_BASE_URL || 'http://localhost:3000';
+  const providerBaseUrl = process.env.PROVIDER_BASE_URL || 'http://localhost:{{PORT}}';
   const pactBrokerUrl = process.env.PACT_BROKER_URL;
   const pactBrokerToken = process.env.PACT_BROKER_TOKEN;
 
@@ -183,7 +191,7 @@ Centralized Pact configuration for both consumer and provider workflows.
   },
   "provider": {
     "name": "{{PROVIDER_NAME}}",
-    "baseUrl": "http://localhost:3000"
+    "baseUrl": "http://localhost:{{PORT}}"
   },
   "broker": {
     "url": "${PACT_BROKER_URL}",
@@ -210,12 +218,12 @@ Centralized Pact configuration for both consumer and provider workflows.
 contract-consumer:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
@@ -249,21 +257,24 @@ contract-consumer:
 contract-provider:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
 
+    - name: Build provider
+      run: {{BUILD_CMD}}
+
     - name: Start provider
-      run: npm run start:test &
+      run: {{START_CMD}} &
 
     - name: Wait for provider
-      run: npx wait-on http://localhost:3000/health --timeout 30000
+      run: npx wait-on http://localhost:{{PORT}}/health --timeout 30000
 
     - name: Verify provider contracts
       run: npx jest tests/contract/provider.spec.ts --forceExit
@@ -286,16 +297,11 @@ contract-provider:
 
 ## Manual Testing Areas
 
-Contract testing automates interface validation but cannot cover everything:
+Check these by hand; the generated specs and jobs cannot:
 
-- **Provider state complexity** -- Designing realistic provider state handlers that accurately model production data conditions
-- **Breaking change coordination** -- When a consumer needs a contract change that breaks the provider, manual cross-team coordination is required
-- **Pact Broker administration** -- Setting up webhooks, environments, and deployment tracking in the broker
-- **Pending pact triage** -- Reviewing new contracts marked as "pending" and deciding whether to support them
-- **Semantic correctness** -- Contracts validate shape and types, not whether the actual business logic is correct
-- **Authentication flows** -- Token refresh, OAuth flows, and session management in contract tests require manual setup
-- **Versioning strategy decisions** -- Choosing between Git SHA, semantic versioning, or branch-based versioning for contract participants
-- **Can-I-Deploy interpretation** -- Understanding deployment matrix results when multiple consumers and providers interact
+- **Semantic correctness** -- Contracts check shape and types, not whether the provider's business logic returns the right data
+- **Provider state realism** -- The generated state handlers only log; seeding data that matches production conditions is manual
+- **Breaking change coordination** -- Agreeing a contract change across teams (Breaking Change Process below); Can-I-Deploy only reports the incompatibility
 
 **Breaking Change Process (from framework):**
 

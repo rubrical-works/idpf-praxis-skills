@@ -4,6 +4,12 @@
 **Tools:** Toxiproxy, stress-ng
 **Principle:** Proactively test system resilience by introducing controlled failures to discover weaknesses before production incidents.
 
+## Contents
+
+- [Required Packages](#required-packages)
+- [Generated Artifacts](#generated-artifacts) — `chaos/experiments/latency-injection.json`, `chaos/experiments/service-unavailable.json`, `chaos/toxiproxy.json`, `chaos/abort-conditions.md`, `RUNBOOK.md`, CI job `chaos-test`
+- [Manual Testing Areas](#manual-testing-areas)
+
 ## Required Packages
 
 ```
@@ -153,7 +159,7 @@ Toxiproxy proxy configuration for local and CI chaos testing.
 
 ### Artifact 5: `RUNBOOK.md`
 
-```markdown
+````markdown
 # Chaos Experiment Runbook
 
 ## Pre-Experiment Checklist
@@ -182,11 +188,11 @@ Confirm all metrics are within normal ranges before injecting faults.
 ### 3. Inject Fault
 
 ```bash
-# Latency injection
-toxiproxy-cli toxic add -t latency -a latency=500 -a jitter=100 upstream-service
+# Latency injection (a toxic's name defaults to <type>_<stream>; -n makes it explicit)
+toxiproxy-cli toxic add -n latency_downstream -t latency -a latency=500 -a jitter=100 upstream-service
 
 # Service unavailable (timeout with 0)
-toxiproxy-cli toxic add -t timeout -a timeout=0 upstream-service
+toxiproxy-cli toxic add -n timeout_downstream -t timeout -a timeout=0 upstream-service
 ```
 
 ### 4. Observe and Record
@@ -198,8 +204,8 @@ toxiproxy-cli toxic add -t timeout -a timeout=0 upstream-service
 ### 5. End Experiment
 
 ```bash
-# Remove all toxics
-toxiproxy-cli toxic remove -t latency upstream-service
+# Remove the injected toxic by name
+toxiproxy-cli toxic remove -n latency_downstream upstream-service
 ```
 
 ### 6. Verify Recovery
@@ -209,14 +215,14 @@ Confirm metrics return to steady state within expected timeframe.
 ## Emergency: Abort Experiment
 
 ```bash
-# Remove ALL toxics from ALL proxies
-toxiproxy-cli toxic remove -t latency upstream-service
-toxiproxy-cli toxic remove -t timeout upstream-service
+# Remove the known toxics by name
+toxiproxy-cli toxic remove -n latency_downstream upstream-service
+toxiproxy-cli toxic remove -n timeout_downstream upstream-service
 
-# Nuclear option: reset all proxies
-toxiproxy-cli list | while read proxy; do toxiproxy-cli toxic delete "$proxy" --all; done
+# Reset everything: enables all proxies and removes every active toxic
+curl -X POST http://localhost:8474/reset
 ```
-```
+````
 
 ### CI Job: `chaos-test`
 
@@ -224,12 +230,12 @@ toxiproxy-cli list | while read proxy; do toxiproxy-cli toxic delete "$proxy" --
 chaos-test:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
@@ -251,20 +257,20 @@ chaos-test:
 
     - name: Build and start application
       run: |
-        npm run build
-        npm run start &
+        {{BUILD_CMD}}
+        {{START_CMD}} &
       env:
         UPSTREAM_URL: 'http://127.0.0.1:18080'
 
     - name: Wait for application
-      run: npx wait-on http://localhost:3000 --timeout 30000
+      run: npx wait-on http://localhost:{{PORT}} --timeout 30000
 
     - name: Run chaos experiments
-      run: npm run test:chaos
+      run: {{RUN_SCRIPT}} test:chaos
 
     - name: Upload chaos report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: chaos-report
         path: chaos/results/
@@ -272,16 +278,11 @@ chaos-test:
 
 ## Manual Testing Areas
 
-Chaos engineering requires human judgment for many resilience aspects. The following cannot be fully automated:
+Check these by hand; the generated experiments and jobs cannot:
 
-- **GameDay facilitation** -- Coordinated multi-team chaos exercises require planning, communication, and real-time decision making
-- **Blast radius assessment** -- Evaluating whether experiment scope is safe for the target environment
-- **Hypothesis validation** -- Interpreting whether observed behavior matches the hypothesis or reveals a new finding
-- **Rollback verification** -- Confirming full system recovery after experiment completion
-- **Runbook accuracy** -- Verifying that documented procedures match actual recovery steps
-- **Approval gates** -- Production experiments require sign-off from service owners, SRE leads, or engineering managers
-- **Incident response testing** -- Validating that on-call procedures and escalation paths work during simulated failures
-- **Cross-service impact** -- Observing whether fault injection in one service causes unexpected cascading failures
+- **Hypothesis judgment** -- Whether observed behavior confirms the hypothesis or reveals a new weakness; the experiments record metrics, not their meaning
+- **Blast radius and approval** -- Whether an experiment is safe for its target environment, with the sign-off the Progressive Complexity table requires; no artifact gates on it
+- **Cascades beyond the proxies** -- Effects in services Toxiproxy does not front, visible only in their own monitoring
 
 **Progressive Complexity (from framework):**
 

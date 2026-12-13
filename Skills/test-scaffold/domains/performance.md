@@ -4,6 +4,12 @@
 **Tools:** k6
 **Test Types:** Load, Stress, Spike, Soak/Endurance
 
+## Contents
+
+- [Required Packages](#required-packages)
+- [Generated Artifacts](#generated-artifacts) — `tests/perf/load-test.js`, `tests/perf/soak-test.js`, `tests/perf/thresholds.json`, CI job `load-test`, CI job `soak-test`
+- [Manual Testing Areas](#manual-testing-areas)
+
 ## Required Packages
 
 ```
@@ -11,7 +17,7 @@ k6
 wait-on
 ```
 
-**Note:** k6 is a standalone binary, not an npm package. Install via `brew install k6`, `choco install k6`, or download from [k6.io](https://k6.io/docs/get-started/installation/). The `wait-on` package is used for CI server readiness checks.
+**Note:** k6 is a standalone binary, not an npm package. Install it with `brew install k6` (macOS) or `winget install k6 --source winget` (Windows, the official package); for Linux and other options see [Install k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). CI jobs install it with `grafana/setup-k6-action`. The `wait-on` package is used for CI server readiness checks.
 
 ## Generated Artifacts
 
@@ -46,7 +52,7 @@ export const options = {
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:{{PORT}}';
 
 // Discovered routes — replace or extend with actual routes
 const routes = [
@@ -105,7 +111,7 @@ export const options = {
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:{{PORT}}';
 
 export default function () {
   const res = http.get(`${BASE_URL}/api/health`);
@@ -169,34 +175,37 @@ Centralized threshold definitions for pass/fail criteria across test types.
 load-test:
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
 
     - name: Build application
-      run: npm run build
+      run: {{BUILD_CMD}}
 
     - name: Start server
-      run: npm run start &
+      run: {{START_CMD}} &
 
     - name: Wait for server
-      run: npx wait-on http://localhost:3000 --timeout 30000
+      run: npx wait-on http://localhost:{{PORT}} --timeout 30000
+
+    - name: Setup k6
+      uses: grafana/setup-k6-action@v1
 
     - name: Run k6 load test
-      uses: grafana/k6-action@v0.3.1
+      uses: grafana/run-k6-action@v1
       with:
-        filename: tests/perf/load-test.js
-        flags: --env BASE_URL=http://localhost:3000
+        path: tests/perf/load-test.js
+        flags: --env BASE_URL=http://localhost:{{PORT}}
 
     - name: Upload results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: load-test-results
         path: results/
@@ -207,40 +216,43 @@ load-test:
 ```yaml
 soak-test:
   runs-on: ubuntu-latest
-  # Soak tests run on a schedule, not on every push
-  # Trigger via workflow_dispatch or schedule in the parent workflow
+  # Scheduled job: goes in the separate scheduled workflow (SKILL.md,
+  # Multi-Domain CI Workflow Merging), never in the push/PR workflow
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: Setup Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '24'
 
     - name: Install dependencies
       run: {{INSTALL_CMD}}
 
     - name: Build application
-      run: npm run build
+      run: {{BUILD_CMD}}
 
     - name: Start server
-      run: npm run start &
+      run: {{START_CMD}} &
 
     - name: Wait for server
-      run: npx wait-on http://localhost:3000 --timeout 30000
+      run: npx wait-on http://localhost:{{PORT}} --timeout 30000
+
+    - name: Setup k6
+      uses: grafana/setup-k6-action@v1
 
     - name: Run k6 soak test
-      uses: grafana/k6-action@v0.3.1
+      uses: grafana/run-k6-action@v1
       with:
-        filename: tests/perf/soak-test.js
-        flags: --env BASE_URL=http://localhost:3000
+        path: tests/perf/soak-test.js
+        flags: --env BASE_URL=http://localhost:{{PORT}}
       env:
         K6_DURATION: '4h'
         K6_VUS: '100'
 
     - name: Upload results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: soak-test-results
         path: results/
@@ -248,16 +260,11 @@ soak-test:
 
 ## Manual Testing Areas
 
-Performance testing requires human analysis for several aspects:
+Check these by hand; the generated scripts and jobs cannot:
 
-- **Workload modeling** -- Defining realistic load profiles based on production traffic patterns, seasonal peaks, and growth projections
-- **Baseline establishment** -- Capturing and documenting initial performance baselines for comparison
-- **SLA/SLO definition** -- Working with stakeholders to define acceptable response times, throughput, and error rates
-- **Test data preparation** -- Creating realistic test datasets (CSV files, JSON payloads, user credentials) for parameterized tests
-- **Results analysis** -- Interpreting percentile distributions, identifying bottlenecks, and correlating with infrastructure metrics
-- **Capacity planning** -- Extrapolating load test results to determine infrastructure scaling requirements
-- **Environment parity** -- Ensuring the test environment sufficiently represents production for meaningful results
-- **Regression comparison** -- Comparing current results against historical baselines to detect degradation trends
+- **Workload model** -- Whether the stages and VU counts match production traffic patterns and peaks; the scripts run whatever profile they are given
+- **Results analysis** -- Correlating latency percentiles with infrastructure metrics to find the bottleneck; k6 reports pass or fail against thresholds only
+- **Environment parity** -- Whether the test environment is close enough to production capacity for the numbers to mean anything
 
 **Key Metrics (from framework):**
 

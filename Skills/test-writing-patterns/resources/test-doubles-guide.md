@@ -1,5 +1,5 @@
 # Test Doubles Guide
-**Version:** v0.28.0
+**Version:** v0.29.0
 
 When to use each type of test double, with selection criteria and usage examples.
 
