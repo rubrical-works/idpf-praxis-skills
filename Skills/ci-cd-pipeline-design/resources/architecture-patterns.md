@@ -1,5 +1,5 @@
 # Pipeline Architecture Patterns
-**Version:** v0.29.0
+**Version:** v0.30.0
 ## Pattern Selection Guide
 | Project Type | Recommended Pattern |
 |--------------|---------------------|

@@ -11,6 +11,8 @@
 
 'use strict';
 
+const { errorMessage } = require('./error-message.js');
+
 const CMD_FILE = '.tmp-pw-cmd.json';
 const RESULT_FILE = '.tmp-pw-result.json';
 const FILE_PREFIX = '.tmp-pw-';
@@ -140,12 +142,12 @@ function cleanupOrphans(options) {
           fs.unlinkSync(`${dir}/${file}`);
           cleaned++;
         } catch (err) {
-          errors.push({ file, error: err.message });
+          errors.push({ file, error: errorMessage(err) });
         }
       }
     }
   } catch (err) {
-    return { cleaned: 0, error: err.message };
+    return { cleaned: 0, error: errorMessage(err) };
   }
 
   if (errors.length > 0) {

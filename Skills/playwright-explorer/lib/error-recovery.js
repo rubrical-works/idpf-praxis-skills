@@ -11,6 +11,8 @@
 
 'use strict';
 
+const { errorMessage } = require('./error-message');
+
 const NAVIGATION_TIMEOUT = 30000;
 const ELEMENT_TIMEOUT = 10000;
 const FILE_PREFIX = '.tmp-pw-';
@@ -109,7 +111,7 @@ async function forceCleanup(session, options) {
       killFn(session.pid);
       processKilled = true;
     } catch (err) {
-      error = err.message;
+      error = errorMessage(err);
     }
   }
 
@@ -203,7 +205,7 @@ async function cleanupOnError(originalError, session, options) {
     // Error during error cleanup — swallow to prevent recursive failure
     return {
       cleanedUp: false,
-      cleanupError: cleanupErr.message
+      cleanupError: errorMessage(cleanupErr)
     };
   }
 }

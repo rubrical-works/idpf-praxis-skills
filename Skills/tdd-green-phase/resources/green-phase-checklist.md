@@ -1,5 +1,5 @@
 # GREEN Phase Checklist
-**Version:** v0.29.0
+**Version:** v0.30.0
 ## Before Implementing
 - [ ] RED phase complete with verified failing test
 - [ ] Test requirements clearly understood

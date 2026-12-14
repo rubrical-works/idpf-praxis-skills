@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - 2026-12-14
+
+`playwright-explorer` was hardened across its DOM reading, error reporting and URL handling, and `test-scaffold`'s generated security gates now follow their tools' own severities. A failed connection or `goto` no longer echoes URL credentials or query values, and a thrown non-Error value now yields a readable message instead of crashing a catch block. The skill-management scripts share one `SKILL.md` frontmatter parser and report clearer errors.
+
+**Upgrade notes:**
+- **`playwright-explorer` moved 1.0.3 → 1.0.5, so re-import to pick this up.** Its `lib/` gains `error-message.js` and `redact-url.js`; `browser-connection.js`, `dom-reader.js`, `error-recovery.js`, `detect-components.js`, `session-lifecycle.js`, `auto-install.js` and `nl-interaction.js` now require them, so copy the whole `lib/` directory rather than single files.
+- **`test-scaffold` moved 1.1.0 → 1.3.0, so re-import to pick this up.** Regenerate the `sca` and `sast` jobs: each now gates on the severity levels its tool reports, and the `sast` job no longer fails on medium or low Semgrep findings.
+
+### Added
+- **`playwright-explorer` `lib/error-message.js` (#520, #523) and `lib/redact-url.js` (#521).** `errorMessage` gives a caught value's message, non-empty for an Error, a string or `undefined`; `redactUrl` and `redactUrlsIn` replace URL credentials and query values before a URL reaches an error message.
+- **`mirror-lib-parity.test.js` (#524)** fails when a file in `Skills/playwright-explorer/lib/` is missing from, or differs from, its minimized mirror copy.
+
+### Changed
+- **`playwright-explorer` DOM reading (#503, #508, #514, #515).** `readDOM` reports every ARIA landmark role, including the ARIA 1.2 and 1.3 roles and `doc-*` and `graphics-*` tokens, and decides a role by the first recognized token; hidden, disabled-by-ancestor and box-less elements are no longer reported as interactive; a `header` inside a `main` or `region` container is no longer reported as a banner.
+- **`playwright-explorer` error reporting (#509, #516, #517, #518, #520, #521, #523).** A `goto` report and error redact URL credentials, query values and the fragment, including for scheme-less and normalized URLs; every `resolveSelector` failure has one shape, with ranked text suggestions kept ahead of unranked matches (#504); and the connection, DOM-reader, recovery, component-detection, session and install modules no longer read `err.message` unguarded.
+- **`test-scaffold` (#512, #519, #522).** Generated-output defects left after the earlier audit are fixed, the `sca` and `sast` gates align with their tools' severities, and the generated `sast` job gates with `jq` on `extra.severity` so only the gate's `failOn` levels fail it.
+- **Skill-management scripts (#505, #506, #507, #510).** `build-skills-manifest.js`, `validate-skill-category.js` and `check-skill-authoring.js` read `SKILL.md` frontmatter through one shared parser; an unparseable existing `SKILLS-manifest.json` fails the build instead of being overwritten; the authoring checker validates its baseline shape; and framework scripts and `playwright-explorer` document exit codes and JSDoc and run under `use strict`.
+
+### Repository
+- **Branch diff review ran for this release** (base `origin/main`, 13 files): no high findings; the three introduced medium findings are filed as #525–#527, and the remaining findings are in `Construction/Code-Reviews/2026-12-14-report.md`.
+
 ## [0.29.0] - 2026-12-13
 
 `test-scaffold` and `vercel-project-setup` were audited against current tooling and updated. `test-scaffold`'s generated DAST job now fails on every High-risk ZAP rule. Its Playwright jobs get a server and a `baseURL` when they are merged into an existing config. `vercel-project-setup` now targets the current Vercel action and OIDC. `playwright-explorer` no longer echoes filled values and returns structured errors, `diff-review` checks finding titles against their length limit, and skills are now checked against authoring best practices when they are added, edited, audited, tested in CI and released.

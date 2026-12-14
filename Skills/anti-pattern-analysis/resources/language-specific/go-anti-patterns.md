@@ -1,5 +1,5 @@
 # Go Anti-Patterns
-**Version:** v0.29.0
+**Version:** v0.30.0
 
 Common anti-patterns specific to Go development.
 

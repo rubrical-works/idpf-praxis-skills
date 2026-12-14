@@ -1,5 +1,5 @@
 # Shrinking Guide
-**Version:** v0.29.0
+**Version:** v0.30.0
 
 Understanding how property-based testing frameworks minimize failing inputs.
 

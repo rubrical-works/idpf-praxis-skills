@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.29.0
+**Version:** v0.30.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -51,7 +51,7 @@
 | mobile-emulator-setup | 1.0.0 | 2026-11-20 | Active |
 | mutation-testing | 1.0.0 | 2026-03-17 | Active |
 | observability-setup | 1.0.0 | 2026-03-17 | Active |
-| playwright-explorer | 1.0.3 | 2026-12-13 | Active |
+| playwright-explorer | 1.0.5 | 2026-12-14 | Active |
 | playwright-setup | 2.0.0 | 2026-04-25 | Active |
 | postgresql-integration | 2.0.0 | 2026-04-25 | Active |
 | privacy-compliance | 1.0.0 | 2026-03-17 | Active |
@@ -71,7 +71,7 @@
 | tdd-red-phase | 1.0.0 | 2026-04-01 | Active |
 | tdd-refactor-coverage-audit | 1.6.0 | 2026-09-13 | Active |
 | tdd-refactor-phase | 1.0.0 | 2026-04-01 | Active |
-| test-scaffold | 1.1.0 | 2026-12-13 | Active |
+| test-scaffold | 1.3.0 | 2026-12-13 | Active |
 | test-writing-patterns | 1.0.0 | 2026-04-01 | Active |
 | vercel-project-setup | 2.1.0 | 2026-12-09 | Active |
 

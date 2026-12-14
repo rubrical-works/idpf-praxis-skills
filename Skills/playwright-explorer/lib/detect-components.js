@@ -11,7 +11,24 @@
 
 'use strict';
 
+const fs = require('fs');
+const { errorMessage } = require('./error-message.js');
+
 const MIN_NODE_VERSION = 18;
+
+/**
+ * A component status object, as the detect* functions return it and
+ * formatStatusSummary reads it. Each detect* function sets the subset its
+ * return type names.
+ * @typedef {Object} ComponentStatus
+ * @property {string} component - Display name of the component
+ * @property {boolean} [installed] - Whether the component is present
+ * @property {boolean} [skipped] - The check does not apply on this platform
+ * @property {boolean} [stale] - Whether the installed browser revision differs from the expected one
+ * @property {string} [version] - Installed version, when known
+ * @property {string[]} [missingDeps] - System packages still to install
+ * @property {string} [error] - Why the component could not be judged, or what is wrong with it
+ */
 
 /**
  * Detect and validate Node.js version.
@@ -70,36 +87,70 @@ function detectPlaywright(resolveFn) {
     return {
       component: 'Playwright',
       installed: false,
-      error: err.code === 'MODULE_NOT_FOUND'
+      error: err && err.code === 'MODULE_NOT_FOUND'
         ? 'Playwright package not installed. Run: npm install -D @playwright/test'
-        : `Playwright detection failed: ${err.message}`
+        : `Playwright detection failed: ${errorMessage(err)}`
     };
   }
 }
 
 /**
+ * The browser name a dry-run entry's header line names: `chromium` in
+ * Playwright 1.65.1's `Chrome for Testing 159.0.8154.6 (playwright chromium v1255)`
+ * and in the older `browser: chromium version 130.0.6723.31`.
+ * @param {string} header
+ * @returns {string|null}
+ */
+function dryRunBrowserName(header) {
+  const tagged = header.match(/\(playwright\s+(\S+)\s+v\d+\)/i);
+  if (tagged) {
+    return tagged[1].toLowerCase();
+  }
+  const leading = header.replace(/^browser:\s*/i, '').split(/\s/)[0];
+  return leading ? leading.toLowerCase() : null;
+}
+
+/**
  * Detect Chromium browser installation from dry-run output.
+ *
+ * The dry run lists every requested browser with its install location whether
+ * or not it is installed, so `installed` is decided by that location existing
+ * on disk (#508). Only the `chromium` entry counts: `chromium-headless-shell`
+ * is a separate download.
  * @param {string} dryRunOutput - Output from `npx playwright install --dry-run`
+ * @param {Object} [deps]
+ * @param {Function} [deps.existsSync] - fs.existsSync (injectable for testing)
  * @returns {{ component: string, installed: boolean, version?: string }}
  */
-function detectChromium(dryRunOutput) {
+function detectChromium(dryRunOutput, { existsSync = fs.existsSync } = {}) {
   if (!dryRunOutput) {
     return { component: 'Chromium', installed: false };
   }
 
-  const chromiumLine = dryRunOutput
-    .split('\n')
-    .find(line => /chromium/i.test(line));
+  // Each entry is an unindented header line followed by indented detail lines.
+  const lines = dryRunOutput.split('\n');
+  const start = lines.findIndex(line => /^\S/.test(line) && dryRunBrowserName(line) === 'chromium');
+  if (start === -1) {
+    return { component: 'Chromium', installed: false };
+  }
+  const header = lines[start];
+  let location = null;
+  for (let i = start + 1; i < lines.length && !/^\S/.test(lines[i]); i++) {
+    const match = lines[i].match(/^\s+Install location:\s*(.+?)\s*$/i);
+    if (match) {
+      location = match[1];
+      break;
+    }
+  }
 
-  if (!chromiumLine) {
+  if (!location || !existsSync(location)) {
     return { component: 'Chromium', installed: false };
   }
 
-  if (/not installed/i.test(chromiumLine)) {
-    return { component: 'Chromium', installed: false };
-  }
-
-  const versionMatch = chromiumLine.match(/chromium\s+([\d.]+)/i);
+  // `159.0.8154.6 (playwright chromium v1255)` or `chromium [version] 130.0.6723.31`.
+  const versionMatch = header.match(/(\d[\d.]*)\s+\(playwright\s/i)
+    || header.match(/chromium\s+version\s+(\d[\d.]*)/i)
+    || header.match(/chromium\s+(\d[\d.]*)/i);
   return {
     component: 'Chromium',
     installed: true,
@@ -210,16 +261,24 @@ function detectStaleBrowser(expectedRevision, installedRevision) {
  * Format component status array into human-readable summary.
  * A component carrying an `error` is rendered with that error, so a misuse or
  * missing-output result is never shown as a plain mismatch or "not installed".
- * @param {Array} components - Array of component status objects
+ * A non-empty `missingDeps` list is appended to a failing line, so the summary
+ * names the packages to install (#428).
+ * @param {ComponentStatus[]} components - The status objects to render, one
+ *   line each. Required: a null or undefined argument throws a TypeError; an
+ *   empty array yields an empty string.
  * @returns {string} Formatted status summary
+ * @throws {TypeError} When `components` is null or undefined.
  */
 function formatStatusSummary(components) {
   return components.map(c => {
+    const missing = Array.isArray(c.missingDeps) && c.missingDeps.length > 0
+      ? ` (missing: ${c.missingDeps.join(', ')})`
+      : '';
     if (c.skipped) {
       return `  - ${c.component}: skipped (not applicable)`;
     }
     if (c.error) {
-      return `  ✗ ${c.component}: ${c.error}`;
+      return `  ✗ ${c.component}: ${c.error}${missing}`;
     }
     if (c.stale === false) {
       return `  ✓ ${c.component}`;
@@ -231,7 +290,7 @@ function formatStatusSummary(components) {
       const ver = c.version ? ` ${c.version}` : '';
       return `  ✓ ${c.component}${ver}`;
     }
-    return `  ✗ ${c.component}: not installed`;
+    return `  ✗ ${c.component}: not installed${missing}`;
   }).join('\n');
 }
 

@@ -2,9 +2,9 @@
 name: playwright-explorer
 description: Interactive browser exploration using Playwright with natural language interaction, DOM reading, and session management
 type: invokable
-version: "1.0.3"
+version: "1.0.5"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-13"
+lastUpdated: "2026-12-14"
 license: Complete terms in LICENSE.txt
 category: testing
 relevantTechStack: [playwright, e2e, browser-testing, web-app, frontend]
@@ -25,6 +25,8 @@ Node.js 18+, a running web application (dev server), Playwright and Chromium (au
 | `nl-interaction.js` | Natural language action execution with priority-based selector resolution |
 | `session-lifecycle.js` | Background process persistence, file-based IPC, health checks, cleanup |
 | `error-recovery.js` | Crash handling, timeout recovery, orphaned process cleanup |
+| `error-message.js` | `errorMessage(err)` — caught value's message, non-empty for Error, string or undefined |
+| `redact-url.js` | `redactUrl`, `redactUrlsIn` — redact URL credentials and query values in error messages |
 ## Workflow
 ### 1. Pre-Flight Check
 Run `preflight.verifyAll()` to detect: Node.js 18+, `@playwright/test`, Chromium binary, system deps (Linux). Missing components auto-installed (packages require user confirmation).

@@ -11,6 +11,9 @@
 
 'use strict';
 
+const { errorMessage } = require('./error-message');
+const { redactUrl, redactUrlsIn } = require('./redact-url');
+
 const COMMON_PORTS = [3000, 5173, 8080, 4200, 8000, 4000, 3001];
 
 /**
@@ -23,6 +26,22 @@ function normalizeURL(url) {
     return url;
   }
   return `http://${url}`;
+}
+
+/**
+ * A normalized URL as a failure result reports it: redacted when it carries
+ * userinfo, query values or a fragment (#521), and otherwise as given, so a
+ * plain 'http://localhost:9999' is not rewritten with a trailing '/'.
+ * @param {string} url - A normalized URL
+ * @returns {string}
+ */
+function reportedURL(url) {
+  const redacted = redactUrl(url);
+  try {
+    return redacted === new URL(url).href ? url : redacted;
+  } catch (_) {
+    return redacted;
+  }
 }
 
 /**
@@ -52,14 +71,15 @@ async function connectToURL(url, options) {
       url: normalizedURL
     };
   } catch (err) {
+    const message = errorMessage(err);
     const suggestions = [];
 
-    if (/CONNECTION_REFUSED|ECONNREFUSED/i.test(err.message)) {
+    if (/CONNECTION_REFUSED|ECONNREFUSED/i.test(message)) {
       suggestions.push('Check that the dev server is running');
       suggestions.push('Verify the URL and port are correct');
     }
 
-    if (/[Tt]imeout/i.test(err.message)) {
+    if (/[Tt]imeout/i.test(message)) {
       suggestions.push('The server may still be starting up');
       suggestions.push('Check that the dev server is running on the specified port');
     }
@@ -68,10 +88,13 @@ async function connectToURL(url, options) {
       suggestions.push('Check that the URL is correct and the server is accessible');
     }
 
+    // Suggestions are classified on the raw message above; the reported URL
+    // and error are redacted, as a failed goto's are (#509, #521), so URL
+    // credentials and query values do not reach the conversation.
     return {
       success: false,
-      url: normalizedURL,
-      error: err.message,
+      url: reportedURL(normalizedURL),
+      error: redactUrlsIn(message, url, normalizedURL),
       suggestions
     };
   }
@@ -101,15 +124,16 @@ async function connectToCDP(endpoint, options) {
       page
     };
   } catch (err) {
+    const message = errorMessage(err);
     const suggestions = [];
 
-    if (/ECONNREFUSED/i.test(err.message)) {
+    if (/ECONNREFUSED/i.test(message)) {
       suggestions.push('Electron may not have remote debugging enabled');
       suggestions.push('Start Electron with --remote-debugging-port=9222');
       suggestions.push('Verify the debug port is correct');
     }
 
-    if (/EADDRINUSE/i.test(err.message)) {
+    if (/EADDRINUSE/i.test(message)) {
       suggestions.push('Port is already in use by a different session');
       suggestions.push('Try a different port or close the existing session');
     }
@@ -118,9 +142,11 @@ async function connectToCDP(endpoint, options) {
       suggestions.push('Check that the Electron app is running with remote debugging enabled');
     }
 
+    // The error echoes the endpoint, which can carry credentials or a token:
+    // redacted as connectToURL's is (#521), after classification.
     return {
       success: false,
-      error: err.message,
+      error: redactUrlsIn(message, endpoint, normalizedEndpoint),
       suggestions
     };
   }

@@ -13,6 +13,7 @@
 'use strict';
 
 const { readDOM } = require('./dom-reader');
+const { redactUrl, redactUrlsIn } = require('./redact-url');
 
 // Every callback passed to page.evaluate carries /* istanbul ignore next */.
 // Playwright re-creates the callback from its source text inside the browser,
@@ -22,11 +23,21 @@ const { readDOM } = require('./dom-reader');
 /**
  * Escape a value for safe use in a CSS attribute selector.
  * Prevents selector injection when values contain quotes or brackets.
+ * Control characters (U+0001-U+001F, U+007F) become CSS hex escapes ('\a '
+ * for a newline), as CSS.escape writes them: a raw newline, carriage return
+ * or form feed ends a quoted CSS string, so the selector would fail at use
+ * time (#509). NUL becomes U+FFFD, which CSS reads it as anyway.
  * @param {string} value
  * @returns {string} Escaped value safe for [attr="value"] selectors
  */
 function cssEscapeAttr(value) {
-  return String(value).replace(/[\\"'\]]/g, '\\$&');
+  return String(value)
+    .replace(/[\\"'\]]/g, '\\$&')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, (ch) => {
+      const code = ch.charCodeAt(0);
+      return code === 0 ? '�' : `\\${code.toString(16)} `;
+    });
 }
 
 /**
@@ -211,18 +222,92 @@ function isBetterRank(rank, current) {
   return rank.extra < current.extra;
 }
 
+/**
+ * The { covered, extra } rank of a text against a description by shared
+ * words, split as toWords() splits them (#428): covered is the number of the
+ * text's distinct words found among the description's, extra the number not
+ * found. Compared with isBetterRank(), so 'Save Changes' ranks above 'Save
+ * Changes Draft', which ranks above 'Save', for 'save changes please'.
+ * @param {string} text
+ * @param {string} description
+ * @returns {{ covered: number, extra: number }}
+ */
+function sharedWordRank(text, description) {
+  // A value with no letter or digit ('×') keeps its whitespace-separated
+  // tokens, as countWords() counts them.
+  const wordSet = (value) => {
+    const raw = collapseWhitespace(value).toLowerCase();
+    return new Set((toWords(raw) || raw).split(' ').filter(Boolean));
+  };
+  const descWords = wordSet(description);
+  const textWords = wordSet(text);
+  let covered = 0;
+  for (const word of textWords) if (descWords.has(word)) covered++;
+  return { covered, extra: textWords.size - covered };
+}
+
+/**
+ * Array.prototype.sort comparator ordering { rank } entries best first, as
+ * isBetterRank() compares them; equal ranks compare 0, keeping input order.
+ * @param {{ rank: { covered: number, extra: number } }} a
+ * @param {{ rank: { covered: number, extra: number } }} b
+ * @returns {number}
+ */
+function byRank(a, b) {
+  if (isBetterRank(a.rank, b.rank)) return -1;
+  return isBetterRank(b.rank, a.rank) ? 1 : 0;
+}
+
+/**
+ * Describe an invalid argument for an error message: 'null', a string as its
+ * JSON literal (so a blank one is visible), anything else as its typeof.
+ * Shared by executeAction and resolveSelector so the same value reads the
+ * same in both (#509).
+ * @param {*} value
+ * @returns {string}
+ */
+function describeValue(value) {
+  if (value === null) return 'null';
+  if (typeof value === 'string') return JSON.stringify(value);
+  return typeof value;
+}
+
+/**
+ * The message of a caught value. A page method can reject with a non-Error
+ * (a string, or undefined from an injected double), which has no .message;
+ * the value itself is reported instead, so the error is never empty (#509).
+ * @param {*} err
+ * @returns {string}
+ */
+function errorMessage(err) {
+  const message = err instanceof Error ? err.message : String(err);
+  return message || 'unknown error';
+}
+
 const SUPPORTED_ACTIONS =['click', 'fill', 'type', 'goto', 'goBack', 'waitForSelector'];
 
 /**
  * Execute an action on the page.
  * @param {Object} page - Playwright page object (injectable)
  * @param {Object} intent - Parsed action intent
- * @param {string} intent.action - Action type (click, fill, goto, goBack, waitForSelector)
+ * @param {string} intent.action - Action type (click, fill, type, goto, goBack,
+ *   waitForSelector). 'type' is an alias of 'fill': it runs page.fill, which
+ *   replaces the value and sends no per-key events (#428).
  * @param {string} [intent.selector] - CSS selector for the target element
  * @param {string} [intent.value] - Value for fill/goto actions
- * @returns {Promise<{ success: boolean, report?: string, domSummary?: string, error?: string }>}
+ * @returns {Promise<{ success: boolean, report?: string, domSummary?: string|null, domSummaryError?: string, error?: string }>}
+ *   domSummaryError is set, and domSummary null, when the post-action DOM
+ *   re-read throws (#509).
  */
 async function executeAction(page, intent) {
+  // A missing or malformed intent is a caller error, reported like any other
+  // failed action rather than thrown (#428).
+  if (!intent || typeof intent !== 'object') {
+    return {
+      success: false,
+      error: `Invalid intent: expected an object with an "action" field, got ${describeValue(intent)}`
+    };
+  }
   const { action, selector, value } = intent;
 
   if (!SUPPORTED_ACTIONS.includes(action)) {
@@ -244,12 +329,15 @@ async function executeAction(page, intent) {
       case 'fill':
       case 'type':
         await page.fill(selector, value);
-        report = `Filled "${selector}" with "${value}"`;
+        // The value is never echoed: a password field's value would reach the
+        // conversation (#428). Its length is enough to confirm the fill.
+        report = `Filled "${selector}" (${String(value ?? '').length} characters)`;
         break;
 
       case 'goto':
         await page.goto(value);
-        report = `Navigated to "${value}"`;
+        // Credentials and query values are redacted, as a fill value is (#509).
+        report = `Navigated to "${redactUrl(value)}"`;
         break;
 
       case 'goBack':
@@ -265,21 +353,34 @@ async function executeAction(page, intent) {
 
     // Post-action DOM re-read
     let domSummary = null;
+    let domSummaryError;
     try {
       domSummary = await readDOM(page);
-    } catch (_) {
-      // DOM re-read failure is non-blocking
+    } catch (err) {
+      // DOM re-read failure is non-blocking; the reason tells a failed read
+      // apart from an empty page (#509).
+      domSummaryError = errorMessage(err);
     }
 
     return {
       success: true,
       report,
-      domSummary
+      domSummary,
+      ...(domSummaryError === undefined ? {} : { domSummaryError })
     };
   } catch (err) {
+    // A navigation error embeds the URL it was given ('net::ERR_… at <url>'):
+    // report it redacted, as the success report is (#509).
+    let error = errorMessage(err);
+    if (action === 'goto' && typeof value === 'string' && value !== '') {
+      // Playwright reports the URL it normalized, not the argument: a
+      // lowercased scheme, an added '/' (#517). The argument's own spelling
+      // is redacted, then every absolute URL in the text.
+      error = redactUrlsIn(error, value);
+    }
     return {
       success: false,
-      error: err.message
+      error
     };
   }
 }
@@ -289,9 +390,28 @@ async function executeAction(page, intent) {
  * Priority: data-testid > ARIA role + accessible name > visible text > CSS selector
  * @param {Object} page - Playwright page object (injectable)
  * @param {string} description - Natural language description of the target element
- * @returns {Promise<{ found: boolean, selector?: string, strategy?: string, error?: string, triedStrategies?: string[], partialMatches?: Array }>}
+ * @returns {Promise<{ found: boolean, success?: boolean, selector?: string, strategy?: string, error?: string, triedStrategies?: string[], partialMatches?: Array, suggestions?: string[] }>}
+ *   A match returns found true with selector and strategy. Every failure has
+ *   one shape (#509): found and success false, with error, triedStrategies,
+ *   partialMatches (the ranked match objects: selector, text, strategy) and
+ *   suggestions, a string[] as the skill's other failure results type it:
+ *   the selectors of partialMatches, in the same order (#518). An invalid
+ *   description (not a string, or blank) fails that way with empty lists and
+ *   queries nothing (#428).
  */
 async function resolveSelector(page, description) {
+  // A missing or blank description names no element; report it rather than
+  // throw on description.toLowerCase() (#428).
+  if (typeof description !== 'string' || !description.trim()) {
+    return {
+      found: false,
+      success: false,
+      error: `Invalid description: expected a non-empty string, got ${describeValue(description)}`,
+      triedStrategies: [],
+      partialMatches: [],
+      suggestions: []
+    };
+  }
   const triedStrategies = [];
   const partialMatches = [];
   const descLower = description.toLowerCase();
@@ -345,9 +465,15 @@ async function resolveSelector(page, description) {
     if (match) {
       return { found: true, selector: match.selector, strategy: 'data-testid' };
     }
-    // Collect as partial matches for failure reporting
+    // Collect as partial matches for failure reporting, each ranked by the
+    // words its test ID shares with the description (#504).
     for (const c of candidates) {
-      partialMatches.push({ selector: c.selector, text: c.item.text, strategy: 'data-testid' });
+      partialMatches.push({
+        selector: c.selector,
+        text: c.item.text,
+        strategy: 'data-testid',
+        rank: sharedWordRank(c.normalized, descLower)
+      });
     }
   } catch (_) {
     // Strategy failed, continue to next
@@ -404,7 +530,9 @@ async function resolveSelector(page, description) {
         partialMatches.push({
           selector,
           text: item.text,
-          strategy: 'role'
+          strategy: 'role',
+          // Ranked by the element's role, label and text words (#504).
+          rank: sharedWordRank(`${item.role} ${item.label || ''} ${item.text || ''}`, descLower)
         });
       }
     }
@@ -441,15 +569,25 @@ async function resolveSelector(page, description) {
       }
     }
 
-    // Collect text elements as partial matches
-    for (const item of textResult) {
-      if (item.text) {
-        partialMatches.push({
-          selector: `${item.tag.toLowerCase()}`,
-          text: item.text,
-          strategy: 'text'
-        });
-      }
+    // Collect text elements as partial matches, each with the :text-is()
+    // selector an exact match would carry, so a suggestion names one element
+    // rather than every element with its tag (#428). The most specific come
+    // first: most description words shared, then fewest extra words, then
+    // DOM order. A text sharing no word with the description is not a
+    // suggestion (#504).
+    const ranked = textResult
+      .map(item => ({ item, text: collapseWhitespace(item.text) }))
+      .filter(c => c.text)
+      .map(c => ({ ...c, rank: sharedWordRank(c.text, descText) }))
+      .filter(c => c.rank.covered > 0);
+    ranked.sort(byRank);
+    for (const { item, text, rank } of ranked) {
+      partialMatches.push({
+        selector: `${item.tag.toLowerCase()}:text-is("${cssEscapeAttr(text)}")`,
+        text: item.text,
+        strategy: 'text',
+        rank
+      });
     }
   } catch (_) {
     // Strategy failed, continue to next
@@ -475,12 +613,24 @@ async function resolveSelector(page, description) {
     // Not a valid CSS selector or strategy failed
   }
 
-  // Nothing matched
+  // Every strategy's suggestions are ranked together before the limit of 5,
+  // so a ranked text suggestion is not cut off behind earlier unrelated
+  // data-testid or role suggestions (#504). The sort is stable and entries
+  // were pushed in strategy order, so equal ranks keep strategy priority
+  // (data-testid, role, text), then each strategy's own order.
+  const ranked = partialMatches
+    .slice()
+    .sort(byRank)
+    .slice(0, 5)
+    .map(({ rank: _rank, ...match }) => match);
+  // Nothing matched: the same failure fields as an invalid description (#509).
   return {
     found: false,
+    success: false,
     error: `Could not find element matching "${description}". Tried: ${triedStrategies.join(', ')}.`,
     triedStrategies,
-    partialMatches: partialMatches.slice(0, 5) // Limit to 5 suggestions
+    partialMatches: ranked,
+    suggestions: ranked.map(m => m.selector)
   };
 }
 

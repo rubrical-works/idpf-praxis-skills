@@ -71,7 +71,7 @@ rules:
 
 ### Artifact 2: `.zap/rules.tsv`
 
-OWASP ZAP rules file for the full scan in the `dast` job: one line per ZAP alert rule id, with the action to take — `IGNORE`, `INFO` or `FAIL` (an unlisted rule stays a warning). ZAP's highest risk level is High, so the `FAIL` lines name the High alerts the DAST gate treats as critical (`security-gates.json` `dast.failOn`): every High-risk Active and Passive scan rule, release and beta, listed on ZAP's alert reference (https://www.zaproxy.org/docs/alerts/). The list was read from that page on 2026-12-13. High-risk rules whose status there is alpha, such as 40024 (SQL Injection - SQLite (Time Based)) and 40015, are left out: the stable ZAP image the action runs does not ship alpha scan rules. A beta rule that the ZAP image does not install never fires, so its line is harmless. The full scan matches a rules-file line by scan rule (plugin) id only: in zaproxy/zaproxy `docker/zap_common.py`, `load_config` maps each id as read to its level, and `print_rule` and `zap_get_alerts` look an alert up by its `pluginId`, with no use of the alert reference (read at tag v2.17.1, the latest stable ZAP release, on 2026-12-13; the action runs the `ghcr.io/zaproxy/zaproxy:stable` image by default). So a `FAIL` applies to every alert that rule raises, and a sub-alert key such as 40040-3 never matches. A rule whose High alert is only one sub-alert among Medium or Low ones therefore either FAILs whole or warns whole. 40014 (Cross Site Scripting (Persistent)), 10097 (Hash Disclosure), 10032 (Viewstate) and 20020 (Version with Known Vulnerabilities) are mixed-risk but FAILed on purpose: a stored XSS or a crackable password hash outweighs letting their Low sibling alerts (the JSON-response XSS weakness, salted or plain digests) warn; 10032's High sub-alert, Viewstate without MAC Signature, fires only on ASP.NET apps; and 20020's High sub-alerts are PHP and Apache HTTP Server versions with known vulnerabilities. Their lower-risk alerts fail the job too. 40040 (CORS Misconfiguration) stays unlisted, so the whole rule warns: its lower-risk CORS sub-alerts would make the job noisy. The beta rules 20016 (Cross-Domain Misconfiguration), 40013 (Session ID Expiry Time/Max-Age) and 40025 (Proxy Disclosure) stay unlisted too, so each whole rule warns, its High sub-alert included. ZAP's WebSocket rules, such as 110005, are not among the full scan's HTTP Active and Passive rules, so none is listed. Medium alerts such as a missing CSP or anti-clickjacking header stay unlisted too, so they warn, matching `warnOn`. When the pinned `zaproxy/action-full-scan` version is bumped, re-check the `FAIL` lines against that page. The scan crawls from the `target` URL the job gives it.
+OWASP ZAP rules file for the full scan in the `dast` job: one line per ZAP alert rule id, with the action to take — `IGNORE`, `INFO` or `FAIL` (an unlisted rule stays a warning). ZAP's highest risk level is High, so the `FAIL` lines name the High alerts the DAST gate fails on (`security-gates.json` `dast.failOn`): every High-risk Active and Passive scan rule, release and beta, listed on ZAP's alert reference (https://www.zaproxy.org/docs/alerts/). The list was read from that page on 2026-12-13. High-risk rules whose status there is alpha, such as 40024 (SQL Injection - SQLite (Time Based)) and 40015, are left out: the stable ZAP image the action runs does not ship alpha scan rules. A beta rule that the ZAP image does not install never fires, so its line is harmless. The full scan matches a rules-file line by scan rule (plugin) id only: in zaproxy/zaproxy `docker/zap_common.py`, `load_config` maps each id as read to its level, and `print_rule` and `zap_get_alerts` look an alert up by its `pluginId`, with no use of the alert reference (read at tag v2.17.1, the latest stable ZAP release, on 2026-12-13; the action runs the `ghcr.io/zaproxy/zaproxy:stable` image by default). So a `FAIL` applies to every alert that rule raises, and a sub-alert key such as 40040-3 never matches. A rule whose High alert is only one sub-alert among Medium or Low ones therefore either FAILs whole or warns whole. 40014 (Cross Site Scripting (Persistent)), 10097 (Hash Disclosure), 10032 (Viewstate) and 20020 (Version with Known Vulnerabilities) are mixed-risk but FAILed on purpose: a stored XSS or a crackable password hash outweighs letting their Low sibling alerts (the JSON-response XSS weakness, salted or plain digests) warn; 10032's High sub-alert, Viewstate without MAC Signature, fires only on ASP.NET apps; and 20020's High sub-alerts are PHP and Apache HTTP Server versions with known vulnerabilities. Their lower-risk alerts fail the job too. 40040 (CORS Misconfiguration) stays unlisted, so the whole rule warns: its lower-risk CORS sub-alerts would make the job noisy. The beta rules 20016 (Cross-Domain Misconfiguration), 40013 (Session ID Expiry Time/Max-Age) and 40025 (Proxy Disclosure) stay unlisted too, so each whole rule warns, its High sub-alert included. ZAP's WebSocket rules, such as 110005, are not among the full scan's HTTP Active and Passive rules, so none is listed. Medium alerts such as a missing CSP or anti-clickjacking header stay unlisted too, so they warn, matching `warnOn`. When the pinned `zaproxy/action-full-scan` version is bumped, re-check the `FAIL` lines against that page. The scan crawls from the `target` URL the job gives it.
 
 ```text
 6	FAIL	(Path Traversal)
@@ -184,20 +184,20 @@ CI gate configuration defining pass/fail criteria per security scan type.
     "sast": {
       "failOn": ["critical", "high"],
       "warnOn": ["medium"],
-      "allowOn": ["low", "info"],
+      "allowOn": ["low"],
       "description": "Static analysis must pass with no critical or high findings"
     },
     "sca": {
-      "failOn": ["critical"],
-      "warnOn": ["high"],
+      "failOn": ["critical", "high"],
+      "warnOn": [],
       "allowOn": ["medium", "low"],
-      "description": "Dependency scan must pass with no critical vulnerabilities"
+      "description": "Dependency scan must pass with no critical or high vulnerabilities (the sca job's --severity-threshold=high)"
     },
     "dast": {
-      "failOn": ["critical"],
-      "warnOn": ["high", "medium"],
-      "allowOn": ["low"],
-      "description": "Dynamic scan must pass with no critical findings"
+      "failOn": ["high"],
+      "warnOn": ["medium"],
+      "allowOn": ["low", "informational"],
+      "description": "Dynamic scan must pass with no high-risk findings (High is ZAP's highest risk level)"
     },
     "secrets": {
       "failOn": ["any"],
@@ -213,6 +213,8 @@ CI gate configuration defining pass/fail criteria per security scan type.
 }
 ```
 
+**Note:** Each gate names levels on its own tool's scale. ZAP rates alerts High, Medium, Low and Informational and has no Critical level, so a `dast` gate on `critical` could never trigger: `dast.failOn` is `high`, the alerts the `.zap/rules.tsv` `FAIL` lines cover, and the Medium alerts it leaves unlisted warn, matching `warnOn`. Snyk rates vulnerabilities critical, high, medium and low. The `sca` job runs Snyk with `--severity-threshold=high`, which reports only high and critical vulnerabilities, and Snyk exits 1 (action needed) whenever it reports one, so the job fails on both: `sca.failOn` is `critical` and `high`. Medium and low vulnerabilities go unreported, so there is nothing to warn on: `sca.warnOn` is empty and they are allowed. Semgrep rates rule severity LOW, MEDIUM, HIGH or CRITICAL, and its older levels ERROR, WARNING and INFO match HIGH, MEDIUM and LOW (https://semgrep.dev/docs/writing-rules/rule-syntax, read 2026-12-13), so the `sast` gate names those four levels: a `.semgrep.yml` rule marked `ERROR` is high, a `failOn` level, and one marked `WARNING` is medium, a `warnOn` level. INFO is no separate level, so `sast.allowOn` is `low` alone. The `sast` job runs `semgrep scan` without `--error`, which would exit 1 on any finding whatever its severity, so every finding lands in `semgrep-results.json`; its gate step then runs `jq`, which the `semgrep/semgrep` image ships, over each result's `extra.severity` (https://github.com/semgrep/semgrep-interfaces/blob/main/semgrep_output_v1.atd, read 2026-12-14) and exits 1 only on `CRITICAL`, `HIGH` or `ERROR`, the `failOn` levels. Medium findings (`MEDIUM`, `WARNING`; `warnOn`) and low findings (`LOW`, `INFO`; `allowOn`) pass the job and stay in the uploaded `sast-results` artifact. With `semgrep ci`, the platform's own policies decide which findings fail the job, outside this gate.
+
 ### CI Job: `sast`
 
 ```yaml
@@ -227,7 +229,12 @@ sast:
     # env SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}; it applies the
     # platform's policies rather than the --config list below.
     - name: Run Semgrep SAST
-      run: semgrep scan --config p/owasp-top-ten --config p/typescript --config .semgrep.yml --error --json --output semgrep-results.json
+      run: semgrep scan --config p/owasp-top-ten --config p/typescript --config .semgrep.yml --json --output semgrep-results.json
+
+    # Fail only on the sast gate's failOn levels: CRITICAL, HIGH and the older
+    # ERROR. Medium and low findings stay in semgrep-results.json.
+    - name: Gate on critical and high findings
+      run: jq -e '[.results[] | select(.extra.severity == "CRITICAL" or .extra.severity == "HIGH" or .extra.severity == "ERROR")] | length == 0' semgrep-results.json
 
     - name: Upload SAST results
       if: always()
@@ -258,7 +265,7 @@ sca:
       env:
         SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       with:
-        args: --severity-threshold=high
+        args: --severity-threshold=high --json-file-output=snyk-results.json
 
     - name: Upload SCA results
       if: always()
@@ -280,19 +287,16 @@ secret-scan:
 
     # GITLEAKS_LICENSE is required when the repository belongs to a GitHub
     # organization (obtain one at gitleaks.io); personal accounts need none.
+    # Results: the action writes no report file for a separate upload step. On
+    # a leak it uploads its own SARIF artifact (GITLEAKS_ENABLE_UPLOAD_ARTIFACT,
+    # true by default) and lists the findings in the job summary.
     - name: Run Gitleaks
       uses: gitleaks/gitleaks-action@v3
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
         GITLEAKS_CONFIG: .gitleaks.toml
-
-    - name: Upload secret scan results
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: secret-scan-results
-        path: gitleaks-report.json
+        GITLEAKS_ENABLE_UPLOAD_ARTIFACT: true
 ```
 
 ### CI Job: `dast`

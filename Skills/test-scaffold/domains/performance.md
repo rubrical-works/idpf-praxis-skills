@@ -13,11 +13,12 @@
 ## Required Packages
 
 ```
-k6
 wait-on
 ```
 
-**Note:** k6 is a standalone binary, not an npm package. Install it with `brew install k6` (macOS) or `winget install k6 --source winget` (Windows, the official package); for Linux and other options see [Install k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). CI jobs install it with `grafana/setup-k6-action`. The `wait-on` package is used for CI server readiness checks.
+The `wait-on` package is used for CI server readiness checks.
+
+**Tools (not packages):** k6 is a standalone binary, not an npm package, so it stays out of the Step 4 install line. Install it with `brew install k6` (macOS) or `winget install k6 --source winget` (Windows, the official package); for Linux and other options see [Install k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). CI jobs install it with `grafana/setup-k6-action`.
 
 ## Generated Artifacts
 
@@ -98,10 +99,15 @@ import { Rate } from 'k6/metrics';
 
 const errorRate = new Rate('errors');
 
+// Soak profile from the CI job's --env flags. These are script variables, not
+// k6 options: K6_DURATION/K6_VUS would override options.stages and skip the ramp.
+const SOAK_DURATION = __ENV.SOAK_DURATION || '4h';
+const SOAK_VUS = Number(__ENV.SOAK_VUS || 100);
+
 export const options = {
   stages: [
-    { duration: '5m', target: 100 },  // Ramp up
-    { duration: '4h', target: 100 },  // Sustained load for 4 hours
+    { duration: '5m', target: SOAK_VUS },  // Ramp up
+    { duration: SOAK_DURATION, target: SOAK_VUS },  // Sustained load (4 hours by default)
     { duration: '5m', target: 0 },    // Ramp down
   ],
   thresholds: {
@@ -245,10 +251,7 @@ soak-test:
       uses: grafana/run-k6-action@v1
       with:
         path: tests/perf/soak-test.js
-        flags: --env BASE_URL=http://localhost:{{PORT}}
-      env:
-        K6_DURATION: '4h'
-        K6_VUS: '100'
+        flags: --env BASE_URL=http://localhost:{{PORT}} --env SOAK_DURATION=4h --env SOAK_VUS=100
 
     - name: Upload results
       if: always()

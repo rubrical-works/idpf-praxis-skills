@@ -240,11 +240,13 @@ chaos-test:
     - name: Install dependencies
       run: {{INSTALL_CMD}}
 
+    # /usr/local/bin is root-owned on GitHub-hosted runners: write it with sudo.
+    # A shell redirect would run as the runner user, so wget writes the file (-O).
     - name: Install Toxiproxy
       run: |
-        wget -qO- https://github.com/Shopify/toxiproxy/releases/latest/download/toxiproxy-server-linux-amd64 > /usr/local/bin/toxiproxy-server
-        wget -qO- https://github.com/Shopify/toxiproxy/releases/latest/download/toxiproxy-cli-linux-amd64 > /usr/local/bin/toxiproxy-cli
-        chmod +x /usr/local/bin/toxiproxy-server /usr/local/bin/toxiproxy-cli
+        sudo wget -qO /usr/local/bin/toxiproxy-server https://github.com/Shopify/toxiproxy/releases/latest/download/toxiproxy-server-linux-amd64
+        sudo wget -qO /usr/local/bin/toxiproxy-cli https://github.com/Shopify/toxiproxy/releases/latest/download/toxiproxy-cli-linux-amd64
+        sudo chmod +x /usr/local/bin/toxiproxy-server /usr/local/bin/toxiproxy-cli
 
     - name: Start Toxiproxy
       run: |

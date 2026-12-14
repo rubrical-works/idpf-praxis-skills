@@ -1,5 +1,5 @@
 # Architecture Inference Guide
-**Version:** v0.29.0
+**Version:** v0.30.0
 **Purpose:** Patterns for inferring system architecture from codebase structure
 ## Architecture Style Detection
 ### Monolith Patterns

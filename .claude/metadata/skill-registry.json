@@ -1,6 +1,6 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "skillCount": 60,
   "skills": [
     {
@@ -806,10 +806,10 @@
       "name": "playwright-explorer",
       "description": "Interactive browser exploration using Playwright with natural language interaction, DOM reading, and session management",
       "triggers": [],
-      "version": "1.0.3",
+      "version": "1.0.5",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-12-13",
-      "checksum": "65930e2f0dec63b277aa6abadb0c46b2ad0e10881febce4bdbacb226c2b6b1f7",
+      "lastUpdated": "2026-12-14",
+      "checksum": "cd4df0a44a201151e80d625f8db4bb5517d06db3dc4be5056d44919b1dc6d6f9",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [
@@ -1195,10 +1195,10 @@
       "name": "test-scaffold",
       "description": "Generate testing infrastructure from IDPF testing domain knowledge — configs, specs and CI workflows for accessibility, chaos, contract, performance, QA and security testing. Use when the user asks to scaffold or set up testing, add accessibility, chaos, contract, performance, QA or security testing to a project, or generate test configs and CI test jobs.",
       "triggers": [],
-      "version": "1.1.0",
+      "version": "1.3.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-12-13",
-      "checksum": "7bbcb48b3b0b28291b4d983c297073bf727e6b9ad3c608625745d8d57fdb14b3",
+      "checksum": "d120b01ae498bf5fbb24592744ee212d31d2262bb97b3204495bea96948c092e",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [

@@ -1,5 +1,5 @@
 # Database Anti-Patterns
-**Version:** v0.29.0
+**Version:** v0.30.0
 
 SQL, ORM, and data access issues that affect performance and maintainability.
 

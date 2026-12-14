@@ -1,5 +1,5 @@
 # REFACTOR Phase Checklist
-**Version:** v0.29.0
+**Version:** v0.30.0
 Quick reference for completing REFACTOR phase successfully.
 ## Before Refactoring
 - [ ] GREEN phase complete with all tests passing

@@ -12,6 +12,8 @@
 
 'use strict';
 
+const { errorMessage } = require('./error-message.js');
+
 /**
  * Install a missing npm package with user confirmation gate.
  * @param {string} packageName - Package to install (e.g., '@playwright/test')
@@ -42,7 +44,7 @@ function installPackage(packageName, options) {
     return {
       success: false,
       command,
-      error: err.message
+      error: errorMessage(err)
     };
   }
 }
@@ -70,7 +72,7 @@ function installBrowser(options) {
     return {
       success: false,
       command,
-      error: err.message
+      error: errorMessage(err)
     };
   }
 }
@@ -100,7 +102,7 @@ function installSystemDeps(platform, options) {
     return {
       success: false,
       command,
-      error: err.message
+      error: errorMessage(err)
     };
   }
 }

@@ -11,6 +11,8 @@
 
 'use strict';
 
+const { errorMessage } = require('./error-message');
+
 // Every callback passed to page.evaluate carries /* istanbul ignore next */.
 // Playwright re-creates the callback from its source text inside the browser,
 // where Istanbul's coverage counters (cov_…) do not exist, so an instrumented
@@ -55,20 +57,90 @@ async function extractVisibleText(page) {
 }
 
 /**
- * List all interactive elements: buttons, links, inputs, selects, and ARIA roles.
+ * ARIA roles, passed to the page as an evaluate argument: a callback runs in
+ * the page, where module scope does not exist (#418), and an argument lets
+ * inventoryInteractiveElements and extractLayoutStructure apply one list (#503).
+ */
+const WIDGET_ROLES = [
+  'button', 'checkbox', 'combobox', 'gridcell', 'link', 'menuitem',
+  'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'scrollbar',
+  'searchbox', 'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem',
+  // DPUB-ARIA roles that subclass link (#503).
+  'doc-backlink', 'doc-biblioref', 'doc-glossref', 'doc-noteref'
+];
+// Every other ARIA role: landmarks, containers, structure. The role
+// attribute is a fallback list and the browser applies its first
+// recognized token, so that token alone decides (#428). Every other
+// DPUB-ARIA doc-* role and every graphics-* role is recognized and not a
+// widget (#503).
+const OTHER_ROLES = [
+  'alert', 'alertdialog', 'application', 'article', 'banner', 'blockquote',
+  'caption', 'cell', 'code', 'columnheader', 'comment', 'complementary',
+  'contentinfo', 'definition', 'deletion', 'dialog', 'directory',
+  'document', 'emphasis', 'feed', 'figure', 'form', 'generic', 'grid',
+  'group', 'heading', 'image', 'img', 'insertion', 'list', 'listbox',
+  'listitem', 'log', 'main', 'mark', 'marquee', 'math', 'menu', 'menubar',
+  'meter', 'navigation', 'none', 'note', 'paragraph', 'presentation',
+  'progressbar', 'radiogroup', 'region', 'row', 'rowgroup', 'rowheader',
+  'search', 'sectionfooter', 'sectionheader', 'separator', 'status',
+  'strong', 'subscript', 'suggestion', 'superscript', 'table', 'tablist',
+  'tabpanel', 'term', 'time', 'timer', 'toolbar', 'tooltip', 'tree',
+  'treegrid'
+];
+const ROLES = { widget: WIDGET_ROLES, other: OTHER_ROLES };
+
+/**
+ * List all interactive elements: buttons, links, inputs, selects, textareas,
+ * and elements whose role is an interactive widget role. A landmark or
+ * container role (navigation, main, dialog, list, tablist…) is not an
+ * interactive element, and its text is a whole region's (#428). Landmark roles
+ * are reported by extractLayoutStructure(), which documents exactly which; a
+ * non-landmark container (dialog, alertdialog, list, tablist…) is reported by
+ * neither, and its text appears only under visible text (#503).
  * @param {Object} page - Playwright page object (injectable)
  * @returns {Promise<Array<{ tag: string, text?: string, role?: string, type?: string, name?: string, href?: string }>>}
  */
 async function inventoryInteractiveElements(page) {
-  return page.evaluate(/* istanbul ignore next */ () => {
+  return page.evaluate(/* istanbul ignore next */ (roles) => {
+    // Defined inside the callback: Playwright runs it in the page, where module
+    // scope does not exist (#418).
+    const NATIVE_TAGS = ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'];
+    const WIDGET_ROLES = roles.widget;
+    const OTHER_ROLES = roles.other;
+    const isRecognizedRole = (token) => WIDGET_ROLES.includes(token)
+      || OTHER_ROLES.includes(token)
+      || token.startsWith('doc-') || token.startsWith('graphics-');
+    // extractVisibleText's visibility test, repeated: each evaluate callback
+    // is serialized alone, so the two cannot share a helper (#418, #508).
+    const isVisible = (el) => {
+      let box = el;
+      while (box && box.getClientRects().length === 0) {
+        if (window.getComputedStyle(box).display !== 'contents') return false;
+        box = box.parentElement;
+      }
+      if (!box) return false;
+      const { visibility } = window.getComputedStyle(el);
+      return visibility !== 'hidden' && visibility !== 'collapse';
+    };
     const elements = document.querySelectorAll('button, a, input, select, textarea, [role]');
     const inventory = [];
     for (const el of elements) {
+      const roleTokens = (el.getAttribute('role') || '').trim().toLowerCase().split(/\s+/);
+      const effectiveRole = roleTokens.find(isRecognizedRole);
+      const widgetRole = WIDGET_ROLES.includes(effectiveRole);
+      // A hidden input is never rendered, and an anchor without href is
+      // neither focusable nor a link unless a widget role makes it one (#508).
+      const nativeInteractive = NATIVE_TAGS.includes(el.tagName)
+        && !(el.tagName === 'INPUT' && (el.getAttribute('type') || '').toLowerCase() === 'hidden')
+        && !(el.tagName === 'A' && el.getAttribute('href') === null);
+      if (!nativeInteractive && !widgetRole) continue;
+      if (!isVisible(el)) continue;
       const entry = {
         tag: el.tagName
       };
-      if (el.textContent && el.textContent.trim()) {
-        entry.text = el.textContent.trim();
+      const text = el.textContent ? el.textContent.trim() : '';
+      if (text) {
+        entry.text = text;
       }
       const role = el.getAttribute('role');
       if (role) {
@@ -89,16 +161,30 @@ async function inventoryInteractiveElements(page) {
       inventory.push(entry);
     }
     return inventory;
-  });
+  }, ROLES);
 }
 
 /**
- * Extract layout structure: heading hierarchy and landmark roles.
+ * Extract layout structure: heading hierarchy and landmark roles. Landmarks are
+ * the elements main, nav, aside, header, footer and search, and an element whose
+ * role attribute holds, as a whitespace-separated token matched ASCII
+ * case-insensitively, one of the ARIA landmark roles banner, contentinfo,
+ * search, main, navigation, complementary, region or form, or one of the
+ * DPUB-ARIA navigation roles doc-toc, doc-index and doc-pagelist (#514). As in
+ * inventoryInteractiveElements, the first recognized token of a role attribute
+ * decides: a recognized non-landmark role (presentation, list…) makes the
+ * element no landmark, and unrecognized tokens leave its implicit role. A header
+ * or footer inside article, aside, main, nav or section, or inside an element
+ * whose effective role (its first recognized role token) is article,
+ * complementary, main, navigation or region, has no landmark role (#515). A
+ * section or form element, and a role of region or form, is reported only when
+ * it has an accessible name (aria-labelledby, aria-label or title), as ARIA
+ * landmark semantics require (#503).
  * @param {Object} page - Playwright page object (injectable)
  * @returns {Promise<{ headings: Array<{ level: number, text: string }>, landmarks: Array<{ tag: string, role?: string }> }>}
  */
 async function extractLayoutStructure(page) {
-  return page.evaluate(/* istanbul ignore next */ () => {
+  return page.evaluate(/* istanbul ignore next */ (roles) => {
     const headingEls = document.querySelectorAll('h1, h2, h3, h4, h5, h6');
     const headings = [];
     for (const el of headingEls) {
@@ -106,9 +192,70 @@ async function extractLayoutStructure(page) {
       headings.push({ level, text: el.textContent.trim() });
     }
 
-    const landmarkEls = document.querySelectorAll('main, nav, aside, header, footer, section, [role="main"], [role="navigation"], [role="complementary"]');
+    // Every ARIA landmark role, by element or by any token of the role
+    // attribute, so the first-recognized-token rule below decides (#503, #514).
+    const landmarkEls = document.querySelectorAll([
+      'main', 'nav', 'aside', 'header', 'footer', 'section', 'form', 'search',
+      '[role~="banner" i]', '[role~="contentinfo" i]', '[role~="search" i]', '[role~="main" i]',
+      '[role~="navigation" i]', '[role~="complementary" i]', '[role~="region" i]', '[role~="form" i]',
+      '[role~="doc-toc" i]', '[role~="doc-index" i]', '[role~="doc-pagelist" i]'
+    ].join(', '));
+    // A form or region is a landmark only when it has an accessible name.
+    const hasAccessibleName = (el) => {
+      const labelledBy = (el.getAttribute('aria-labelledby') || '').trim();
+      if (labelledBy) {
+        const labelled = labelledBy.split(/\s+/).some((id) => {
+          const label = document.getElementById(id);
+          return label !== null && (label.textContent || '').trim() !== '';
+        });
+        if (labelled) return true;
+      }
+      return (el.getAttribute('aria-label') || '').trim() !== ''
+        || (el.getAttribute('title') || '').trim() !== '';
+    };
+    const LANDMARK_ROLES = [
+      'banner', 'complementary', 'contentinfo', 'form', 'main', 'navigation', 'region', 'search'
+    ];
+    // DPUB-ARIA roles that subclass navigation, and so are navigation landmarks.
+    const NAVIGATION_SUBCLASSES = ['doc-toc', 'doc-index', 'doc-pagelist'];
+    // inventoryInteractiveElements's rule: the browser applies the first
+    // recognized token of the role attribute and ignores the rest (#428).
+    const isRecognizedRole = (token) => roles.widget.includes(token)
+      || roles.other.includes(token)
+      || token.startsWith('doc-') || token.startsWith('graphics-');
+    // HTML-AAM: a header or footer descended from sectioning content by tag,
+    // or from an element whose effective role is one of these, is generic (#515).
+    const SCOPING_TAGS = ['ARTICLE', 'ASIDE', 'MAIN', 'NAV', 'SECTION'];
+    const SCOPING_ROLES = ['article', 'complementary', 'main', 'navigation', 'region'];
+    const effectiveRoleOf = (node) => (node.getAttribute('role') || '').trim().toLowerCase()
+      .split(/\s+/).filter(Boolean).find(isRecognizedRole);
+    const isScoped = (node) => {
+      for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (SCOPING_TAGS.includes(ancestor.tagName)) return true;
+        if (SCOPING_ROLES.includes(effectiveRoleOf(ancestor))) return true;
+      }
+      return false;
+    };
+    const IMPLICIT_ROLES = {
+      MAIN: 'main', NAV: 'navigation', ASIDE: 'complementary', HEADER: 'banner',
+      FOOTER: 'contentinfo', SECTION: 'region', FORM: 'form', SEARCH: 'search'
+    };
     const landmarks = [];
     for (const el of landmarkEls) {
+      const effectiveRole = effectiveRoleOf(el);
+      let landmarkRole;
+      if (effectiveRole) {
+        // A recognized role overrides the element's implicit one: a role that
+        // is no landmark (presentation, list…) makes the element none.
+        landmarkRole = NAVIGATION_SUBCLASSES.includes(effectiveRole) ? 'navigation' : effectiveRole;
+        if (!LANDMARK_ROLES.includes(landmarkRole)) continue;
+      } else {
+        // No role, or only unrecognized tokens: the element's implicit role.
+        // A header or footer scoped inside sectioning content is generic.
+        landmarkRole = IMPLICIT_ROLES[el.tagName];
+        if ((el.tagName === 'HEADER' || el.tagName === 'FOOTER') && isScoped(el)) continue;
+      }
+      if ((landmarkRole === 'region' || landmarkRole === 'form') && !hasAccessibleName(el)) continue;
       const entry = { tag: el.tagName };
       const role = el.getAttribute('role');
       if (role) {
@@ -118,7 +265,7 @@ async function extractLayoutStructure(page) {
     }
 
     return { headings, landmarks };
-  });
+  }, ROLES);
 }
 
 /**
@@ -134,7 +281,13 @@ async function sampleComputedStyles(page, element) {
       visibility: styles.visibility,
       display: styles.display,
       opacity: styles.opacity,
-      disabled: !!(el.disabled || el.ariaDisabled === 'true')
+      // :disabled also matches a control inside a disabled <fieldset>, whose
+      // el.disabled is false. closest() finds aria-disabled="true" on the
+      // element or on an ancestor composite widget (#508). The attribute, not
+      // the ariaDisabled reflection property, which not every browser
+      // implements (#428). getComputedStyle above already requires an
+      // Element, so matches() and closest() exist.
+      disabled: el.matches(':disabled') || el.closest('[aria-disabled="true"]') !== null
     };
   }, element);
 }
@@ -181,7 +334,7 @@ async function readDOM(page) {
   } catch (err) {
     hasError = true;
     sections.push('--- Visible Text ---');
-    sections.push(`(error: ${err.message})`);
+    sections.push(`(error: ${errorMessage(err)})`);
   }
 
   // Extract interactive elements
@@ -204,7 +357,7 @@ async function readDOM(page) {
   } catch (err) {
     hasError = true;
     sections.push('--- Interactive Elements ---');
-    sections.push(`(error: ${err.message})`);
+    sections.push(`(error: ${errorMessage(err)})`);
   }
 
   // Extract layout structure
@@ -230,7 +383,7 @@ async function readDOM(page) {
   } catch (err) {
     hasError = true;
     sections.push('--- Layout Structure ---');
-    sections.push(`(error: ${err.message})`);
+    sections.push(`(error: ${errorMessage(err)})`);
   }
 
   // Discover test IDs
@@ -247,7 +400,7 @@ async function readDOM(page) {
   } catch (err) {
     hasError = true;
     sections.push('--- Test IDs ---');
-    sections.push(`(error: ${err.message})`);
+    sections.push(`(error: ${errorMessage(err)})`);
   }
 
   if (hasError) {
