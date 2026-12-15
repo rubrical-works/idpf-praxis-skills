@@ -1,5 +1,5 @@
 # PostgreSQL Setup Guide
-**Version:** v0.30.0
+**Version:** v0.31.0
 ## Environment Setup
 ### 1. Install PostgreSQL Client Library
 **Python:**

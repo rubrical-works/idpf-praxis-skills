@@ -211,6 +211,12 @@
       "category": "platform",
       "path": "Skills/i18n-setup"
     },
+    "install-go": {
+      "version": "1.0.0",
+      "type": "invokable",
+      "category": "devops",
+      "path": "Skills/install-go"
+    },
     "install-node": {
       "version": "2.0.0",
       "type": "invokable",
@@ -293,7 +299,7 @@
       "path": "Skills/observability-setup"
     },
     "playwright-explorer": {
-      "version": "1.0.5",
+      "version": "1.0.6",
       "type": "invokable",
       "category": "testing",
       "path": "Skills/playwright-explorer"

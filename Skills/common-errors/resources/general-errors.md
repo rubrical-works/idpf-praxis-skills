@@ -1,5 +1,5 @@
 # General Programming Errors
-**Version:** v0.30.0
+**Version:** v0.31.0
 
 ## Logic Errors
 

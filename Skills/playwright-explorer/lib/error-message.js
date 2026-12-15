@@ -3,9 +3,9 @@
  *
  * A catch block can receive any value: a rejected promise may carry
  * undefined or a string rather than an Error. errorMessage() reports such a
- * value without reading .message off it (#520). nl-interaction.js keeps its
- * own copy of the same rule (#509); this leaf module serves dom-reader.js,
- * which nl-interaction.js requires, so it cannot import from it.
+ * value without reading .message off it (#520). This leaf module
+ * requires nothing, so dom-reader.js, nl-interaction.js and the other lib
+ * files all import it rather than keeping a copy (#525).
  *
  * @module error-message
  * @see Issue #520

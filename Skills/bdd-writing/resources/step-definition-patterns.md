@@ -1,5 +1,5 @@
 # Step Definition Patterns
-**Version:** v0.30.0
+**Version:** v0.31.0
 Step definition examples across BDD frameworks.
 ## JavaScript (Cucumber.js)
 ### Basic Steps

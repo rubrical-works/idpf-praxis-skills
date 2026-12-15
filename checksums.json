@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
-  "frameworkVersion": "0.30.0",
-  "generatedAt": "2026-12-14T16:28:01.095Z",
+  "frameworkVersion": "0.31.0",
+  "generatedAt": "2026-12-15T19:32:26.038Z",
   "fileCount": 21,
   "files": [
     {
@@ -46,8 +46,8 @@
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/browser-connection.js",
-      "sha256": "9f9397393e1cc67976ed14737028a00a01e1be99e7e4db0edec52da64cfe1df1",
-      "sizeBytes": 5465
+      "sha256": "d839757168261ca962728c485ae07f369618b85992dfaba6d0e6ce07943cd3ea",
+      "sizeBytes": 5849
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/detect-components.js",
@@ -61,18 +61,18 @@
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/error-message.js",
-      "sha256": "11fe6c93a665e628c3f232d2c3c0074c89603bc0b232131b00e5c5dadd5cca68",
-      "sizeBytes": 891
+      "sha256": "5a8d34c7e639a08108d88afb5a1aadc716b9cdefbc6f27f1d81c4f47b2934657",
+      "sizeBytes": 871
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/error-recovery.js",
-      "sha256": "5bf1476d7b8ffd4156077b652d4027a2aac1504ca4674dee51dee8e3dd5b870a",
-      "sizeBytes": 6060
+      "sha256": "86340c7d84597fd3a1b50224e323327ba8b13ba316eb428192c67179b562a292",
+      "sizeBytes": 6526
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/nl-interaction.js",
-      "sha256": "1f79a494ea9b8f74cb2184dde13349f7eac36edcae43a4df17698e54d9f0e182",
-      "sizeBytes": 25099
+      "sha256": "080dd79116fd55d90be7a6cb8b67f77458644dd22ff517fb92d91ce53be48d27",
+      "sizeBytes": 24739
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/preflight.js",

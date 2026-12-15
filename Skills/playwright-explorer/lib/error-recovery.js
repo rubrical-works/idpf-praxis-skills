@@ -175,39 +175,48 @@ function handleConnectionLoss(healthStatus) {
 
 /**
  * Clean up resources after an error occurs.
- * Handles errors during cleanup gracefully (no recursive throws).
- * @param {Error} originalError - The error that triggered cleanup
+ * Closing the browser and removing the temp files are separate steps: a
+ * close that throws (the browser is already dead after a crash) does not skip
+ * the removal, and a failure in either is reported (#526). Never throws.
+ * @param {*} originalError - The error that triggered cleanup; reported back
+ *   as originalError (its message) when given
  * @param {Object|null} session - Session object
  * @param {Object} options
  * @param {Object} options.fs - File system module (injectable)
  * @param {string} options.dir - Directory for temp files
- * @returns {Promise<{ cleanedUp: boolean, cleanupError?: string }>}
+ * @returns {Promise<{ cleanedUp: boolean, cleanupError?: string, originalError?: string }>}
+ *   cleanupError joins the close and removal messages with '; '
  */
 async function cleanupOnError(originalError, session, options) {
   const { fs, dir } = options;
+  const errors = [];
 
   try {
-    // Close browser
     if (session && session.browser) {
       await session.browser.close();
     }
+  } catch (closeErr) {
+    errors.push(errorMessage(closeErr));
+  }
 
-    // Remove temp files
+  try {
     const files = fs.readdirSync(dir);
     for (const file of files) {
       if (file.startsWith(FILE_PREFIX)) {
         fs.unlinkSync(`${dir}/${file}`);
       }
     }
-
-    return { cleanedUp: true };
-  } catch (cleanupErr) {
-    // Error during error cleanup — swallow to prevent recursive failure
-    return {
-      cleanedUp: false,
-      cleanupError: errorMessage(cleanupErr)
-    };
+  } catch (removeErr) {
+    errors.push(errorMessage(removeErr));
   }
+
+  const result = errors.length === 0
+    ? { cleanedUp: true }
+    : { cleanedUp: false, cleanupError: errors.join('; ') };
+  if (originalError !== undefined && originalError !== null) {
+    result.originalError = errorMessage(originalError);
+  }
+  return result;
 }
 
 module.exports = {

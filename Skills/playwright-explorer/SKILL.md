@@ -2,7 +2,7 @@
 name: playwright-explorer
 description: Interactive browser exploration using Playwright with natural language interaction, DOM reading, and session management
 type: invokable
-version: "1.0.5"
+version: "1.0.6"
 frameworkCompatibility: ">=0.60.0"
 lastUpdated: "2026-12-14"
 license: Complete terms in LICENSE.txt

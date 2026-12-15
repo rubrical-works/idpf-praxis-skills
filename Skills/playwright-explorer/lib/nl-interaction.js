@@ -14,6 +14,7 @@
 
 const { readDOM } = require('./dom-reader');
 const { redactUrl, redactUrlsIn } = require('./redact-url');
+const { errorMessage } = require('./error-message');
 
 // Every callback passed to page.evaluate carries /* istanbul ignore next */.
 // Playwright re-creates the callback from its source text inside the browser,
@@ -270,18 +271,6 @@ function describeValue(value) {
   if (value === null) return 'null';
   if (typeof value === 'string') return JSON.stringify(value);
   return typeof value;
-}
-
-/**
- * The message of a caught value. A page method can reject with a non-Error
- * (a string, or undefined from an injected double), which has no .message;
- * the value itself is reported instead, so the error is never empty (#509).
- * @param {*} err
- * @returns {string}
- */
-function errorMessage(err) {
-  const message = err instanceof Error ? err.message : String(err);
-  return message || 'unknown error';
 }
 
 const SUPPORTED_ACTIONS =['click', 'fill', 'type', 'goto', 'goBack', 'waitForSelector'];

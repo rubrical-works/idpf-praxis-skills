@@ -1,5 +1,5 @@
 # API Versioning Strategy Comparison
-**Version:** v0.30.0
+**Version:** v0.31.0
 ## Strategy Deep Dives
 ### URL Path Versioning
 ```

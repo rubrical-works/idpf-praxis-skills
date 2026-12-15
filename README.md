@@ -54,7 +54,7 @@ These require the [IDPF Praxis framework](https://github.com/rubrical-works/idpf
 | [error-handling-patterns](Skills/error-handling-patterns/) | Development | Error handling hierarchy and API error responses |
 | [diff-review](Skills/diff-review/) | Code Quality | Per-diff code review contract: criteria, count-first read budget and a single-verdict JSON findings document for merge gates |
 
-### Invokable Skills (30)
+### Invokable Skills (31)
 
 Interactive guided workflows. Install and use as slash commands.
 
@@ -75,6 +75,7 @@ Interactive guided workflows. Install and use as slash commands.
 | [flask-setup](Skills/flask-setup/) | Platforms & Frameworks | Python Flask development environment scaffolding for beginners |
 | [godot-mobile-setup](Skills/godot-mobile-setup/) | DevOps | Guided host setup for Godot mobile games: the GDScript or C# editor build, matching export templates, and for Android the JDK, SDK, build tools, NDK and editor export paths, under a tool root you choose, with per-step consent and a headless verification |
 | [i18n-setup](Skills/i18n-setup/) | Platforms & Frameworks | Internationalization infrastructure scaffolding with locale/string extraction |
+| [install-go](Skills/install-go/) | DevOps | Safe, guided Go toolchain and golangci-lint installer with dry-run default and responsibility gate |
 | [install-node](Skills/install-node/) | DevOps | Safe, guided Node.js installer with dry-run default and responsibility gate |
 | [json-validator](Skills/json-validator/) | Analysis | Validate JSON files against companion JSON Schema definitions |
 | [mermaid-cli-setup](Skills/mermaid-cli-setup/) | DevOps | Safe, guided installer for the Mermaid CLI (mmdc) and its headless Chromium: detects an existing install, dry-run by default, two confirmation gates before --apply, verified by rendering a sample diagram to SVG |

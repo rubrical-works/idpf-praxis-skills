@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2026-12-15
+
+A new `install-go` skill installs the Go toolchain and golangci-lint the same guided way `install-node` installs Node: it detects what is already there, recommends one vetted command per platform, runs as a dry run by default and asks for an explicit acknowledgement before it executes anything. `playwright-explorer` no longer leaves a launched browser running when a connection fails, and its error-recovery cleanup still removes temp files when closing the browser throws. Every package now carries the same bytes whichever platform built it.
+
+**Upgrade notes:**
+- **`install-go` 1.0.0 is new.** Import it to install or update Go and golangci-lint.
+- **`playwright-explorer` moved 1.0.5 → 1.0.6, so re-import to pick this up.** Copy the whole `lib/` directory: `nl-interaction.js` now requires `./error-message.js`.
+- **`engage-exocortex` now ships `resources/retired/2026-05-16/MAPPING.md`**, the retired-catalog mapping its archive refers to, which earlier packages left out. Its version is unchanged.
+
+### Added
+- **`install-go` skill (#542).** Detects existing Go, golangci-lint and version managers; dry-run by default; responsibility acknowledgement before any execution path.
+
+### Changed
+- **`/fw-add-skill` covers the whole skill-addition lifecycle (#538, #540, #541, #543, #544, #545, #547).** It files and reviews a tracking issue before generating files, commits the skill, runs the shipping steps itself (minimize, package, registry, keywords, manifest, MAINTENANCE.md and classification rows), restores what it wrote if a step fails, and moves the tracking issue to In review. `/fw-edit-skill` is retired (#539).
+- **`/fw-audit-skills` (#533–#537).** Its deterministic checks run in a checker script, its currency-analyst prompt states requirements, it says where the issue body is written, it no longer names a tool the harness does not provide, and `skill-requirements.json` matches the judgment rules it actually dispatches.
+- **`playwright-explorer` (#525, #526, #527).** `connectToURL` closes the browser when a later step fails; `cleanupOnError` removes temp files even when `browser.close()` throws; `nl-interaction.js` uses the shared `errorMessage`.
+
+### Fixed
+- **Packages are byte-identical across platforms (#548).** `.gitattributes` keeps `*.txt` as LF so a Windows checkout packages the same `LICENSE.txt` bytes as Linux, and the packaging tests build into a scratch directory instead of rewriting committed packages. Packages that earlier carried CRLF resource files were rebuilt from the LF sources.
+
+### Repository
+- **Branch diff review ran for this release** (base `origin/main`, 7 files): no high findings; the four introduced medium findings and the pre-existing ones are filed as #549–#555, and the full list is in `Construction/Code-Reviews/2026-12-15-report.md`.
+
 ## [0.30.0] - 2026-12-14
 
 `playwright-explorer` was hardened across its DOM reading, error reporting and URL handling, and `test-scaffold`'s generated security gates now follow their tools' own severities. A failed connection or `goto` no longer echoes URL credentials or query values, and a thrown non-Error value now yields a readable message instead of crashing a catch block. The skill-management scripts share one `SKILL.md` frontmatter parser and report clearer errors.

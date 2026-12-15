@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.30.0
+**Version:** v0.31.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -43,6 +43,7 @@
 | flask-setup | 2.0.0 | 2026-04-25 | Active |
 | godot-mobile-setup | 1.1.0 | 2026-11-20 | Active |
 | i18n-setup | 2.0.0 | 2026-04-25 | Active |
+| install-go | 1.0.0 | 2026-12-15 | Active |
 | install-node | 2.0.0 | 2026-04-25 | Active |
 | json-validator | 1.0.1 | 2026-05-15 | Active |
 | mermaid-cli-setup | 1.0.1 | 2026-12-06 | Active |
@@ -51,7 +52,7 @@
 | mobile-emulator-setup | 1.0.0 | 2026-11-20 | Active |
 | mutation-testing | 1.0.0 | 2026-03-17 | Active |
 | observability-setup | 1.0.0 | 2026-03-17 | Active |
-| playwright-explorer | 1.0.5 | 2026-12-14 | Active |
+| playwright-explorer | 1.0.6 | 2026-12-14 | Active |
 | playwright-setup | 2.0.0 | 2026-04-25 | Active |
 | postgresql-integration | 2.0.0 | 2026-04-25 | Active |
 | privacy-compliance | 1.0.0 | 2026-03-17 | Active |
@@ -272,7 +273,12 @@ post-v0.90 hub upgrade).
 # Update SKILL.md content
 # Bump version: 1.0.0 → 1.0.1
 # Update lastUpdated date
-# Re-package skill
+# Re-minimize into .min-mirror/ (packages build from there, not from Skills/)
+# Re-package skill  -- build-skill-packages.js <skill>
+# THEN regenerate skill-registry.json -- its checksum is a sha256 OF the zip,
+#   so regenerating the registry before the package records the previous
+#   zip hash and nothing fails loudly (#274)
+# THEN regenerate SKILLS-manifest.json -- build-skills-manifest.js
 ```
 
 ### 2. Minor Updates (1.x.0)
@@ -289,6 +295,7 @@ post-v0.90 hub upgrade).
 # THEN regenerate skill-registry.json -- its checksum is a sha256 OF the zip,
 #   so regenerating the registry before the package records the previous
 #   zip hash and nothing fails loudly (#274)
+# THEN regenerate SKILLS-manifest.json -- build-skills-manifest.js
 ```
 
 ### 3. Major Updates (x.0.0)
@@ -306,6 +313,7 @@ post-v0.90 hub upgrade).
 # THEN regenerate skill-registry.json -- its checksum is a sha256 OF the zip,
 #   so regenerating the registry before the package records the previous
 #   zip hash and nothing fails loudly (#274)
+# THEN regenerate SKILLS-manifest.json -- build-skills-manifest.js
 ```
 
 ---

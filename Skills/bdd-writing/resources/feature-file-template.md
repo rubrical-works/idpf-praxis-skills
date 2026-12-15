@@ -1,5 +1,5 @@
 # Feature File Template
-**Version:** v0.30.0
+**Version:** v0.31.0
 ## Basic Template
 ```gherkin
 @tag1 @tag2

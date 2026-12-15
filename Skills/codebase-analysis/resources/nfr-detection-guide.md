@@ -1,5 +1,5 @@
 # NFR Detection Guide
-**Version:** v0.30.0
+**Version:** v0.31.0
 **Purpose:** Patterns for inferring Non-Functional Requirements from code
 ## Security (SEC)
 ### SEC-001: Password Hashing

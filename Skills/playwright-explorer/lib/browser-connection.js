@@ -55,8 +55,10 @@ async function connectToURL(url, options) {
   const { launchFn } = options;
   const normalizedURL = normalizeURL(url);
 
+  let browser = null;
+
   try {
-    const browser = await launchFn();
+    browser = await launchFn();
     const contexts = browser.contexts();
     const context = contexts.length > 0 ? contexts[0] : await browser.newContext();
     const pages = context.pages();
@@ -71,6 +73,17 @@ async function connectToURL(url, options) {
       url: normalizedURL
     };
   } catch (err) {
+    // The browser is launched before newContext, newPage and goto: close it so
+    // a failed attempt leaks no process. A close failure is swallowed so it
+    // cannot mask the original error (#527).
+    if (browser) {
+      try {
+        await browser.close();
+      } catch (_closeErr) {
+        // ignored: the original error is the one reported
+      }
+    }
+
     const message = errorMessage(err);
     const suggestions = [];
 

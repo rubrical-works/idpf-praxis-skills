@@ -1,0 +1,113 @@
+{
+  "$schema": "install-go.config.schema.json",
+  "_description": "Volatile configuration for install-go: Go release policy, version-manager routes, per-platform installer commands for Go and golangci-lint, bootstrap URLs. Re-read at invocation by SKILL.md Step 0. Updating a value is a JSON edit plus a lastUpdated bump in SKILL.md.",
+  "version": "1.0.0",
+  "go": {
+    "resolveFrom": "https://go.dev/dl/?mode=json",
+    "fallbackVersion": "1.27.5",
+    "supportedMinors": ["1.26", "1.27"],
+    "downloadBase": "https://go.dev/dl/",
+    "_note": "resolveFrom returns entries with version, stable and files[] (filename, os, arch, sha256, kind). Take the first entry with stable true; use fallbackVersion when the fetch fails. Read 2026-12-15: go1.27.5 and go1.26.12 stable."
+  },
+  "goVersionManagers": {
+    "preferenceOrder": ["goenv", "gvm"],
+    "_note": "Read 2026-12-15 against the managers' own sources: goenv COMMANDS.md (goenv --version, install, global, uninstall take a bare version such as 1.22.0) and gvm bin/gvm and scripts/uninstall (version, install go1.22.0, use go1.22.0 --default, uninstall go1.22.0).",
+    "goenv": {
+      "detectCommand": "goenv --version",
+      "installCommand": "goenv install {version} && goenv global {version}",
+      "uninstallCommand": "goenv uninstall {version}"
+    },
+    "gvm": {
+      "detectCommand": "gvm version",
+      "installCommand": "gvm install go{version} && gvm use go{version} --default",
+      "uninstallCommand": "gvm uninstall go{version}"
+    }
+  },
+  "goPlatforms": {
+    "linux": {
+      "primaryRoute": "archive",
+      "archive": {
+        "filename": "go{version}.linux-{arch}.tar.gz",
+        "downloadCommand": "curl -sSfL -o {filename} {downloadBase}{filename}",
+        "verifyCommand": "sha256sum {filename}",
+        "verifyGuidance": "Compare the printed sha256 with the sha256 of the same filename in the resolveFrom feed. Stop on a mismatch.",
+        "userInstallDir": "$HOME/.local",
+        "systemInstallDir": "/usr/local",
+        "installCommand": "rm -rf {installDir}/go && tar -C {installDir} -xzf {filename}",
+        "pathLine": "export PATH=\"$PATH:{installDir}/go/bin:$(go env GOPATH)/bin\"",
+        "pathFile": "$HOME/.profile",
+        "uninstallCommand": "rm -rf {installDir}/go",
+        "_note": "go.dev/doc/install: never untar into an existing go tree; the rm -rf first is required. systemInstallDir needs sudo and is used only with --scope system."
+      },
+      "discouraged": {
+        "distroPackage": {
+          "command": "apt install golang-go",
+          "reason": "Distro Go packages usually trail the supported Go minors."
+        }
+      }
+    },
+    "macos": {
+      "primaryRoute": "brew",
+      "brew": {
+        "detectCommand": "brew --version",
+        "installCommand": "brew install go",
+        "uninstallCommand": "brew uninstall go"
+      },
+      "discouraged": {
+        "pkgInstaller": {
+          "reason": "The .pkg installer from go.dev writes to /usr/local/go and /etc/paths.d/go, system paths that need admin rights to remove."
+        }
+      }
+    },
+    "windows": {
+      "primaryRoute": "winget",
+      "winget": {
+        "packageId": "GoLang.Go",
+        "installCommand": "winget install --id {packageId} -e",
+        "uninstallCommand": "winget uninstall --id {packageId}",
+        "_note": "packageId is the PackageIdentifier of the microsoft/winget-pkgs manifests under manifests/g/GoLang/Go, read 2026-12-15."
+      },
+      "discouraged": {
+        "msiDirect": {
+          "reason": "Running the .msi by hand bypasses winget, so the install cannot be listed or removed with winget."
+        }
+      }
+    }
+  },
+  "golangciLint": {
+    "pinnedVersion": "v2.16.0",
+    "requiresGo": true,
+    "detectCommand": "golangci-lint --version",
+    "binaryScript": {
+      "scriptUrl": "https://golangci-lint.run/install.sh",
+      "downloadCommand": "curl -sSfL -o golangci-lint-install.sh {scriptUrl}",
+      "verifyGuidance": "Read the downloaded script before running it.",
+      "runCommand": "sh golangci-lint-install.sh -b \"$(go env GOPATH)/bin\" {pinnedVersion}",
+      "uninstallCommand": "rm \"$(go env GOPATH)/bin/golangci-lint\"",
+      "_note": "golangci-lint.run/docs/welcome/install/local recommends the binary install. On Windows the same commands run under Git Bash."
+    },
+    "platforms": {
+      "linux": { "primaryRoute": "binaryScript" },
+      "macos": {
+        "primaryRoute": "brew",
+        "brew": {
+          "installCommand": "brew install golangci-lint",
+          "uninstallCommand": "brew uninstall golangci-lint"
+        }
+      },
+      "windows": { "primaryRoute": "binaryScript" }
+    },
+    "discouraged": {
+      "goInstall": {
+        "command": "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{pinnedVersion}",
+        "reason": "golangci-lint documents that go install builds aren't guaranteed to work: they compile locally against whatever Go is installed, and are slower than the binary install."
+      },
+      "choco": {
+        "reason": "Introduces Chocolatey as a side effect. Acceptable only when Chocolatey is already in use."
+      },
+      "scoop": {
+        "reason": "golangci-lint states the scoop package is not officially maintained."
+      }
+    }
+  }
+}
