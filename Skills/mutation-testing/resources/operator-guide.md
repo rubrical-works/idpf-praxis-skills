@@ -1,5 +1,5 @@
 # Mutation Operator Guide
-**Version:** v0.31.0
+**Version:** v0.32.0
 Comprehensive reference for mutation operators across languages.
 ## Operator Categories
 ### 1. Arithmetic Operator Replacement (AOR)

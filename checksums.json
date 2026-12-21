@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
-  "frameworkVersion": "0.31.0",
-  "generatedAt": "2026-12-15T19:32:26.038Z",
+  "frameworkVersion": "0.32.0",
+  "generatedAt": "2026-12-21T00:12:51.577Z",
   "fileCount": 21,
   "files": [
     {
@@ -36,8 +36,8 @@
     },
     {
       "relativePath": "Skills/json-validator/scripts/validate.js",
-      "sha256": "eb4f47e7e119dc4c908abb39f734fb529b23ff48e325a95edafd6a425b7df7d6",
-      "sizeBytes": 11039
+      "sha256": "08793f80c51232751c902f7856079f29f878e32e232f4e12667947a19fe6b674",
+      "sizeBytes": 15463
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/auto-install.js",
@@ -46,12 +46,12 @@
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/browser-connection.js",
-      "sha256": "d839757168261ca962728c485ae07f369618b85992dfaba6d0e6ce07943cd3ea",
-      "sizeBytes": 5849
+      "sha256": "2e217baa24c0e32dcda4da98e9177c5b5b59888d638700484751e47a82e40c74",
+      "sizeBytes": 6540
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/detect-components.js",
-      "sha256": "4a2b08d53353e9d04709ab40529f670d05b8e817c9feea0f5595483be48c1e82",
+      "sha256": "2b808e60b4e6bc282572900643e9c0c71798fe44036ec36da2f02473f57bc342",
       "sizeBytes": 10541
     },
     {
@@ -61,18 +61,18 @@
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/error-message.js",
-      "sha256": "5a8d34c7e639a08108d88afb5a1aadc716b9cdefbc6f27f1d81c4f47b2934657",
-      "sizeBytes": 871
+      "sha256": "9e093b6e65982afea78dcbbcff38bab21efa528da162d96a4f672a928dc5dcd3",
+      "sizeBytes": 1200
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/error-recovery.js",
-      "sha256": "86340c7d84597fd3a1b50224e323327ba8b13ba316eb428192c67179b562a292",
-      "sizeBytes": 6526
+      "sha256": "3a619eb6659c3054e8806cd774e8ab1d5d2fc4db8dedf9a629d334753ed4d1eb",
+      "sizeBytes": 7679
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/nl-interaction.js",
-      "sha256": "080dd79116fd55d90be7a6cb8b67f77458644dd22ff517fb92d91ce53be48d27",
-      "sizeBytes": 24739
+      "sha256": "0b38b30c07be86a9503eb4ff96a0bee714e3b5b6787b53d7490ee1503d8e24d0",
+      "sizeBytes": 25657
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/preflight.js",

@@ -12,7 +12,7 @@ If your question is about code, algorithms, or IT architecture, use
 
 ## Prerequisites
 
-- **Node.js 18+** — the skill shells out to `scripts/match-signals.js` and
+- **Node.js 24+** — the skill shells out to `scripts/match-signals.js` and
   `scripts/load-entries.js` during every run. If `node` is not on your `PATH`,
   signal matching and selective loading will both fail.
 - **WebFetch / WebSearch** — required by default. Every path makes live

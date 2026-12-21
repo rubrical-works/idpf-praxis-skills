@@ -16,7 +16,7 @@ open-ended exploration ("what are the angles on X"), use
 
 ## Prerequisites
 
-- **Node.js 18+** — preflight runs `node --version` and
+- **Node.js 24+** — preflight runs `node --version` and
   `node -e "require('ajv')"`.
 - **WebFetch / WebSearch** — required by default. Both advocates perform
   live research with schema-conformant citations.

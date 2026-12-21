@@ -1,5 +1,5 @@
 # Sinatra-Specific Errors
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 ## Routing Errors
 

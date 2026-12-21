@@ -1,7 +1,7 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.31.0",
-  "skillCount": 61,
+  "version": "0.32.0",
+  "skillCount": 62,
   "skills": [
     {
       "name": "anti-pattern-analysis",
@@ -52,7 +52,7 @@
       "version": "1.0.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-03-17",
-      "checksum": "266d3f66ee5cc34585c97a0c40d3b3ca0ecc5968b5526ad51b4b340dc617e89e",
+      "checksum": "5e0b574e9b017d37803d1dd26ae78dd6046b508542b484fb2b9ec2fd7afb2864",
       "category": "platform",
       "categoryLabel": "Platforms & Frameworks",
       "relevantTechStack": [
@@ -91,7 +91,7 @@
       "version": "1.0.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-03-17",
-      "checksum": "ffabc402ef1b6e076d4a890a608891c0b4186b9942628419655115dd90dee84e",
+      "checksum": "8c37fbdb2e1333af75e19054383a7a52ec5f54be68f3e209f9c7dbb5f630d5c6",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [
@@ -204,7 +204,7 @@
       "version": "1.0.2",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "a3ecd7eaa672caf2189ec6ea816b21c9ad134fd21ef72d2bc1b0f8a3b020dc34",
+      "checksum": "a250670be2c2704fdc1bf311da2881967c7c844bb8f23e7c63e5ed1c8361f24f",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -352,7 +352,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "f874a0770093e06d198009ac64d63691b914ea4df6fa453c6d695e25d425634f",
+      "checksum": "9ebec1026d76b3891c92ff1443c64bb4eb13edebd9bc8c84b4e0be27c53cd240",
       "category": "clinical-education",
       "categoryLabel": "Clinical Education",
       "relevantTechStack": [
@@ -372,7 +372,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "1f73b762791e953cdac61e24a3cfc0def92c1e7ea30f27acf5c79fc71729da38",
+      "checksum": "29d30290243a489a3efba8c08271d86e0de44ca5e80a9defca7f2b4ef6a3d34b",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -394,7 +394,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "ad0a0dd34897673763148e004475ca316d4b413054ffa03309e35943db5a39bb",
+      "checksum": "745c76c254ae6a3c487e726446f2418223838cf0f33cf4de5aab748983fdf7d1",
       "category": "narrative",
       "categoryLabel": "Narrative",
       "relevantTechStack": [
@@ -420,7 +420,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "afb39164db84b9bf01ba8f25d1e8fa517fbe0b0c2aff18c01d5a483cf4240d38",
+      "checksum": "03e0b3909182cf2e20437207ea8369bb4551ffaaf62e845002f450175fe9ed94",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -441,7 +441,7 @@
       "version": "2.0.2",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "866da16012b76a43fa8c4d835aff7bae3f04a7a9a6cc8a8f264d6ee00a3aeb7c",
+      "checksum": "ff22df95ef74da1ebf7b989a2fefc2951a6536f8e6b7b4b5f6e9e82bb6d15898",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -459,7 +459,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "6ead4d115b59472736fb83696b9517dcc9b926d80b0b7691b489120238803d8b",
+      "checksum": "3cbbeb1768f01c4a2698624e7dbf3988dbd16553e67d84031beeb121794e4700",
       "category": "design",
       "categoryLabel": "Design",
       "relevantTechStack": [
@@ -482,7 +482,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "48e158e4811489cf2ff95daae38719f509c3fdc5b6aa55fe05d1aecef812c611",
+      "checksum": "99e9d4d4c5e481798b63fef0c72d7a0df8d8d0e946a5df004291df57a1f56781",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -504,7 +504,7 @@
       "version": "1.0.2",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "59f1e7389e3d27fbfbf992ca0fd6c735b942fbe5c8511731445275fafbe59b62",
+      "checksum": "c2b5ecedaa11452ff08fbe4b1d07767a40ee5228d59d0dbfa69d43edcd2a2010",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -576,7 +576,7 @@
       "version": "1.1.0",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-11-20",
-      "checksum": "5f3f67301efb49cefe35df438554d7d5737dfb6466d8e5eae523f483b48ab6e4",
+      "checksum": "2da956e09b282afcf5f4d9c1802a9ea4ebf41bb9f6c95a5a1d763791c9568a4f",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -637,10 +637,10 @@
       "name": "install-node",
       "description": "Safe, guided installer for Node.js. Detects existing Node and version managers, recommends a single vetted package-manager command per platform, runs dry-run by default, and requires explicit responsibility acknowledgement before any execution path. Bootstrap does not itself require Node.",
       "triggers": [],
-      "version": "2.0.0",
+      "version": "2.3.0",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-04-25",
-      "checksum": "63b7de35d75e133a3c496c17349573eeba7a592ea14ae5c2a4499abbb9912029",
+      "lastUpdated": "2026-12-16",
+      "checksum": "b98cd2fb5545a3b2f5b554e57c997ba580ac9b80eed07e1e691322960a36f6e0",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -657,13 +657,35 @@
       "copyright": "\"Rubrical Works (c) 2026\""
     },
     {
+      "name": "install-rust",
+      "description": "Safe, guided installer for the Rust toolchain through rustup. Detects existing rustc, cargo and rustup, recommends one vetted command per platform, runs dry-run by default, and requires an explicit responsibility acknowledgement before any execution path. Use when rustc, cargo or rustup is missing from PATH, when a cargo-test, cargo-clippy or cargo-build suite cannot run, or when asked to install or update Rust.",
+      "triggers": [],
+      "version": "1.0.0",
+      "frameworkCompatibility": ">=0.60.0",
+      "lastUpdated": "2026-12-20",
+      "checksum": "cdae9c50e8d8254aaa9273a17769461ed19fee5e9548f6b2b36a6d537c2aeaaa",
+      "category": "devops",
+      "categoryLabel": "DevOps",
+      "relevantTechStack": [
+        "rust",
+        "cargo",
+        "rustup",
+        "rustc",
+        "clippy",
+        "winget",
+        "brew",
+        "installer"
+      ],
+      "copyright": "\"Rubrical Works (c) 2026\""
+    },
+    {
       "name": "json-validator",
       "description": "Validate JSON files against companion JSON Schema definitions",
       "triggers": [],
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-05-15",
-      "checksum": "c2f6673cd81885da028d3b6ba84347aa567f2850b4116ed8b968bdf3290e7ee3",
+      "checksum": "d99b653ac38af4dfa4a7c373c07773e09c21f7c01d1bc14926177de890ff5cc8",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -772,7 +794,7 @@
       "version": "1.0.0",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-11-20",
-      "checksum": "f569fd7ac366da898d1432ea4679427b34f06205178e6053173a38bb298955f8",
+      "checksum": "c7152b4c29925f924cf9dddc2a879b530deb8ee840451d3469fa11f80bb13cc4",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -832,7 +854,7 @@
       "version": "1.0.6",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-12-14",
-      "checksum": "58dc1e77e44cb0dcec5b8ae4980400156a22ed587d40d1e1699aa688f58479ef",
+      "checksum": "f11659feda6eeabf8e1f4cd985fb9ee48d845dc6cab71bab98191fccfa3d802c",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [
@@ -851,7 +873,7 @@
       "version": "2.0.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-04-25",
-      "checksum": "3bbfb6753dab5effde0f69326fcec337a41b6df7b609d30c1381d257bd407fd4",
+      "checksum": "0553c2d2104cc5d852ef3b02c17c74fa76381d80d7007ff6b72682e8530c889e",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [
@@ -926,7 +948,7 @@
       "version": "2.0.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-04-25",
-      "checksum": "9f3ba63ec6a9dc643c19d223004274a5370cf2819d17c405e9f4640ad4431293",
+      "checksum": "b4633184a9ede6911c5bed03983d492f562b8115119389b39f43dc9619f99f91",
       "category": "platform",
       "categoryLabel": "Platforms & Frameworks",
       "relevantTechStack": [
@@ -956,7 +978,7 @@
       "version": "1.1.0",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-11-20",
-      "checksum": "0c6df775ac81377d4a887d796fb52de38710d1815dc1b02c65e365c5c9c7e658",
+      "checksum": "018406104b5da87ffd53f29bb76fe8792ab9b2ba11f15acc56a9fe60ff5b4cac",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -1016,10 +1038,10 @@
       "name": "responsibility-gate",
       "description": "Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.",
       "triggers": [],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-12-07",
-      "checksum": "3fab68655e84354fac5cd9f52a4182fb19b3f0b8e172d0ee2f50f1d077acc88d",
+      "lastUpdated": "2026-12-20",
+      "checksum": "ef795b7884aed7de14302c2dbc16737c5684820c805f8b9111b97e89ea7dc57a",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -1074,7 +1096,7 @@
       "version": "1.0.1",
       "frameworkCompatibility": ">=0.80.0",
       "lastUpdated": "2026-05-18",
-      "checksum": "b6ede6176d312e926befdaa32bfcb78506fb0d814624a2b51d23b76256b6b1e0",
+      "checksum": "941a7059cffd73e5c296273f7e00992a24d5936629bb6737d60c5108b1bf34c9",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -1093,7 +1115,7 @@
       "version": "2.0.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-04-25",
-      "checksum": "f7bbfa9c2b897de7022c21e0c1ec7c7f50750e05797d6ffccf7396175e13837d",
+      "checksum": "e6c8d99b87f3d6ad9d096aba3e1d6080a1419bbc477dd96dc937af1ea406f453",
       "category": "database",
       "categoryLabel": "Database",
       "relevantTechStack": [
@@ -1187,7 +1209,7 @@
       "version": "1.6.0",
       "frameworkCompatibility": ">=0.60.0",
       "lastUpdated": "2026-09-13",
-      "checksum": "68d49032570c6ed952c813716763c7a3ca686370a238d29ceabe636535905ed1",
+      "checksum": "3be98fb58817b9c8bd4813e08c6f032904e90eff62370c07ac0864a4419cf3a2",
       "category": "testing",
       "categoryLabel": "Testing",
       "relevantTechStack": [

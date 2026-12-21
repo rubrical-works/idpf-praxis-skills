@@ -3,8 +3,8 @@
   "_description": "Volatile configuration for playwright-setup. Re-read at invocation by SKILL.md Step 0.",
   "version": "1.0.0",
   "prerequisites": {
-    "nodeMinimumMajor": 18,
-    "_note": "Playwright requires Node 18+. Bump when upstream raises the floor."
+    "nodeMinimumMajor": 22,
+    "_note": "Playwright requires Node 22+ (its system requirements list 22.x, 24.x or 26.x; https://playwright.dev/docs/intro). Bump when upstream raises the floor."
   },
   "install": {
     "package": "@playwright/test",
@@ -32,7 +32,7 @@
       "checkout": "actions/checkout@v4",
       "setupNode": "actions/setup-node@v4",
       "uploadArtifact": "actions/upload-artifact@v4",
-      "defaultNodeVersion": 20
+      "defaultNodeVersion": 24
     }
   },
   "specFiles": {

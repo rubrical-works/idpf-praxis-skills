@@ -22,27 +22,27 @@ Applies **No-Runtime Fallback Pattern** at orchestration layer + **Execution-bac
 Orchestration (schema validation of attacker/challenger/judge outputs; results aggregation; round-two state-keeping) is Node-backed by default. When Node absent, Claude orchestrates inline against same JSON schemas.
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary** | Node.js 18+, `ajv` | Invokes `scripts/validate-output.js` against bundled JSON schemas (`baseline-schema.json`, `attacker-output-schema.json`, `challenger-report-schema.json`, `execution-result-schema.json`, `judge-output-schema.json`). Deterministic, sub-second. |
+| **Primary** | Node.js 24+, `ajv` | Invokes `scripts/validate-output.js` against bundled JSON schemas (`baseline-schema.json`, `attacker-output-schema.json`, `challenger-report-schema.json`, `execution-result-schema.json`, `judge-output-schema.json`). Deterministic, sub-second. |
 | **Fallback** | None | Claude reads each schema from `Skills/spar-exocortex/resources/`, applies required-field + type rules procedurally. Higher token cost; same schema source of truth. |
 Both paths produce same downstream JSON envelopes. Path selection at preflight.
 ### Layer 2 — Execution-target adapter preflight (intrinsic, scope-statement variant)
-Execution harness runs candidates against shared test cases + attacker's failing input + subagent-named edges. Requires target-language adapter. Initial release ships **JavaScript/TypeScript** (Node 18+) **and Python** (`python3` 3.x). **One adapter suffices** — JS/TS served by Node alone; Python served by Python alone.
+Execution harness runs candidates against shared test cases + attacker's failing input + subagent-named edges. Requires target-language adapter. Initial release ships **JavaScript/TypeScript** (Node 24+) **and Python** (`python3` 3.x). **One adapter suffices** — JS/TS served by Node alone; Python served by Python alone.
 No adapter for target language is a **scope boundary**, not fallback gap. No reasoning-only fallback for execution-backed adversarial validation. Preflight halts with scope-statement diagnostic.
 ### Preflight (before any workflow step)
 ```bash
 node --version
 python3 --version
 ```
-1. **Node 18+ available and `ajv` importable (`node -e "require('ajv')"`)** → orchestration primary path. Use `scripts/validate-output.js` for subagent output validation.
-2. **Node 18+ available but `ajv` missing** → HALT with a Pattern 4 diagnostic: *"This skill validates subagent outputs against bundled JSON Schemas using `ajv`. Either install `ajv` (`npm install ajv` in the skill directory or globally) for the orchestration primary path, or invoke the no-Node orchestration fallback below — it validates schemas inline by prose."* Then proceed once `ajv` is installed, or use the orchestration fallback.
-3. **Node unavailable** → Pattern 4 diagnostic: `scripts/validate-output.js` is the primary path (deterministic, sub-second). Without Node, Claude validates inline by reading schemas from `resources/` and prose-validating each output's required fields and types. Cost: ~10–30× more tokens; semantically equivalent. Or install Node.js 18+ from https://nodejs.org/. Then execute the Orchestration Fallback Procedure below.
+1. **Node 24+ available and `ajv` importable (`node -e "require('ajv')"`)** → orchestration primary path. Use `scripts/validate-output.js` for subagent output validation.
+2. **Node 24+ available but `ajv` missing** → HALT with a Pattern 4 diagnostic: *"This skill validates subagent outputs against bundled JSON Schemas using `ajv`. Either install `ajv` (`npm install ajv` in the skill directory or globally) for the orchestration primary path, or invoke the no-Node orchestration fallback below — it validates schemas inline by prose."* Then proceed once `ajv` is installed, or use the orchestration fallback.
+3. **Node unavailable** → Pattern 4 diagnostic: `scripts/validate-output.js` is the primary path (deterministic, sub-second). Without Node, Claude validates inline by reading schemas from `resources/` and prose-validating each output's required fields and types. Cost: ~10–30× more tokens; semantically equivalent. Or install Node.js 24+ from https://nodejs.org/. Then execute the Orchestration Fallback Procedure below.
 **Execution-target adapter enumeration (always runs, regardless of orchestration layer):**
 4. **Enumerate adapters** based on preflight commands:
-   - **Node 18+ present** → `js`, `ts` problem languages supported (Node adapter).
+   - **Node 24+ present** → `js`, `ts` problem languages supported (Node adapter).
    - **Python 3.x present** → `python` problem language supported (Python adapter).
    - **Neither present** → halt with scope-statement diagnostic below.
 5. **Match problem language.** Parse user's problem to detect target language (from `--language` flag, problem prose, or default to `js` when ambiguous). If detected language has an adapter, proceed. If not, halt with scope-statement diagnostic.
-**Scope-statement diagnostic (no adapter for problem target language):** *"spar-exocortex requires an execution-target adapter for the problem's target language. Ships JavaScript/TypeScript (Node 18+) and Python (3.x) adapters. Your problem targets {language}, not in the supported set. Adversarial validation is execution-backed by design — no reasoning-only fallback for this layer. Options: (1) Reframe in a supported language. (2) Install one of the supported runtimes ({needed_install}) and rerun. (3) Use `/engage-exocortex` for reasoning-only cooperative exploration."*
+**Scope-statement diagnostic (no adapter for problem target language):** *"spar-exocortex requires an execution-target adapter for the problem's target language. Ships JavaScript/TypeScript (Node 24+) and Python (3.x) adapters. Your problem targets {language}, not in the supported set. Adversarial validation is execution-backed by design — no reasoning-only fallback for this layer. Options: (1) Reframe in a supported language. (2) Install one of the supported runtimes ({needed_install}) and rerun. (3) Use `/engage-exocortex` for reasoning-only cooperative exploration."*
 Preflight returns `{ orchestration: { runtime: "node" | "none", reason: string }, execution: { adapters: string[], supportedLanguages: string[], problemLanguage: string | null, supported: boolean } }`.
 ### Orchestration Fallback Procedure
 When Node is unavailable (or the operator uses the no-Node path), perform schema validation inline. Covers schema validation only; **execution harness layer is still required and uses whichever adapter is available regardless of orchestration layer.**

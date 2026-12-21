@@ -18,7 +18,7 @@ Validate JSON files against their `$schema` references.
 Applies the **No-Runtime Fallback Pattern** (`SKILL-DEVELOPMENT-GUIDE.md` → No-Runtime Fallback Pattern) with a *scoped fallback*. Two paths, chosen by preflight:
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node 18+ AND `ajv` installed | Full JSON Schema validation via `ajv` — Draft 7 / 2020-12 features, `$ref` resolution, format validators, all constraint checking. |
+| **Primary (default)** | Node 24+ AND `ajv` installed | Full JSON Schema validation via `ajv` — Draft 7 / 2020-12 features, `$ref` resolution, format validators, all constraint checking. |
 | **Scoped fallback (`--inline`)** | None (runs in Claude inline) | Parse-only structural check: valid JSON syntax + top-level `type` matches `$schema`-declared type if trivially derivable. **No constraint checking, no `$ref` resolution, no format validators.** |
 The fallback is deliberately narrower: JSON Schema is too large to approximate inline. It gives hosts without `ajv` some validation (malformed JSON, top-level type mismatches) rather than none.
 ## Arguments
@@ -36,7 +36,7 @@ No arguments → prompt the user to choose a mode.
 Diagnostic shape:
 - **what the skill would have done:** "Validate JSON files against JSON Schema using `ajv` (Draft 7 / 2020-12, `$ref` resolution, format validators)."
 - **fallback:** "Re-invoke with `--inline` for parse-only structural checks. The fallback does NOT perform schema validation."
-- **install path:** "Or install Node 18+ and run: `npm install ajv`"
+- **install path:** "Or install Node 24+ and run: `npm install ajv`"
 ### Step 1: Discover Files
 - **Single file:** verify the path exists; if not, report error and STOP.
 - **`--all`:** Glob `**/*.json` from project root, excluding `node_modules/`, `.git/`, `package-lock.json` and other generated files.
@@ -73,4 +73,4 @@ Runs the **scoped fallback**: for hosts without Node + `ajv`, or a parse sanity 
 **Does:** parse each file (catches malformed JSON); if the schema declares a trivially derivable top-level `type` (no `$ref` resolution), assert the file's top-level type matches.
 **Does NOT:** resolve `$ref`; run format validators (`date-time`, `uri`, `email`, …); check constraints beyond top-level type (no `required`, `enum`, `pattern`/`minimum`/`maximum`, nested `properties`, `additionalProperties`); traverse schemas recursively.
 **Output marker:** the JSON envelope carries `mode: "inline"` and a `note` stating "Structural check only; schema validation not performed."; per-file results also carry `mode: "inline"` so consumers can detect the scope gap programmatically.
-A file passing `--inline` is confirmed only as valid JSON with a matching top-level type, **not** against the full schema. For full validation install Node 18+ and `ajv` (`npm install ajv`) and re-run without `--inline`.
+A file passing `--inline` is confirmed only as valid JSON with a matching top-level type, **not** against the full schema. For full validation install Node 24+ and `ajv` (`npm install ajv`) and re-run without `--inline`.

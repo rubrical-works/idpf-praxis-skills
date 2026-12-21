@@ -1,5 +1,5 @@
 # Schema Versioning Strategies
-**Version:** v0.31.0
+**Version:** v0.32.0
 Detailed comparison of migration versioning approaches.
 ## Strategy Comparison
 | Strategy | Team Size | Merge Conflicts | Tooling Support |

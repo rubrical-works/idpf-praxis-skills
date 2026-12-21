@@ -15,6 +15,8 @@
     "question": "Where should the Android SDK, emulator (AVD) images, Maestro and tool temp folders live? Give an absolute folder path on a drive with room for them (the pilot used about 51 GB for the SDK and AVD images).",
     "default": null,
     "_noDefault": "No default, by decision of the pilot: the default location is what filled the system drive (lessons 5-6). Ask on every invocation that has no recorded answer.",
+    "minFreeSpaceGB": 60,
+    "_minFreeSpaceNote": "Free space the tool root's volume must have before the first check, in GB (Step 2 validation). It is a floor for this skill's own items, not a quota.",
     "pathSeparator": "/",
     "normalize": "Replace every backslash in the user's answer with a forward slash and strip a trailing slash before deriving paths (lesson 7)."
   },
@@ -459,29 +461,29 @@
       "id": "env-maestro-opts",
       "kind": "envVar",
       "lessons": [6, 7],
-      "summary": "MAESTRO_OPTS moves Java's temp dir under the tool root. Without it Maestro leaves about 160 MB of driver APKs in the system temp folder per run (29.6 GB in three days). The path must use forward slashes: a backslash path reached Java from Git Bash with the separator stripped and wrote into the project tree.",
+      "summary": "MAESTRO_OPTS moves Java's temp dir under the tool root. Without it Maestro leaves about 160 MB of driver APKs in the system temp folder per run (29.6 GB in three days). The option is double-quoted so a tool root containing a space stays one JVM option: a shell simulation showed an unquoted value word-splits at the space and the quoted form stays one option (assumed, not yet confirmed on a real Maestro run, to be how Maestro's Gradle start script re-reads the option list; see issue #563, https://github.com/rubrical-works/idpf-skills-dev/issues/563#issuecomment-7889611731). The path must use forward slashes: a backslash path reached Java from Git Bash with the separator stripped and wrote into the project tree.",
       "variable": "MAESTRO_OPTS",
-      "value": "-Djava.io.tmpdir={paths.maestroTemp}",
+      "value": "-Djava.io.tmpdir=\"{paths.maestroTemp}\"",
       "dependsOn": ["maestro-temp-folder"],
       "platforms": {
         "windows": {
           "status": "verified",
           "check": "[Environment]::GetEnvironmentVariable('MAESTRO_OPTS','User')  # expect the value with forward slashes",
-          "apply": "[Environment]::SetEnvironmentVariable('MAESTRO_OPTS','-Djava.io.tmpdir={paths.maestroTemp}','User')",
+          "apply": "[Environment]::SetEnvironmentVariable('MAESTRO_OPTS','-Djava.io.tmpdir=\"{paths.maestroTemp}\"','User')",
           "requiresAdmin": false,
           "requiresReboot": false
         },
         "macos": {
           "status": "declared-but-untested",
           "check": "grep -n '^export MAESTRO_OPTS=' ~/.zshrc",
-          "apply": "echo 'export MAESTRO_OPTS=\"-Djava.io.tmpdir={paths.maestroTemp}\"' >> ~/.zshrc",
+          "apply": "echo 'export MAESTRO_OPTS='\\''-Djava.io.tmpdir=\"{paths.maestroTemp}\"'\\''' >> ~/.zshrc",
           "requiresAdmin": false,
           "requiresReboot": false
         },
         "linux": {
           "status": "declared-but-untested",
           "check": "grep -n '^export MAESTRO_OPTS=' ~/.profile",
-          "apply": "echo 'export MAESTRO_OPTS=\"-Djava.io.tmpdir={paths.maestroTemp}\"' >> ~/.profile",
+          "apply": "echo 'export MAESTRO_OPTS='\\''-Djava.io.tmpdir=\"{paths.maestroTemp}\"'\\''' >> ~/.profile",
           "requiresAdmin": false,
           "requiresReboot": false
         }

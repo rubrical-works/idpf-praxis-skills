@@ -26,7 +26,7 @@ Applies **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md` → No
 
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node.js 18+ on `PATH` | Validates hypothesis briefs, experimental-design artefacts, attack outputs, Bayesian-synthesis outputs, citations against bundled JSON Schemas via `ajv` (when present). |
+| **Primary (default)** | Node.js 24+ on `PATH` | Validates hypothesis briefs, experimental-design artefacts, attack outputs, Bayesian-synthesis outputs, citations against bundled JSON Schemas via `ajv` (when present). |
 | **Fallback** | None | Claude reads schemas under `resources/`, performs inline structural checks. Higher token cost; no `ajv`-grade validation. |
 
 Both paths produce the same artefact + attack + synthesis shapes. Path selected once at preflight.
@@ -39,8 +39,8 @@ Before any step, the primary agent MUST run:
 ```bash
 node --version
 ```
-1. **Node 18+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline checks for that invocation and names the gap.
-2. **Node unavailable** → surface Pattern 4 diagnostic in diagnostic-order: *"engage-crucible refracts one research question into N competing hypotheses with mandatory falsification conditions, produces structured experimental-design artefact per hypothesis, spawns paired falsification-attack subagents proposing cheapest discriminating experiments, synthesizes Bayesian prior-update landscape identifying highest-information-gain-per-cost crucible test plus research roadmap. With Node, hypothesis briefs, experimental-design artefacts, attack outputs, synthesis outputs validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs same structural checks inline. Cost: validation approximate; no other feature degraded. Or install Node.js 18+ from https://nodejs.org/."* Then execute Fallback.
+1. **Node 24+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline checks for that invocation and names the gap.
+2. **Node unavailable** → surface Pattern 4 diagnostic in diagnostic-order: *"engage-crucible refracts one research question into N competing hypotheses with mandatory falsification conditions, produces structured experimental-design artefact per hypothesis, spawns paired falsification-attack subagents proposing cheapest discriminating experiments, synthesizes Bayesian prior-update landscape identifying highest-information-gain-per-cost crucible test plus research roadmap. With Node, hypothesis briefs, experimental-design artefacts, attack outputs, synthesis outputs validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs same structural checks inline. Cost: validation approximate; no other feature degraded. Or install Node.js 24+ from https://nodejs.org/."* Then execute Fallback.
 
 Preflight returns `{ runtime: "node" | "none", reason: string }`.
 ### Fallback Procedure

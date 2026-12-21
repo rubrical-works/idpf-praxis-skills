@@ -47,10 +47,15 @@ Placeholders in config strings: `{toolRoot}`, `{paths.<key>}`, `{home}` (user's 
 3. An item with no entry for this OS in `platforms` does not apply — list it as not applicable and skip it in every later step.
 ## Step 2 — Tool Root (No Default)
 Where the SDK, AVD images, Maestro and tool temp folders go. **No default**, by the pilot's decision — the default location is what filled the system drive.
+- **Detected values:** before asking, read user-level `ANDROID_HOME` and `JAVA_HOME`; state each found value as a fact in the question text. The answer stays empty — never pre-filled or derived from a detected value (the root is a parent of `Android/Sdk`; deriving it is a guess).
 - **No recorded answer:** ask `toolRoot.question` with `AskUserQuestion`, offering **no** pre-filled or suggested path; the user types the folder.
+- **Answer in the project's answers file:** read key `host.react-native-android-setup.toolRoot`, show it and ask the user to confirm or change it (their own answer, not a default).
 - **Recorded answer from `resume.stateFile`:** show it and ask the user to confirm or change it (their own earlier answer, not a default).
 - Normalise per `toolRoot.normalize` (backslashes → forward slashes, no trailing slash), then derive every `paths` value by substituting `{toolRoot}`.
 - Never write a backslash into a derived path: one reached Java from Git Bash with its separator stripped and wrote files into the project tree.
+- **Validate before the first check:** after normalizing, report one line per check (pass/warn/fail, with the value seen): nearest existing parent exists and is writable; free space on that volume >= `toolRoot.minFreeSpaceGB`; no character the commands cannot carry (an apostrophe); path length on Windows (warning only).
+- **On a fail:** re-ask `toolRoot.question` with the reason, no suggested replacement. Validation judges the answer, never proposes a path.
+- **Recorded root:** validate a root read from the answers file or `resume.stateFile` the same way, so a moved or full volume shows as a check line, not every item missing.
 ## Step 3 — Check Every Item (Read-Only)
 Run each item's `platforms.<os>.check` for this OS, in `items[]` order. Checks are read-only: no gate is needed or shown.
 Report one table:

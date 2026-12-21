@@ -1,5 +1,5 @@
 # Rollback Guide
-**Version:** v0.31.0
+**Version:** v0.32.0
 Comprehensive procedures for database migration rollbacks.
 ## Rollback Philosophy
 **Forward-Only (Production Recommended):**

@@ -17,12 +17,12 @@ const { redactUrl, redactUrlsIn } = require('./redact-url');
 const COMMON_PORTS = [3000, 5173, 8080, 4200, 8000, 4000, 3001];
 
 /**
- * Normalize a URL by adding http:// if no protocol is present.
+ * Normalize a URL by adding http:// if no scheme (http, https, ws, wss, ...) is present.
  * @param {string} url - URL to normalize
  * @returns {string} Normalized URL with protocol
  */
 function normalizeURL(url) {
-  if (/^https?:\/\//i.test(url)) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
     return url;
   }
   return `http://${url}`;
@@ -124,12 +124,18 @@ async function connectToCDP(endpoint, options) {
   const { connectFn } = options;
   const normalizedEndpoint = normalizeURL(endpoint);
 
+  let browser = null;
+
   try {
-    const browser = await connectFn(normalizedEndpoint);
+    browser = await connectFn(normalizedEndpoint);
     const contexts = browser.contexts();
-    const context = contexts[0];
+    const context = contexts.length > 0 ? contexts[0] : await browser.newContext();
     const pages = context.pages();
-    const page = pages[0];
+    const page = pages.length > 0 ? pages[0] : await context.newPage();
+
+    if (!page) {
+      throw new Error('No page available on the connected browser');
+    }
 
     return {
       success: true,
@@ -137,6 +143,16 @@ async function connectToCDP(endpoint, options) {
       page
     };
   } catch (err) {
+    // Close the connected browser so a failed attempt leaks no handle; a close
+    // failure cannot mask the original error (#552, as #527).
+    if (browser) {
+      try {
+        await browser.close();
+      } catch (_closeErr) {
+        // ignored: the original error is the one reported
+      }
+    }
+
     const message = errorMessage(err);
     const suggestions = [];
 
@@ -176,7 +192,12 @@ async function autoDetectServer(options) {
 
   for (const port of COMMON_PORTS) {
     const url = `http://localhost:${port}`;
-    const responding = await probeFn(url);
+    let responding = false;
+    try {
+      responding = await probeFn(url);
+    } catch (_) {
+      // a rejecting probe means this port is not responding; keep scanning (#552)
+    }
     if (responding) {
       return { found: true, url };
     }

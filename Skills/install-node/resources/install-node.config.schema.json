@@ -54,7 +54,8 @@
                     "scriptUrl": { "type": "string", "format": "uri" },
                     "downloadCommand": { "type": "string" },
                     "verifyGuidance": { "type": "string" },
-                    "runCommand": { "type": "string" }
+                    "runCommand": { "type": "string" },
+                    "neverRunOn": { "type": "array", "items": { "type": "string", "enum": ["windows", "macos", "linux"] } }
                   }
                 }
               }
@@ -70,7 +71,7 @@
       "properties": {
         "windows": {
           "type": "object",
-          "required": ["primaryRoute", "winget"],
+          "required": ["primaryRoute", "winget", "nvmWindows"],
           "additionalProperties": true,
           "properties": {
             "primaryRoute": { "type": "string" },
@@ -85,12 +86,13 @@
                 "uninstallCommand": { "type": "string" }
               }
             },
+            "nvmWindows": { "$ref": "#/$defs/nvmWindows" },
             "discouraged": { "type": "object" }
           }
         },
         "macos": {
           "type": "object",
-          "required": ["primaryRoute", "brew"],
+          "required": ["primaryRoute", "brew", "nvmRoute"],
           "additionalProperties": true,
           "properties": {
             "primaryRoute": { "type": "string" },
@@ -102,19 +104,32 @@
                 "packagePattern": { "type": "string" },
                 "installCommand": { "type": "string" },
                 "linkCommand": { "type": "string" },
-                "uninstallCommand": { "type": "string" }
+                "uninstallCommand": { "type": "string" },
+                "unversionedFormula": {
+                  "type": "object",
+                  "required": ["major", "installCommand", "uninstallCommand"],
+                  "additionalProperties": true,
+                  "properties": {
+                    "_note": { "type": "string" },
+                    "major": { "type": "integer" },
+                    "installCommand": { "type": "string" },
+                    "uninstallCommand": { "type": "string" }
+                  }
+                }
               }
             },
+            "nvmRoute": { "$ref": "#/$defs/nvmRoute" },
             "discouraged": { "type": "object" }
           }
         },
         "linux": {
           "type": "object",
-          "required": ["primaryRoute"],
+          "required": ["primaryRoute", "nvmRoute"],
           "additionalProperties": true,
           "properties": {
             "primaryRoute": { "type": "string" },
             "_note": { "type": "string" },
+            "nvmRoute": { "$ref": "#/$defs/nvmRoute" },
             "discouraged": { "type": "object" }
           }
         }
@@ -122,13 +137,122 @@
     }
   },
   "$defs": {
+    "nvmRoute": {
+      "type": "object",
+      "required": [
+        "offeredWhen",
+        "bootstrap",
+        "installCommand",
+        "installVersionCommand",
+        "uninstallCommand"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "offeredWhen": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "no-manager",
+              "no-node-no-manager",
+              "node-present-no-manager"
+            ]
+          }
+        },
+        "bootstrap": {
+          "type": "string",
+          "pattern": "^versionManagers\\.nvm\\.bootstrap$"
+        },
+        "installCommand": {
+          "type": "string"
+        },
+        "installVersionCommand": {
+          "type": "string"
+        },
+        "uninstallCommand": {
+          "type": "string"
+        }
+      }
+    },
+    "nvmWindows": {
+      "type": "object",
+      "required": [
+        "packageId",
+        "installCommand",
+        "uninstallCommand",
+        "detectCommand",
+        "installTargetCommand",
+        "requiresElevation",
+        "readsPinFiles",
+        "existingNodeGuidance",
+        "maintenanceNote"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "offeredWhen": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "no-manager"
+            ]
+          }
+        },
+        "packageId": {
+          "type": "string"
+        },
+        "installCommand": {
+          "type": "string",
+          "pattern": "\\{packageId\\}"
+        },
+        "uninstallCommand": {
+          "type": "string",
+          "pattern": "\\{packageId\\}"
+        },
+        "detectCommand": {
+          "type": "string"
+        },
+        "installTargetCommand": {
+          "type": "string"
+        },
+        "requiresElevation": {
+          "type": "boolean"
+        },
+        "elevationGuidance": {
+          "type": "string"
+        },
+        "readsPinFiles": {
+          "type": "boolean"
+        },
+        "pinFileGuidance": {
+          "type": "string"
+        },
+        "existingNodeGuidance": {
+          "type": "string"
+        },
+        "maintenanceNote": {
+          "type": "string"
+        }
+      }
+    },
     "managerEntry": {
       "type": "object",
-      "required": ["detectCommand", "installCommand"],
+      "required": ["detectCommand", "installCommand", "installVersionCommand"],
       "additionalProperties": true,
       "properties": {
         "detectCommand": { "type": "string" },
         "installCommand": { "type": "string" },
+        "installVersionCommand": { "type": "string", "pattern": "\\{target\\}" },
+        "windowsInstallVersionCommand": { "type": "string", "pattern": "\\{target\\}" },
         "uninstallCommand": { "type": "string" },
         "windowsDetectCommand": { "type": "string" }
       }

@@ -22,7 +22,7 @@ Invoke when:
 - Troubleshooting tests that pass locally but fail in CI
 - Onboarding team members to a Playwright project
 ## Prerequisites
-- Node.js `prerequisites.nodeMinimumMajor`+ (from config — currently 18)
+- Node.js `prerequisites.nodeMinimumMajor`+ (from config — currently 22, the lowest major Playwright's system requirements list)
 - npm or yarn package manager
 - For Linux CI: System dependencies or Docker with `ci.dockerImage` (from config)
 ## Responsibility Acknowledgement Gate
@@ -74,7 +74,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
 
       - name: Install dependencies

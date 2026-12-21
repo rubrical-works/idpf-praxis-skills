@@ -23,7 +23,7 @@ Structurally distinct slot: **not** cooperative refraction (paths are stakeholde
 Applies **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md`; rationale in `Construction/Design-Decisions/2026-04-26-no-runtime-fallback-pattern.md`). Two paths, chosen by preflight:
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node.js 18+ on `PATH` | Validates stakeholder briefs, mediator output, proposal template against bundled JSON Schemas via `ajv` (when present). Deterministic contract enforcement. |
+| **Primary (default)** | Node.js 24+ on `PATH` | Validates stakeholder briefs, mediator output, proposal template against bundled JSON Schemas via `ajv` (when present). Deterministic contract enforcement. |
 | **Fallback** | None (inline in Claude) | Claude reads the same schemas under `resources/`, performs inline structural checks. Higher token cost; no `ajv`-grade validation; contracts enforced by prose rules. |
 **No web research.** Negotiation prep rarely needs cited sources; if user provides documents (contract drafts, position papers, prior emails), advocates may reference inline. External citation discipline NOT enforced.
 **No `sharedScripts:` frontmatter.** Does **not** consume `match-signals.js`. Stakeholder-role anti-overlap is **automatic** — can't have two paths that are both "the regulator" — so paradigm-as-routing is unnecessary.
@@ -32,8 +32,8 @@ Before any step, the primary agent MUST run:
 ```bash
 node --version
 ```
-1. **Node 18+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline checks for *this invocation only* and the diagnostic names the gap.
-2. **Node unavailable** → surface Pattern 4 diagnostic in diagnostic-order: *"engage-chorus refracts one multi-party negotiation into N stakeholder-advocate paths (one per party), enforces steel-man contract on each advocate, runs a named mediator subagent producing a negotiated-outcome landscape (ZOPA, trade frontier, settlement zones, unresolved conflicts, concession sequencing, coalition map), and writes a proposal with the concession-sequencing recommendation. With Node available, stakeholder briefs and mediator output are validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs the same structural checks inline against the same schema files. Cost: validation is approximate rather than ajv-grade; no other feature is degraded. Or install Node.js 18+ from https://nodejs.org/ for the deterministic primary path."* Then execute the Fallback Procedure.
+1. **Node 24+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline checks for *this invocation only* and the diagnostic names the gap.
+2. **Node unavailable** → surface Pattern 4 diagnostic in diagnostic-order: *"engage-chorus refracts one multi-party negotiation into N stakeholder-advocate paths (one per party), enforces steel-man contract on each advocate, runs a named mediator subagent producing a negotiated-outcome landscape (ZOPA, trade frontier, settlement zones, unresolved conflicts, concession sequencing, coalition map), and writes a proposal with the concession-sequencing recommendation. With Node available, stakeholder briefs and mediator output are validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs the same structural checks inline against the same schema files. Cost: validation is approximate rather than ajv-grade; no other feature is degraded. Or install Node.js 24+ from https://nodejs.org/ for the deterministic primary path."* Then execute the Fallback Procedure.
 Preflight returns `{ runtime: "node" | "none", reason: string }` for subsequent steps.
 ### Fallback Procedure
 When Node unavailable, validate inline — three operations replace the three `ajv` classes:

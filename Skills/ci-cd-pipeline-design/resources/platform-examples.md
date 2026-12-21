@@ -1,5 +1,5 @@
 # Platform-Specific Examples
-**Version:** v0.31.0
+**Version:** v0.32.0
 Complete CI/CD pipeline configurations for major platforms.
 ## GitHub Actions
 ### Complete Pipeline

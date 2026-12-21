@@ -18,19 +18,19 @@ For **contested, direction-stated** business/marketing/financial claims — adve
 Applies **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md`). Only Node use is `ajv` schema validation of advocate/judge briefs; fallback skips it, workflow unchanged.
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary** | Node 18+, `ajv` installed | Schema-validates against-brief, for-brief, judge-output JSON. |
+| **Primary** | Node 24+, `ajv` installed | Schema-validates against-brief, for-brief, judge-output JSON. |
 | **Fallback** | None | Skips schema validation. Workflow runs unchanged; shape enforced by prose only. |
 **WebFetch / WebSearch** required by default on both paths. Both advocates do live web research + cite.
 ### Preflight (runs before Step 0)
 Primary agent MUST run `node --version`. Then:
-1. **Node 18+ available AND `ajv` importable (`node -e "require('ajv')"`)** → primary path; schema validation active for all subagent outputs.
-2. **Node 18+ available, `ajv` missing** → Pattern 4 diagnostic: *"This skill schema-validates advocate and judge JSON using `ajv`. Either install `ajv` (`npm install ajv` in the skill directory or globally) for the primary path, or proceed without schema validation — the workflow still runs but enforcement of report shape is prose-only. Or install Node.js 18+ from https://nodejs.org/ if not yet present."* Continue per operator choice; record in preflight log.
-3. **Node unavailable** → Pattern 4 diagnostic: *"debate-prism runs a baseline pass + parallel for/against advocates + judge synthesis. The Node-backed primary path additionally schema-validates advocate and judge JSON output. Without Node, schema validation is skipped — the workflow still runs end-to-end, and the citation-URL diversity gate (which enforces real evidentiary divergence) still applies because it's tool-side, not script-side. Or install Node.js 18+ from https://nodejs.org/ to enable the schema-validation primary path."* Proceed to Step 0 without schema validation.
+1. **Node 24+ available AND `ajv` importable (`node -e "require('ajv')"`)** → primary path; schema validation active for all subagent outputs.
+2. **Node 24+ available, `ajv` missing** → Pattern 4 diagnostic: *"This skill schema-validates advocate and judge JSON using `ajv`. Either install `ajv` (`npm install ajv` in the skill directory or globally) for the primary path, or proceed without schema validation — the workflow still runs but enforcement of report shape is prose-only. Or install Node.js 24+ from https://nodejs.org/ if not yet present."* Continue per operator choice; record in preflight log.
+3. **Node unavailable** → Pattern 4 diagnostic: *"debate-prism runs a baseline pass + parallel for/against advocates + judge synthesis. The Node-backed primary path additionally schema-validates advocate and judge JSON output. Without Node, schema validation is skipped — the workflow still runs end-to-end, and the citation-URL diversity gate (which enforces real evidentiary divergence) still applies because it's tool-side, not script-side. Or install Node.js 24+ from https://nodejs.org/ to enable the schema-validation primary path."* Proceed to Step 0 without schema validation.
 Preflight returns `{ runtime: "node" | "none", reason: string, ajv: boolean }`.
 ### Known fallback limitations
 - **No schema validation.** Advocate/judge JSON not validated against `against-brief-schema.json`, `for-brief-schema.json`, `judge-output-schema.json`. Schemas remain as documentation; prose enforces shape best-effort.
 - **Citation-URL diversity still enforced.** Tool-side (synthesis reads citation arrays and compares URL sets), not script-side; runs on fallback.
-Operators requiring schema validation should install Node 18+ and `ajv`.
+Operators requiring schema validation should install Node 24+ and `ajv`.
 ## When to use this skill
 Use `/debate-prism` for **directional** questions (user stated or asks to validate a claim), e.g. "Should we expand into Japan B2B SaaS in 2H 2026?", "Is ACME stock a buy?", "Does it make sense to shut the consumer product line and focus on enterprise?". Use `/engage-prism` for **open-ended exploratory** questions; if `/debate-prism` invoked on open-ended question, redirect rather than fabricate a claim.
 **Do NOT use this skill for:**
@@ -163,7 +163,7 @@ Detection heuristic: any of `{finance, legal, medical, investment, securities, t
 |---|---|
 | Node missing | Surface Pattern 4 diagnostic (preflight returns `{runtime: "none", ...}`); proceed without schema validation. Do **not** halt — workflow runs end-to-end on fallback (only loss is schema-validation gate; see Known fallback limitations). |
 | Node present but `ajv` missing | Pattern 4 diagnostic; operator chooses whether to install `ajv` or proceed without schema validation. |
-| Node version < 18 | Treat as Node-missing or surface clearer "Node.js 18+ required for schema validation" diagnostic + install link (https://nodejs.org/). |
+| Node version < 24 | Treat as Node-missing or surface clearer "Node.js 24+ required for schema validation" diagnostic + install link (https://nodejs.org/). |
 | User's question has no stated direction | Redirect to `/engage-prism`; do not fabricate a claim |
 | For/against citation URLs overlap | Re-dispatch against-advocate once; second failure tags `citationOverlap="unresolved"` |
 | Judge output missing `weakeningEvidence` | Schema validation fails; re-dispatch judge once; second failure blocks proposal with explicit error |

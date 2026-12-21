@@ -1,5 +1,5 @@
 # JavaScript Anti-Patterns
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 Common anti-patterns specific to JavaScript and TypeScript development.
 

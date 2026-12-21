@@ -1,5 +1,5 @@
 # Code Review Checklist
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 Structured checklist for systematic anti-pattern detection during code reviews.
 

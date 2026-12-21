@@ -3,7 +3,7 @@
 [![Skill CI](https://github.com/rubrical-works/idpf-praxis-skills/actions/workflows/skill-ci.yml/badge.svg)](https://github.com/rubrical-works/idpf-praxis-skills/actions/workflows/skill-ci.yml)
 [![CodeQL](https://github.com/rubrical-works/idpf-praxis-skills/actions/workflows/codeql.yml/badge.svg)](https://github.com/rubrical-works/idpf-praxis-skills/actions/workflows/codeql.yml)
 [![Latest Release](https://img.shields.io/github/v/release/rubrical-works/idpf-praxis-skills)](https://github.com/rubrical-works/idpf-praxis-skills/releases/latest)
-[![Skills](https://img.shields.io/badge/skills-60-blue)](https://github.com/rubrical-works/idpf-praxis-skills#available-skills)
+[![Skills](https://img.shields.io/badge/skills-62-blue)](https://github.com/rubrical-works/idpf-praxis-skills#available-skills)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 Ready-to-use skills for [Claude Code](https://claude.ai/code). Browse skill documentation below, then install what you need.
@@ -54,7 +54,7 @@ These require the [IDPF Praxis framework](https://github.com/rubrical-works/idpf
 | [error-handling-patterns](Skills/error-handling-patterns/) | Development | Error handling hierarchy and API error responses |
 | [diff-review](Skills/diff-review/) | Code Quality | Per-diff code review contract: criteria, count-first read budget and a single-verdict JSON findings document for merge gates |
 
-### Invokable Skills (31)
+### Invokable Skills (32)
 
 Interactive guided workflows. Install and use as slash commands.
 
@@ -77,6 +77,7 @@ Interactive guided workflows. Install and use as slash commands.
 | [i18n-setup](Skills/i18n-setup/) | Platforms & Frameworks | Internationalization infrastructure scaffolding with locale/string extraction |
 | [install-go](Skills/install-go/) | DevOps | Safe, guided Go toolchain and golangci-lint installer with dry-run default and responsibility gate |
 | [install-node](Skills/install-node/) | DevOps | Safe, guided Node.js installer with dry-run default and responsibility gate |
+| [install-rust](Skills/install-rust/) | DevOps | Safe, guided Rust toolchain installer (rustup) with dry-run default and responsibility gate |
 | [json-validator](Skills/json-validator/) | Analysis | Validate JSON files against companion JSON Schema definitions |
 | [mermaid-cli-setup](Skills/mermaid-cli-setup/) | DevOps | Safe, guided installer for the Mermaid CLI (mmdc) and its headless Chromium: detects an existing install, dry-run by default, two confirmation gates before --apply, verified by rendering a sample diagram to SVG |
 | [mermaid-uml](Skills/mermaid-uml/) | Documentation | Draw UML diagrams as Mermaid on request: a Markdown file that renders on GitHub plus a companion HTML page for any browser, with approximations named and unsupported types declined |

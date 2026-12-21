@@ -32,7 +32,7 @@ Applies **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md` → No
 
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node.js 18+ on `PATH` | Validates narrative artefact schemas, synthesis-output, critique-output via `ajv` (when present). Deterministic, schema-validated artefact contract enforcement. |
+| **Primary (default)** | Node.js 24+ on `PATH` | Validates narrative artefact schemas, synthesis-output, critique-output via `ajv` (when present). Deterministic, schema-validated artefact contract enforcement. |
 | **Fallback** | None | Claude reads schemas under `resources/`, performs inline structural checks. Higher token cost; no `ajv`-grade validation; contract enforced by the same prose rules. |
 
 Both paths produce same artefact shapes. Path selection happens once at preflight.
@@ -47,8 +47,8 @@ Both paths produce same artefact shapes. Path selection happens once at prefligh
 node --version
 ```
 
-1. **Node 18+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline checks for that invocation and names the gap (per the No-Runtime Fallback Pattern's silent-degradation rule).
-2. **Node unavailable** → surface Pattern 4 diagnostic: *"engage-codex produces structured narrative artefacts (beat sheets, scene outlines, character-arc grids, thematic-resonance maps, try/fail cycles) across parallel paradigm paths, then runs narrative critique pass on every artefact. With Node, artefact/synthesis/critique outputs validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs same structural checks inline. Cost: artefact and critique validation approximate; no other feature degraded. Or install Node.js 18+ from https://nodejs.org/."* Then execute Fallback.
+1. **Node 24+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline checks for that invocation and names the gap (per the No-Runtime Fallback Pattern's silent-degradation rule).
+2. **Node unavailable** → surface Pattern 4 diagnostic: *"engage-codex produces structured narrative artefacts (beat sheets, scene outlines, character-arc grids, thematic-resonance maps, try/fail cycles) across parallel paradigm paths, then runs narrative critique pass on every artefact. With Node, artefact/synthesis/critique outputs validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs same structural checks inline. Cost: artefact and critique validation approximate; no other feature degraded. Or install Node.js 24+ from https://nodejs.org/."* Then execute Fallback.
 
 Preflight returns `{ runtime: "node" | "none", reason: string }` for subsequent steps to read.
 

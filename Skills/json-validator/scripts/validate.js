@@ -12,7 +12,9 @@
  *                                          ajv installed. Does NOT do schema validation.
  *
  * Output: JSON to stdout
- *   { "ok": true/false, "mode": "schema"|"inline", "results": [...], "summary": { "total", "passed", "failed", "skipped" } }
+ *   { "ok": true/false, "mode": "schema"|"inline", "formatsChecked": true/false, "results": [...], "summary": { "total", "passed", "failed", "skipped", "unchecked" } }
+ *   formatsChecked is false (and the result status is UNCHECKED, ok false) when a schema
+ *   uses `format` but ajv-formats is not installed, since Ajv then ignores `format`.
  *
  * Preflight: in default mode, exits non-zero with a Pattern 4 diagnostic
  * (deliverable / fallback / install path) when ajv is unavailable.
@@ -71,6 +73,7 @@ if (mode === 'single' && !target) {
 // ajv is not needed because we do parse-only structural checks instead.
 
 let Ajv = null;
+let addFormats = null; // ajv-formats is optional; without it Ajv ignores `format`.
 if (!inlineMode) {
   try {
     Ajv = require('ajv');
@@ -80,9 +83,15 @@ if (!inlineMode) {
       mode: 'preflight-failure',
       deliverable: 'Validate JSON files against JSON Schema using ajv (Draft 7 / 2020-12, $ref resolution, format validators).',
       fallback: 'Re-invoke with --inline for parse-only structural checks (valid JSON syntax + top-level type matches $schema-declared type if trivially derivable). The fallback does NOT perform schema validation.',
-      installPath: 'Or install Node 18+ and run: npm install ajv'
+      installPath: 'Or install Node 24+ and run: npm install ajv'
     }, null, 2));
     process.exit(1);
+  }
+  try {
+    const mod = require('ajv-formats');
+    addFormats = mod.default || mod;
+  } catch {
+    addFormats = null;
   }
 }
 
@@ -159,13 +168,26 @@ function discoverFiles() {
 
 // --- Schema resolution ---
 
+// Reads and parses a JSON file, tolerating a leading UTF-8 BOM (common from Windows editors).
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, ''));
+}
+
+// Returns { ref } (ref is null when the file declares no $schema) or { error }
+// when the file cannot be read or parsed, or declares a $schema that is not a string.
 function getSchemaRef(filePath) {
+  let content;
   try {
-    const content = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    return content.$schema || null;
-  } catch {
-    return null;
+    content = readJson(filePath);
+  } catch (err) {
+    return { error: `Parse failed: ${err.message}` };
   }
+  const declared = content === null || typeof content !== 'object' ? undefined : content.$schema;
+  if (declared === undefined || declared === null || declared === '') return { ref: null };
+  if (typeof declared !== 'string') {
+    return { error: `$schema must be a string, found ${Array.isArray(declared) ? 'array' : typeof declared}`, keyword: '$schema' };
+  }
+  return { ref: declared };
 }
 
 function resolveSchema(schemaRef, fileDir) {
@@ -190,18 +212,61 @@ function resolveSchema(schemaRef, fileDir) {
 
 // --- Validation ---
 
+// Keywords whose value is a map of NAMES to subschemas: the keys of that map are
+// user-chosen names (so a property may be called "default"), not keywords.
+const SCHEMA_MAP_KEYWORDS = new Set(['properties', 'patternProperties', 'definitions', '$defs', 'dependentSchemas', 'dependencies']);
+
+// True when the schema uses a `format` constraint (a string-valued `format` key
+// outside instance-data keywords such as enum/const/default/examples).
+// `isNameMap` is true when `node` is a SCHEMA_MAP_KEYWORDS value.
+function schemaUsesFormat(node, isNameMap = false) {
+  if (Array.isArray(node)) return node.some((item) => schemaUsesFormat(item));
+  if (node === null || typeof node !== 'object') return false;
+  for (const [key, value] of Object.entries(node)) {
+    if (isNameMap) {
+      if (schemaUsesFormat(value)) return true;
+      continue;
+    }
+    if (key === 'format' && typeof value === 'string') return true;
+    if (key === 'enum' || key === 'const' || key === 'default' || key === 'examples') continue;
+    if (schemaUsesFormat(value, SCHEMA_MAP_KEYWORDS.has(key))) return true;
+  }
+  return false;
+}
+
 function validateFile(filePath, schemaPath) {
   try {
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    const data = readJson(filePath);
+    const schema = readJson(schemaPath);
     // Remove meta-schema reference to avoid Ajv draft resolution issues
     delete schema.$schema;
 
+    const usesFormat = schemaUsesFormat(schema);
     const ajv = new Ajv({ allErrors: true, strict: false });
+    if (addFormats) addFormats(ajv);
     const validate = ajv.compile(schema);
     const valid = validate(data);
 
-    return {
+    // The schema uses `format` but ajv-formats is not registered: Ajv ignored the
+    // constraint, so a PASS would be unverified. Report it instead of a plain PASS
+    // (a real failure from other keywords stays FAIL).
+    if (valid && usesFormat && !addFormats) {
+      return {
+        file: filePath,
+        schema: schemaPath,
+        status: 'UNCHECKED',
+        mode: 'schema',
+        formatsChecked: false,
+        errors: [{
+          path: '/',
+          message: 'Schema uses "format" but ajv-formats is not installed, so format constraints were not checked. Run: npm install ajv-formats',
+          keyword: 'format',
+          params: {}
+        }]
+      };
+    }
+
+    const result = {
       file: filePath,
       schema: schemaPath,
       status: valid ? 'PASS' : 'FAIL',
@@ -213,6 +278,8 @@ function validateFile(filePath, schemaPath) {
         params: e.params
       }))
     };
+    if (usesFormat) result.formatsChecked = Boolean(addFormats);
+    return result;
   } catch (err) {
     return {
       file: filePath,
@@ -232,7 +299,7 @@ function validateFile(filePath, schemaPath) {
 function validateFileInline(filePath, schemaPath) {
   let data;
   try {
-    data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    data = readJson(filePath);
   } catch (err) {
     return {
       file: filePath,
@@ -249,7 +316,7 @@ function validateFileInline(filePath, schemaPath) {
   // structural level (the file parsed) and surface the limitation.
   let declaredType = null;
   try {
-    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    const schema = readJson(schemaPath);
     if (typeof schema.type === 'string') {
       declaredType = schema.type;
     }
@@ -288,13 +355,30 @@ function validateFileInline(filePath, schemaPath) {
 
 const files = discoverFiles();
 const results = [];
-const summary = { total: files.length, passed: 0, failed: 0, skipped: 0 };
+const summary = { total: files.length, passed: 0, failed: 0, skipped: 0, unchecked: 0 };
 
-for (const filePath of files) {
-  const schemaRef = getSchemaRef(filePath);
+function errorResult(filePath, message, keyword = 'parse') {
+  return {
+    file: filePath,
+    schema: null,
+    status: 'ERROR',
+    mode: inlineMode ? 'inline' : 'schema',
+    errors: [{ path: '/', message, keyword, params: {} }]
+  };
+}
+
+// Validates one discovered file and returns its result, or null when the file
+// declares no $schema during a scan (skipped without a result entry).
+function processFile(filePath) {
+  const declared = getSchemaRef(filePath);
+  if (declared.error) return errorResult(filePath, declared.error, declared.keyword);
+  const schemaRef = declared.ref;
   if (!schemaRef) {
-    summary.skipped++;
-    continue;
+    // A file named explicitly gets an explicit answer; files found by a scan
+    // without a $schema are simply not schema-referenced, so they stay quiet.
+    return mode === 'single'
+      ? { file: filePath, schema: null, status: 'SKIPPED', reason: 'No $schema declared in file' }
+      : null;
   }
 
   let schema = resolveSchema(schemaRef, path.dirname(filePath));
@@ -312,32 +396,52 @@ for (const filePath of files) {
     const reason = schema?.type === 'url'
       ? `Remote schema not supported: ${schema.ref}`
       : `Schema not found: ${schema?.ref || 'unknown'}`;
-    results.push({
+    return {
       file: filePath,
       schema: schema?.ref || null,
       status: 'SKIPPED',
       reason
-    });
+    };
+  }
+
+  return inlineMode
+    ? validateFileInline(filePath, schema.resolved)
+    : validateFile(filePath, schema.resolved);
+}
+
+for (const filePath of files) {
+  let result;
+  try {
+    result = processFile(filePath);
+  } catch (err) {
+    // One file must never abort the scan: report it and carry on.
+    result = errorResult(filePath, err.message, 'internal');
+  }
+  if (!result) {
     summary.skipped++;
     continue;
   }
-
-  const result = inlineMode
-    ? validateFileInline(filePath, schema.resolved)
-    : validateFile(filePath, schema.resolved);
   results.push(result);
 
-  if (result.status === 'PASS') {
+  if (result.status === 'SKIPPED') {
+    summary.skipped++;
+  } else if (result.status === 'PASS') {
     summary.passed++;
+  } else if (result.status === 'UNCHECKED') {
+    summary.unchecked++;
   } else {
     summary.failed++;
   }
 }
 
-const ok = summary.failed === 0;
+const ok = summary.failed === 0 && summary.unchecked === 0;
 const envelope = { ok, mode: inlineMode ? 'inline' : 'schema', results, summary };
+if (!inlineMode) {
+  // false when any schema used `format` and ajv-formats is not registered.
+  envelope.formatsChecked = !results.some(r => r.formatsChecked === false);
+}
 if (inlineMode) {
-  envelope.note = 'Structural check only; schema validation not performed. Install Node 18+ and ajv to enable full schema validation.';
+  envelope.note = 'Structural check only; schema validation not performed. Install Node 24+ and ajv to enable full schema validation.';
 }
 console.log(JSON.stringify(envelope, null, 2));
 process.exit(ok ? 0 : 1);

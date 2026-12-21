@@ -26,7 +26,7 @@ Recorded per platform (`browserCacheLocations`) so the skill can answer "where a
 
 ## Node minimum
 
-Playwright requires Node 18+. Recorded as `prerequisites.nodeMinimumMajor` so the skill can integrate with `install-node` ("you need Node 18+ for Playwright; install via `install-node`").
+Playwright's system requirements (https://playwright.dev/docs/intro) list Node 22.x, 24.x or 26.x, so the floor is 22. Recorded as `prerequisites.nodeMinimumMajor`, which is informational: nothing in the repo reads it except the skill's own config and schema, and no `install-node` integration exists. CI examples use Node 24, a major Playwright lists.
 
 ## Wizard prose removal
 

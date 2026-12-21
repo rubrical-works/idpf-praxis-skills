@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.0] - 2026-12-20
+
+A new `install-rust` skill installs the Rust toolchain through rustup the same guided, dry-run-first way `install-node` installs Node, and `install-node` itself can now switch an existing install to a supported version and set up a version manager on every platform. The three mobile setup skills validate the tool-root path before their first check and show detected folders beside the question. `json-validator` no longer reports a pass for work it did not do, and `playwright-explorer`'s error recovery and connection handling are hardened. Skills now state the Node minimum their CI actually runs.
+
+**Upgrade notes:**
+- **`install-rust` 1.0.0 is new.** Import it to install or update the Rust toolchain.
+- **`install-node` moved 2.0.0 → 2.3.0 and `responsibility-gate` moved 1.0.3 → 1.0.4, so re-import both to pick this up.**
+- **`json-validator` stays at 1.0.1, but its `scripts/validate.js` changed, so re-import to pick this up.** A schema that uses `format` is now reported as `UNCHECKED` with exit 1 when `ajv-formats` is not installed, instead of a silent PASS. A file that is not valid JSON, or whose `$schema` is not a string, is now an ERROR result (exit 1). A single file without a `$schema` is reported as SKIPPED.
+- **`playwright-explorer` stays at 1.0.6, but its `lib/` changed, so re-import to pick this up.** Copy the whole `lib/` directory.
+- **The mobile setup skills, `playwright-setup` and the skills whose stated Node minimum moved to 24+ changed their instructions without a version bump;** re-import them to read the current text.
+
+### Added
+- **`install-rust` skill (#567).** Detects existing rustc, cargo and rustup; dry-run by default; responsibility acknowledgement before any execution path.
+- **`/fw-update-skill` (#568).** Applies `/fw-audit-skills` findings to one skill in place and ships it release-ready.
+
+### Changed
+- **`install-node` (#363, #531, #532).** Switches an existing install to a supported Node version, reads a project's `.node-version` as the target, and installs nvm on Linux and macOS and nvm-windows on Windows.
+- **Node versions have one source (#530, #558, #560).** Workflows, the `install-node` configuration and skills' stated minimums agree, and `playwright-setup` no longer states a floor of 18 or CI on Node 20.
+- **Tool-root handling in `godot-mobile-setup`, `react-native-android-setup` and `mobile-emulator-setup` (#562–#565).** The path is validated before the first check, a detected `ANDROID_HOME`, `JAVA_HOME` or editor folder is shown beside the question without pre-filling it, an answers-file tool root is read and confirmed, and `MAESTRO_OPTS` is quoted so a tool root containing a space works.
+- **`/fw-add-skill` (#566, #569, #573).** Applies the tool-root learnings, records interview answers on the tracking issue before the review step, and puts back other skills' `.min-mirror` copies that its copy helpers touch.
+- **Release-notes scripts live in `scripts/release/` (#458)** instead of force-tracked hub copies.
+- **`check-skill-structure` and the packaging scripts (#549, #550, #554, #555).** Required-file findings keep their `Skills/<dir>/` prefix, an unknown finding severity is rejected, `build-skill-packages --out` handles repeated `--out` and a private staging directory, and `check-skill-authoring` no longer drops skills silently.
+- **`/fw-update-skill` and the mirror (#574).** Restores only the mirror paths the copy helpers changed.
+
+### Fixed
+- **`json-validator` no longer passes work it did not do (#577, #578).** Format constraints, invalid JSON and a non-string `$schema` are reported rather than skipped, and a leading UTF-8 BOM is tolerated.
+- **`playwright-explorer` error handling (#551, #552, #553, #579).** `cleanupOnError` continues past a failed unlink and ignores a missing temp directory, `connectToCDP` closes the browser on failure and accepts `ws://` endpoints, `errorMessage`, `withTimeout` and `resolveSelector` no longer mask errors, and `handlePageCrash` redacts URLs and tolerates a missing event.
+- **Verify step covers a skill's own tests (#572)** under `Skills/<name>/tests/`.
+- **Stale `.min-mirror` copies (#571, #575, #576).** The three mobile setup mirrors match their sources, `.bak`, `.mmd` and `.html` resources check out as LF on Windows, and the stray `paradigms.json.bak` is no longer packaged.
+
+### Repository
+- **Test that every gated skill is in the responsibility-gate audit table (#570).**
+- **The branch diff review was skipped for this release** (`--skip-review`). The review recorded on 2026-12-20 filed #577–#579, which are fixed; it predates those fixes, and no review ran on the final tree. Its report is `Construction/Code-Reviews/2026-12-20-report.md`.
+
 ## [0.31.0] - 2026-12-15
 
 A new `install-go` skill installs the Go toolchain and golangci-lint the same guided way `install-node` installs Node: it detects what is already there, recommends one vetted command per platform, runs as a dry run by default and asks for an explicit acknowledgement before it executes anything. `playwright-explorer` no longer leaves a launched browser running when a connection fails, and its error-recovery cleanup still removes temp files when closing the browser throws. Every package now carries the same bytes whichever platform built it.

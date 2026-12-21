@@ -129,11 +129,12 @@
     },
     "toolRoot": {
       "type": "object",
-      "required": ["question", "default", "pathSeparator"],
+      "required": ["question", "default", "pathSeparator", "minFreeSpaceGB"],
       "additionalProperties": true,
       "properties": {
         "question": { "type": "string", "minLength": 1 },
         "default": { "type": "null" },
+        "minFreeSpaceGB": { "type": "number", "exclusiveMinimum": 0 },
         "pathSeparator": { "const": "/" }
       }
     },

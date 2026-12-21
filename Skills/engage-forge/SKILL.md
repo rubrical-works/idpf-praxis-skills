@@ -19,7 +19,7 @@ Fourth pattern slot: **artefact-producing refraction + audit/critique**. Coopera
 Applies the **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md` → No-Runtime Fallback Pattern; rationale in `Construction/Design-Decisions/2026-04-26-no-runtime-fallback-pattern.md`). Two paths, chosen by preflight:
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node.js 18+ on `PATH` | Validates artefact schemas, heuristic-audit-output, critique-output, proposal template against bundled JSON Schemas via `ajv` (when present). |
+| **Primary (default)** | Node.js 24+ on `PATH` | Validates artefact schemas, heuristic-audit-output, critique-output, proposal template against bundled JSON Schemas via `ajv` (when present). |
 | **Fallback** | None (inline) | Claude reads the same schemas under `resources/`, performs inline structural checks. Higher token cost; no `ajv`-grade validation. |
 Both paths produce the same artefact shapes; path selected at preflight.
 **No web research.** Design is generative. Pattern 4 fallback degraded only on schema-validation fidelity.
@@ -30,8 +30,8 @@ Before any step, the primary agent MUST run:
 node --version
 ```
 Then:
-1. **Node 18+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline structural checks for *this invocation only* and the diagnostic names the gap (no silent degradation).
-2. **Node unavailable** → surface the Pattern 4 diagnostic in diagnostic-order: *"engage-forge produces structured design artefacts (user flows, IA trees, heuristic-finding matrices, journey maps, try/fail cycles, Kano grids) across parallel paradigm paths, then runs a heuristic audit pass and a persona-driven critique pass on the recommendation. With Node available, artefact, audit, and critique outputs are validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs the same structural checks inline against the same schema files — the artefact contract is enforced by the procedure documented below. Cost: artefact and gate-output validation is approximate rather than ajv-grade; no other feature is degraded. Or install Node.js 18+ from https://nodejs.org/ for the deterministic primary path."* Then execute the Fallback Procedure.
+1. **Node 24+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline structural checks for *this invocation only* and the diagnostic names the gap (no silent degradation).
+2. **Node unavailable** → surface the Pattern 4 diagnostic in diagnostic-order: *"engage-forge produces structured design artefacts (user flows, IA trees, heuristic-finding matrices, journey maps, try/fail cycles, Kano grids) across parallel paradigm paths, then runs a heuristic audit pass and a persona-driven critique pass on the recommendation. With Node available, artefact, audit, and critique outputs are validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs the same structural checks inline against the same schema files — the artefact contract is enforced by the procedure documented below. Cost: artefact and gate-output validation is approximate rather than ajv-grade; no other feature is degraded. Or install Node.js 24+ from https://nodejs.org/ for the deterministic primary path."* Then execute the Fallback Procedure.
 Preflight returns `{ runtime: "node" | "none", reason: string }` for subsequent steps.
 ### Fallback Procedure
 When Node is unavailable, validate inline. Three operations replace the three `ajv` classes:

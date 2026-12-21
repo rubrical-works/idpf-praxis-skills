@@ -47,6 +47,20 @@ The Linux first-time install needs `nvm`, but `nvm` itself ships only as a bash 
 
 This is the only acceptable substitute for `curl ... | bash`, and it requires the user's explicit confirmation to proceed.
 
+## Version Manager Routes on Every Platform
+
+The skill can install a version manager on all three platforms, offered beside the single-install route (winget, brew) and never chosen for the user: nvm on Linux and macOS, nvm-windows on Windows. The maintainer chose the nvm family over recommending one cross-platform manager.
+
+nvm and nvm-windows are different programs. nvm is a POSIX shell tool installed by a bootstrap script, so that script is never run on Windows. nvm-windows is a Windows program with its own installer, installed with winget (`platforms.windows.nvmWindows`).
+
+Findings checked 2026-12-16 against the nvm-windows repository and the winget package manifests:
+
+- **Package id:** `CoreyButler.NVMforWindows` (winget, version 1.2.2, user scope, the installer elevates itself).
+- **Elevation:** the README says `nvm install` and `nvm use` usually need administrative rights to create the symlink, and that nvm-windows runs in an Admin shell. The plan states this.
+- **Pin files:** the README does not describe reading `.nvmrc` or `.node-version` (it points at an open issue), so the skill passes the resolved target explicitly.
+- **Existing Node:** the README recommends uninstalling any prior Node first; a Node left in place can shadow the symlink so `nvm use` appears to do nothing. The installer copies an existing install into its root but cannot uninstall Node from another vendor.
+- **Maintenance status:** the README describes v1.2.x as a transition version while its successor (Runtime) is built; the repository moved to nvm-windows/nvm, which released v2.0.1 on 2026-10-02. Still released, with a successor planned.
+
 ## Version Manager Preference Order
 
 `versionManagers.preferenceOrder` is `[volta, fnm, nvm]`. Rationale:

@@ -218,10 +218,16 @@
       "path": "Skills/install-go"
     },
     "install-node": {
-      "version": "2.0.0",
+      "version": "2.3.0",
       "type": "invokable",
       "category": "devops",
       "path": "Skills/install-node"
+    },
+    "install-rust": {
+      "version": "1.0.0",
+      "type": "invokable",
+      "category": "devops",
+      "path": "Skills/install-rust"
     },
     "json-validator": {
       "version": "1.0.1",
@@ -386,7 +392,7 @@
       "path": "Skills/resilience-patterns"
     },
     "responsibility-gate": {
-      "version": "1.0.3",
+      "version": "1.0.4",
       "type": "reference",
       "category": "devops",
       "path": "Skills/responsibility-gate"

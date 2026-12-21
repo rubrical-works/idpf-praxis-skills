@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -44,7 +44,8 @@
 | godot-mobile-setup | 1.1.0 | 2026-11-20 | Active |
 | i18n-setup | 2.0.0 | 2026-04-25 | Active |
 | install-go | 1.0.0 | 2026-12-15 | Active |
-| install-node | 2.0.0 | 2026-04-25 | Active |
+| install-node | 2.3.0 | 2026-12-16 | Active |
+| install-rust | 1.0.0 | 2026-12-20 | Active |
 | json-validator | 1.0.1 | 2026-05-15 | Active |
 | mermaid-cli-setup | 1.0.1 | 2026-12-06 | Active |
 | mermaid-uml | 1.1.0 | 2026-12-06 | Active |
@@ -61,7 +62,7 @@
 | react-native-android-setup | 1.1.0 | 2026-11-20 | Active |
 | render-project-setup | 2.0.0 | 2026-04-25 | Active |
 | resilience-patterns | 1.0.0 | 2026-04-01 | Active |
-| responsibility-gate | 1.0.3 | 2026-12-07 | Active |
+| responsibility-gate | 1.0.4 | 2026-12-20 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
 | sinatra-setup | 2.0.0 | 2026-04-25 | Active |
 | spar-exocortex | 1.0.1 | 2026-05-18 | Active |
@@ -264,6 +265,8 @@ post-v0.90 hub upgrade).
 ---
 
 ## Update Workflow
+
+`/fw-update-skill <skill-name>` runs these steps for an existing skill: it audits the skill with the `/fw-audit-skills` checks, applies the findings under its audit issue (or `--issue N`), picks the update class below (asking when it is ambiguous), bumps `version` and `lastUpdated`, then re-minimizes, packages, regenerates the registry, keywords and manifest, and updates the skill's row in the Skill Registry above, committing each with `Refs #N`. The steps below are what it follows; run them by hand only for a change the command does not cover.
 
 ### 1. Patch Updates (1.0.x)
 - Typo fixes, clarifications, link updates
@@ -642,7 +645,7 @@ When picking between `/engage-exocortex` and `/spar-exocortex` for an algorithmi
 | Axis | `/engage-exocortex` (cooperative) | `/spar-exocortex` (adversarial) |
 |---|---|---|
 | **Pattern** | Refract into N approaches in parallel; synthesize | Single baseline + attacker + challenger + execution + judge |
-| **Runtime requirement** | Runtime-light — Pattern 4 fallback available (Claude-inline orchestration when Node absent) | Execution-backed — at least one of Node 18+ **or** Python 3.x required for the execution-harness layer; no reasoning-only fallback for that layer |
+| **Runtime requirement** | Runtime-light — Pattern 4 fallback available (Claude-inline orchestration when Node absent) | Execution-backed — at least one of Node 24+ **or** Python 3.x required for the execution-harness layer; no reasoning-only fallback for that layer |
 
 `/spar-exocortex`'s value-add is the execution-backed validation: it cannot produce an output without running candidate implementations against the attacker's input. A problem whose target language has no adapter (initial release: JS/TS/Python) is out of scope for `/spar-exocortex` — use `/engage-exocortex` and document the limitation. The Pattern 4 *orchestration* layer of `/spar-exocortex` still has a fallback, but the execution layer is intrinsic.
 

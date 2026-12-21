@@ -1,33 +1,39 @@
 {
   "$schema": "install-node.config.schema.json",
   "_description": "Volatile configuration for install-node — LTS policy, version-manager preference, per-platform installer commands, bootstrap URLs. Read at invocation by SKILL.md Step 0. SKILL.md prose must not duplicate values from this file.",
-  "version": "1.0.0",
+  "version": "1.3.1",
   "lts": {
-    "supportedMajors": [20, 22],
-    "fallbackMajor": 22,
+    "supportedMajors": [22, 24, 26],
+    "fallbackMajor": 26,
     "resolveFrom": "https://nodejs.org/dist/index.json",
     "_note": "When the live fetch fails, use fallbackMajor. supportedMajors lists the active LTS plus prior LTS that are still acceptable."
   },
   "versionManagers": {
-    "preferenceOrder": ["volta", "fnm", "nvm"],
+    "preferenceOrder": ["fnm", "nvm", "volta"],
     "volta": {
       "detectCommand": "volta --version",
-      "installCommand": "volta install node@lts"
+      "installCommand": "volta install node@lts",
+      "installVersionCommand": "volta install node@{target}",
+      "warning": "Volta is unmaintained (see volta-cli/volta issue #2080). It still works, but it receives no fixes for new OS releases; the upstream README recommends migrating to mise. Detect it and route through it only when present, and tell the user."
     },
     "fnm": {
       "detectCommand": "fnm --version",
-      "installCommand": "fnm install --lts && fnm use lts"
+      "installCommand": "fnm install --lts && fnm use lts",
+      "installVersionCommand": "fnm install {target} && fnm use {target} && fnm default {target}"
     },
     "nvm": {
       "detectCommand": "nvm --version",
       "installCommand": "nvm install --lts && nvm alias default lts/*",
+      "installVersionCommand": "nvm install {target} && nvm alias default {target}",
+      "windowsInstallVersionCommand": "nvm install {target} && nvm use {target}",
       "uninstallCommand": "rm -rf \"$NVM_DIR\"",
       "windowsDetectCommand": "nvm version",
       "bootstrap": {
-        "scriptUrl": "https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh",
+        "scriptUrl": "https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh",
         "downloadCommand": "curl -o nvm-install.sh {scriptUrl}",
-        "verifyGuidance": "Inspect the downloaded script before running. Compute sha256sum locally and compare against the upstream-published checksum.",
-        "runCommand": "bash nvm-install.sh"
+        "verifyGuidance": "nvm publishes no checksum for install.sh. Download only from the pinned release tag in scriptUrl, inspect the downloaded script before running, and optionally compare it against the file at the same tag in the nvm-sh/nvm GitHub repository or check that tag's commit.",
+        "runCommand": "bash nvm-install.sh",
+        "neverRunOn": ["windows"]
       }
     }
   },
@@ -39,6 +45,23 @@
         "installCommand": "winget install --id {packageId} -e --scope=user",
         "systemScopeCommand": "winget install --id {packageId} -e --scope=machine",
         "uninstallCommand": "winget uninstall --id {packageId}"
+      },
+      "nvmWindows": {
+        "_note": "nvm-windows is a different program from nvm: its own installer, its own commands, its own package. It is installed only through the winget command below.",
+        "offeredWhen": [
+          "no-manager"
+        ],
+        "packageId": "CoreyButler.NVMforWindows",
+        "installCommand": "winget install --id {packageId} -e --scope=user",
+        "uninstallCommand": "winget uninstall --id {packageId}",
+        "detectCommand": "nvm version",
+        "installTargetCommand": "versionManagers.nvm.windowsInstallVersionCommand",
+        "requiresElevation": true,
+        "elevationGuidance": "nvm install and nvm use create or repoint a symlink, which needs an Administrator shell (or Windows Developer Mode). Say so in the plan; the winget installer elevates itself.",
+        "readsPinFiles": false,
+        "pinFileGuidance": "nvm-windows does not read .nvmrc or .node-version on its own; pass the resolved target version explicitly.",
+        "existingNodeGuidance": "Uninstall any existing Node.js first when possible: a Node installed elsewhere can shadow nvm's symlink so that nvm use appears to do nothing. The installer tries to copy an existing install into the nvm root, but it cannot uninstall Node from a different vendor. Warn the user in the plan when Node is already present.",
+        "maintenanceNote": "Checked 2026-12-16: the nvm-windows README calls v1.2.x a transition version while its successor (Runtime) is built, and the repository moved to nvm-windows/nvm, where v2.0.1 was released 2026-10-02. It is still released, but the successor is planned. winget lists CoreyButler.NVMforWindows at 1.2.2."
       },
       "discouraged": {
         "choco": {
@@ -52,7 +75,23 @@
         "packagePattern": "node@{major}",
         "installCommand": "brew install node@{major}",
         "linkCommand": "brew link --force --overwrite node@{major}",
-        "uninstallCommand": "brew uninstall node@{major}"
+        "uninstallCommand": "brew uninstall node@{major}",
+        "unversionedFormula": {
+          "_note": "Homebrew ships the newest release as the plain node formula and has no versioned formula for it (node@26 does not exist; checked on formulae.brew.sh 2026-12-16). For this major, use these commands instead of packagePattern. The unversioned formula tracks the newest release, not the LTS: when a newer major ships it moves and the previous major gains a versioned formula, so update major then.",
+          "major": 26,
+          "installCommand": "brew install node",
+          "uninstallCommand": "brew uninstall node"
+        }
+      },
+      "nvmRoute": {
+        "_note": "Offered beside the brew route when no version manager is detected. Same download, verify, run sequence as Linux, with the script printed before it runs.",
+        "offeredWhen": [
+          "no-manager"
+        ],
+        "bootstrap": "versionManagers.nvm.bootstrap",
+        "installCommand": "versionManagers.nvm.installCommand",
+        "installVersionCommand": "versionManagers.nvm.installVersionCommand",
+        "uninstallCommand": "versionManagers.nvm.uninstallCommand"
       },
       "discouraged": {
         "pkgInstaller": {
@@ -62,6 +101,17 @@
     },
     "linux": {
       "primaryRoute": "nvm-bootstrap",
+      "nvmRoute": {
+        "_note": "The bootstrap route. Also offered, beside leaving Node as it is, when Node is present but no manager is detected and the user wants one.",
+        "offeredWhen": [
+          "no-node-no-manager",
+          "node-present-no-manager"
+        ],
+        "bootstrap": "versionManagers.nvm.bootstrap",
+        "installCommand": "versionManagers.nvm.installCommand",
+        "installVersionCommand": "versionManagers.nvm.installVersionCommand",
+        "uninstallCommand": "versionManagers.nvm.uninstallCommand"
+      },
       "_note": "When no Node and no manager are present, bootstrap nvm via versionManagers.nvm.bootstrap, then run versionManagers.nvm.installCommand.",
       "discouraged": {
         "distroPackage": {

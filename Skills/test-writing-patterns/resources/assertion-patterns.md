@@ -1,5 +1,5 @@
 # Assertion Patterns
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 Common assertion patterns organized by scenario, with guidance on writing clear, specific assertions.
 

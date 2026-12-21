@@ -32,7 +32,7 @@ Reference data in `resources/`. Every subagent report cites legal authorities pe
 Applies **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md` → No-Runtime Fallback Pattern, and `Construction/Design-Decisions/2026-04-26-no-runtime-fallback-pattern.md`). Mirrors `/debate-prism` post-#252 preflight contract. Does not consume `match-signals.js` or any shared script, so only Node use is `ajv`-based JSON Schema validation. Fallback skips schema validation; rest runs unchanged.
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary** | Node.js 18+, `ajv` installed | Schema-validates against-brief, for-brief, judge-output JSON against colocated schemas (with legal-domain extensions: authority weight, court level, controlling-vs-persuasive distinction). |
+| **Primary** | Node.js 24+, `ajv` installed | Schema-validates against-brief, for-brief, judge-output JSON against colocated schemas (with legal-domain extensions: authority weight, court level, controlling-vs-persuasive distinction). |
 | **Fallback** | None | Skips schema validation. For/against/judge workflow runs unchanged. Best-effort structural conformance enforced by SKILL.md prose only. Jurisdiction-declared gate, authority-hierarchy diversity, educational disclaimer remain enforced — tool-side, not script-side. |
 **WebFetch / WebSearch** required by default on both paths. For-advocate and against-advocate both perform live legal research and cite authorities (statutes, regulations, case law, agency guidance, secondary sources) by URL.
 ### Preflight (before Step 0)
@@ -40,16 +40,16 @@ Before any other step, including jurisdiction-declared gate:
 ```bash
 node --version
 ```
-1. **Node 18+ available and `ajv` importable (`node -e "require('ajv')"`)** → primary path. Schema validation active.
-2. **Node 18+ available but `ajv` missing** → Pattern 4 diagnostic: *"This skill schema-validates advocate and judge JSON using `ajv`. Either install `ajv` (`npm install ajv` in the skill directory or globally) for the primary path, or proceed without schema validation — the workflow still runs but enforcement of report shape is prose-only. Or install Node.js 18+ from https://nodejs.org/ if not yet present."* Continue per operator's choice; record in preflight log.
-3. **Node unavailable** → Pattern 4 diagnostic: *"engage-lexicon runs a baseline pass + parallel for/against advocates + judge synthesis over a declared jurisdiction. The Node-backed primary path additionally schema-validates advocate and judge JSON output, including the controlling-vs-persuasive distinction. Without Node, schema validation is skipped — the workflow still runs end-to-end, and the jurisdiction-declared gate, citation-URL diversity, and authority-hierarchy diversity gates (which enforce real evidentiary divergence) still apply because they're tool-side, not script-side. Or install Node.js 18+ from https://nodejs.org/ to enable the schema-validation primary path."* Proceed to Step 0 without schema validation.
+1. **Node 24+ available and `ajv` importable (`node -e "require('ajv')"`)** → primary path. Schema validation active.
+2. **Node 24+ available but `ajv` missing** → Pattern 4 diagnostic: *"This skill schema-validates advocate and judge JSON using `ajv`. Either install `ajv` (`npm install ajv` in the skill directory or globally) for the primary path, or proceed without schema validation — the workflow still runs but enforcement of report shape is prose-only. Or install Node.js 24+ from https://nodejs.org/ if not yet present."* Continue per operator's choice; record in preflight log.
+3. **Node unavailable** → Pattern 4 diagnostic: *"engage-lexicon runs a baseline pass + parallel for/against advocates + judge synthesis over a declared jurisdiction. The Node-backed primary path additionally schema-validates advocate and judge JSON output, including the controlling-vs-persuasive distinction. Without Node, schema validation is skipped — the workflow still runs end-to-end, and the jurisdiction-declared gate, citation-URL diversity, and authority-hierarchy diversity gates (which enforce real evidentiary divergence) still apply because they're tool-side, not script-side. Or install Node.js 24+ from https://nodejs.org/ to enable the schema-validation primary path."* Proceed to Step 0 without schema validation.
 Preflight returns `{ runtime: "node" | "none", reason: string, ajv: boolean }`.
 ### Known fallback limitations
 - **No schema validation.** Advocate/judge JSON not validated against schemas. Schemas remain in repo as documentation; SKILL.md prose enforces shape best-effort.
 - **Jurisdiction-declared gate still enforced.** Gate is tool-side (primary agent reads invocation and halts if no jurisdiction declared); runs on fallback unchanged.
 - **Authority-hierarchy diversity still enforced.** Overlap check is tool-side (synthesis reads citation `authorityType`/`authorityWeight` fields, compares `{jurisdiction, courtLevel, authorityWeight}` tuple sets); runs on fallback.
 - **Educational-only disclaimer still stamped.** Disclaimer stamping is SKILL.md prose contract; runs on every output regardless of runtime.
-Operators with hard schema-validation requirement should install Node.js 18+ and `ajv`.
+Operators with hard schema-validation requirement should install Node.js 24+ and `ajv`.
 ## When to use
 For **directional legal/policy/compliance** questions under declared jurisdiction:
 - "Does Delaware's MFW framework apply to this controller transaction?"
@@ -235,7 +235,7 @@ Does NOT declare `sharedScripts:`. Does NOT consume `match-signals.js`, `load-en
 |---|---|
 | Preflight: Node missing | Surface Pattern 4; proceed without schema validation. Do **not** halt — workflow runs end-to-end on fallback. |
 | Preflight: Node present but `ajv` missing | Pattern 4; operator chooses install vs proceed-without-validation. |
-| Preflight: Node version < 18 | Treat as Node-missing or surface "Node.js 18+ required" + install link. |
+| Preflight: Node version < 24 | Treat as Node-missing or surface "Node.js 24+ required" + install link. |
 | Jurisdiction-Declared Gate: `--jurisdiction` missing | **HALT** with gate diagnostic. No bypass. |
 | Step 1: No stated direction | Redirect to `/engage-prism` or `--mode survey`. Do not fabricate. |
 | Step 3: For/against citation URLs overlap | Re-dispatch against-advocate once; second failure tags `citationOverlap="unresolved"`. |

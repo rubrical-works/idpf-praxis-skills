@@ -68,7 +68,7 @@ Subagent 1 reports:
 
 ## Step 5 — Execution Phase (default-on, AC1)
 
-Preflight enumerates target-language adapters: Node 18+ present → adapter available, execution proceeds.
+Preflight enumerates target-language adapters: Node 24+ present → adapter available, execution proceeds.
 
 The shared test set:
 

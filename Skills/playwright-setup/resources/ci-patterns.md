@@ -1,5 +1,5 @@
 # CI/CD Patterns for Playwright
-**Version:** v0.31.0
+**Version:** v0.32.0
 ## GitHub Actions
 ### Basic Configuration
 ```yaml
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
       - name: Get Playwright version
         id: playwright-version
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
       - run: npm ci
       - run: npx playwright install --with-deps
@@ -221,7 +221,7 @@ pool:
 steps:
   - task: NodeTool@0
     inputs:
-      versionSpec: '20.x'
+      versionSpec: '24.x'
   - script: npm ci
     displayName: 'Install dependencies'
   - script: npx playwright install --with-deps

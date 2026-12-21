@@ -49,9 +49,13 @@ Placeholders: `{toolRoot}`, `{paths.<key>}`, `{godot.<key>}`, `{editorArchive}`,
 3. Select items whose `when` matches (empty `when` always applies). No `platforms` entry for this OS → not applicable; list it.
 4. **iOS:** when `gamePlatform` includes iOS, state that iOS export needs macOS with Xcode, which this skill does not install; not possible from Windows or Linux. Continue.
 ## Step 2 — Tool Root (No Default)
+- **Detected values:** before asking, read user-level `ANDROID_HOME`, `JAVA_HOME` and any existing editor folder; state each found value as a fact in the question text. The answer stays empty — never pre-filled or derived from a detected value (the root is a parent of `Android/Sdk`; deriving it is a guess).
 - **No recorded answer:** ask `toolRoot.question` with `AskUserQuestion`, **no** pre-filled or suggested path.
-- **Answer in the project's answers file:** show it and ask the user to confirm (their own answer, not a default).
+- **Answer in the project's answers file:** read key `host.godot-mobile-setup.toolRoot`, show it and ask the user to confirm (their own answer, not a default).
 - Normalise per `toolRoot.normalize`, derive every `paths` value from `{toolRoot}`. Never write a backslash into a derived path.
+- **Validate before the first check:** after normalizing, report one line per check (pass/warn/fail, with the value seen): nearest existing parent exists and is writable; free space on that volume >= `toolRoot.minFreeSpaceGB`; no character the commands cannot carry (an apostrophe); path length on Windows (warning only).
+- **On a fail:** re-ask `toolRoot.question` with the reason, no suggested replacement. Validation judges the answer, never proposes a path.
+- **Recorded root:** validate a root read from the answers file the same way, so a moved or full volume shows as a check line, not every item missing.
 ## Step 3 — Check Every Selected Item (Read-Only)
 Run each selected item's `platforms.<os>.check` in `items[]` order; no gate. Report:
 | Item | Result | Needs admin | Needs reboot | Evidence on this OS |

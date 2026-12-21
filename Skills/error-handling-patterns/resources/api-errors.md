@@ -1,5 +1,5 @@
 # API Error Patterns
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 Best practices for API error responses.
 

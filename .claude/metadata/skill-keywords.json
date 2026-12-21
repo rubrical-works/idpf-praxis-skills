@@ -198,6 +198,11 @@
       "install",
       "node"
     ],
+    "install-rust": [
+      "install-rust",
+      "install",
+      "rust"
+    ],
     "json-validator": [
       "json-validator",
       "json",
@@ -417,6 +422,7 @@
     "i18n-setup": "platform",
     "install-go": "devops",
     "install-node": "devops",
+    "install-rust": "devops",
     "json-validator": "analysis",
     "mermaid-cli-setup": "devops",
     "mermaid-uml": "documentation",

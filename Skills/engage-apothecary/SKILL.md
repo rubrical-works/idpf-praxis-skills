@@ -35,7 +35,7 @@ Applies **No-Runtime Fallback Pattern** (see `SKILL-DEVELOPMENT-GUIDE.md`; ratio
 
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node.js 18+ on `PATH` | Validates citation/red-flag/Bayesian/differential-brief schemas against bundled JSON Schemas via `ajv` (when present). Deterministic contract enforcement. |
+| **Primary (default)** | Node.js 24+ on `PATH` | Validates citation/red-flag/Bayesian/differential-brief schemas against bundled JSON Schemas via `ajv` (when present). Deterministic contract enforcement. |
 | **Fallback** | None | Claude reads the same schemas under `resources/`, checking structure inline. Higher token cost; no `ajv`-grade validation; contract enforced by the same prose rules. |
 
 **The refusal gate runs in BOTH paths.** Patterns in `resources/refusal-gate-patterns.json` matched against user input regardless of Node availability. Deterministic, not LLM-judgment.
@@ -66,8 +66,8 @@ point-of-care decisions or individualized patient care.
 node --version
 ```
 
-1. **Node 18+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline structural checks for that invocation and names the gap.
-2. **Node unavailable** → surface Pattern 4 diagnostic in diagnostic-order: *"engage-apothecary explores differential diagnoses as an educational exercise — refraction into N differentials, mandatory red-flag advocate, mandatory Bayesian pre/post-test synthesis, evidence-tier-weighted citations. With Node, citation/red-flag/Bayesian outputs validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs the same structural checks inline against the same schema files — the contract is enforced by the procedure documented below. Cost: schema validation approximate rather than ajv-grade; refusal gate runs in both paths (deterministic regex match). Or install Node.js 18+ from https://nodejs.org/ for the deterministic primary path."* Then execute Fallback Procedure.
+1. **Node 24+ available** → primary path. Uses `ajv` when available; missing `ajv` falls back to inline structural checks for that invocation and names the gap.
+2. **Node unavailable** → surface Pattern 4 diagnostic in diagnostic-order: *"engage-apothecary explores differential diagnoses as an educational exercise — refraction into N differentials, mandatory red-flag advocate, mandatory Bayesian pre/post-test synthesis, evidence-tier-weighted citations. With Node, citation/red-flag/Bayesian outputs validated against bundled JSON Schemas using `ajv`. Without Node, Claude performs the same structural checks inline against the same schema files — the contract is enforced by the procedure documented below. Cost: schema validation approximate rather than ajv-grade; refusal gate runs in both paths (deterministic regex match). Or install Node.js 24+ from https://nodejs.org/ for the deterministic primary path."* Then execute Fallback Procedure.
 
 Preflight returns `{ runtime: "node" | "none", reason: string }`.
 

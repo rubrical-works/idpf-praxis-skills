@@ -21,7 +21,7 @@ Architectural decision-making patterns for Astro, focusing on when and why to us
 - Selecting deployment adapters for hosting platforms
 - Optimizing performance with zero-JS defaults, image optimization, or View Transitions
 ## Prerequisites
-- Node.js 18+ and npm (or pnpm/yarn)
+- Node.js 22.23.4+ and npm (or pnpm/yarn), per [Astro's install guide](https://docs.astro.build/en/install-and-setup/)
 - An existing Astro project or `npm create astro@latest`
 - Familiarity with HTML, CSS, and JavaScript/TypeScript
 - Basic understanding of at least one component framework (React, Vue, or Svelte)

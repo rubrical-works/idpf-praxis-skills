@@ -1,5 +1,5 @@
 # Property Patterns
-**Version:** v0.31.0
+**Version:** v0.32.0
 
 Additional property patterns for common testing scenarios.
 

@@ -2,9 +2,9 @@
 name: install-node
 description: Safe, guided installer for Node.js. Detects existing Node and version managers, recommends a single vetted package-manager command per platform, runs dry-run by default, and requires explicit responsibility acknowledgement before any execution path. Bootstrap does not itself require Node.
 type: invokable
-version: "2.0.0"
+version: "2.3.0"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-04-25"
+lastUpdated: "2026-12-16"
 license: Complete terms in LICENSE.txt
 category: devops
 relevantTechStack: [node, nodejs, nvm, fnm, volta, winget, brew, apt, installer]
@@ -18,16 +18,18 @@ Invoke when:
 - User asks how to install Node.js
 - Another skill reports Node missing and routes here
 - User wants to update existing Node to current LTS
+- User wants a version manager installed (nvm on Linux and macOS, nvm-windows on Windows), or no manager is present and one would help
+- User wants to switch an existing Node to a supported version (installed but out of range, or a project pins another version)
 - User wants to uninstall a Node installation this skill previously created
 Do **not** use to:
 - Install other runtimes (Python, Go, Ruby) — out of scope
-- Manage Node versions after installation — defer to version manager directly
+- Manage day-to-day Node versions in a project (per-shell `use`, `ls`, aliases) — use the version manager directly
 - Install Node on machine where skill cannot prompt user (no `AskUserQuestion`) — report recommended command from config and stop
 ## Options
 | Flag | Description | Default |
 |------|-------------|---------|
 | `--apply` | Execute the recommended command after responsibility acknowledgement and user confirmation. Without this flag the skill runs in dry-run mode and prints the command instead of executing. | *(dry-run)* |
-| `--version <spec>` | Target a specific Node version. Accepts `lts` (default), `latest`, or an explicit `X.Y.Z`. | `lts` |
+| `--version <spec>` | Target a specific Node version. Accepts `lts`, `latest`, or an explicit `X.Y.Z`. Explicit `--version` always wins over a project pin file. | project pin file, else `lts` |
 | `--scope <scope>` | Install scope: `user` (default, per-user install) or `system` (requires admin/sudo). `system` is discouraged and emits an extra warning. | `user` |
 | `--force-manager <name>` | Force a specific route by name (must be one of `versionManagers.preferenceOrder` from the config, or a platform `primaryRoute`). Used only when the auto-detected route is wrong. | *(auto)* |
 ## Step 0 — Re-read Config (MANDATORY)
@@ -41,11 +43,14 @@ PRIMARY AGENT
      ├── 1. Detect platform (Windows / macOS / Linux)
      ├── 2. Detect existing Node (`node --version`)
      ├── 3. Detect version managers (preferenceOrder + per-manager detectCommand)
+     ├── 3a. Resolve target (--version, else .node-version / .nvmrc, else lts)
      │
      ├── 4. Branch:
      │     ├── Node present and acceptable → report and STOP (no install proposed)
-     │     ├── Version manager present → recommend via versionManagers.<chosen>.installCommand
-     │     └── No Node, no manager → recommend platforms.<platform>.<primaryRoute>.installCommand
+     │     ├── Node present but not acceptable + manager → versionManagers.<chosen>.installVersionCommand
+     │     ├── No Node, manager present → recommend via versionManagers.<chosen>.installCommand
+     │     ├── No Node, no manager → offer manager route beside single-install route (Step 4)
+     │     └── Node present, no manager, user wants one → offer manager route
      │
      ├── 5. Print the recommended command (dry-run), show uninstall command alongside
      ├── 6. Responsibility Acknowledgement Gate (MANDATORY)
@@ -64,19 +69,45 @@ Current LTS major may be resolved live from `lts.resolveFrom` (e.g., `https://no
 If `--version` passed explicitly, target version drives acceptability: exact match acceptable, mismatch proposes install/route through detected version manager.
 ## Step 3 — Detect Version Managers
 For each manager in `versionManagers.preferenceOrder`, run its `detectCommand` (or `windowsDetectCommand` if defined and Windows): `volta --version`, `fnm --version`, `nvm --version` (POSIX), `nvm version` (nvm-windows).
-If any listed manager present, **must route through detected manager** rather than installing parallel system Node. When more than one installed, pick first present per `versionManagers.preferenceOrder`.
+If any listed manager present, **must route through detected manager** rather than installing parallel system Node. When more than one installed, pick first present per `versionManagers.preferenceOrder`. Volta is last (unmaintained): when chosen, show its config `warning` before the dry-run output.
+## Project pin file target
+Before choosing a route, resolve target. Explicit `--version` always wins. Without it, a `.node-version` or `.nvmrc` in working directory is default target in place of `lts`; plan says so (`Target Version: 22 (from .node-version)`).
+Accepted values (first line, trimmed; leading BOM and trailing carriage return from CRLF stripped first): bare major (`22`), `X.Y.Z` (`22.11.0`), `vX.Y.Z` (`v22.11.0`), `lts/*`, `lts/<codename>` (`lts/iron`).
+- Both files exist → `.node-version` wins; `.nvmrc` not read.
+- Empty or unparseable value → fall back to `lts`; plan names ignored file and reason (e.g. `Ignored .nvmrc: empty`).
+- Symbolic target (`lts`, `latest`, `lts/*`, `lts/<codename>`) resolved to bare major or `X.Y.Z` before substituting `{target}` (volta, fnm, nvm share no spelling for those names). Resolve from `lts.resolveFrom` (`lts`, `lts/*` = newest LTS line; `lts/<codename>` = newest release with that codename; `latest` = newest release); drop leading `v`. Fetch failure or unknown codename → `lts.fallbackMajor`, plan says target unresolved.
+- Pinned target outside `lts.supportedMajors` still honored, with plan warning.
+- Acceptable installed Node not matching pinned target treated as not acceptable (as for `--version`).
 ## Step 4 — Decide Route
 | Condition | Route (config path) |
 |---|---|
 | Acceptable Node already present AND no `--version` override | **no-op** — report and stop |
-| Version manager present | `versionManagers.<chosen>.installCommand` |
-| Windows, no Node, no manager | `platforms.windows.winget.installCommand` |
-| macOS, no Node, no manager | `platforms.macos.brew.installCommand` (followed by `linkCommand` if PATH does not pick up the binary) |
-| Linux, no Node, no manager | `versionManagers.nvm.bootstrap.*` then `versionManagers.nvm.installCommand` |
+| Node present but not acceptable (out of range, or not target), manager present | `versionManagers.<chosen>.installVersionCommand` with `{target}` substituted (nvm-windows: `windowsInstallVersionCommand`); switches existing install, same responsibility and confirmation gates |
+| Node present but not acceptable, no manager | Report detected version and target; propose no switch (installing a manager is not part of this route) |
+| No Node, manager present | `versionManagers.<chosen>.installCommand` (or `installVersionCommand` when a non-`lts` target resolved) |
+| Windows, no Node, no manager | Offer choice: single-install `platforms.windows.winget.installCommand`, or manager route `platforms.windows.nvmWindows.installCommand` |
+| macOS, no Node, no manager | Offer choice: single-install `platforms.macos.brew.installCommand` (then `linkCommand` if PATH does not pick up the binary; `linkCommand` is for versioned formula only), or manager route `platforms.macos.nvmRoute` |
+| Linux, no Node, no manager | `platforms.linux.nvmRoute`: `versionManagers.nvm.bootstrap.*` then `versionManagers.nvm.installCommand` |
+| Linux, Node present, no manager, user asks for manager | Offer `platforms.linux.nvmRoute` beside leaving Node as is |
+| macOS or Windows, Node present, no manager, user asks for manager | Offer `platforms.macos.nvmRoute` or `platforms.windows.nvmWindows` |
 | Any platform, user passed `--force-manager` | Route via the forced manager (skip auto-detection) |
+The nvm bootstrap is a POSIX shell script, never run on Windows (`versionManagers.nvm.bootstrap.neverRunOn`). Skill uses whichever manager is detected.
+**Homebrew has no versioned formula for newest major.** `packagePattern` (`node@{major}`) fails for it: that major is plain `node` formula, so its `node@{major}` does not exist. When target major equals `platforms.macos.brew.unversionedFormula.major`, use that entry's `installCommand` and `uninstallCommand` instead of `{major}` pattern, run no link step (plain formula linked on install); every other major keeps `node@{major}`. Unversioned formula tracks newest release, not LTS, so that `major` updated when Homebrew moves it.
+
 **Never** use `curl ... | sh` or `wget ... | bash` style one-liners without inspection. Linux nvm bootstrap uses **download → verify → run** sequence under `versionManagers.nvm.bootstrap` — print `scriptUrl`, follow `verifyGuidance`, then `downloadCommand` followed by `runCommand` only after explicit confirm in Step 7.
+## The three manager routes
+User who asks for a version manager, and the no-manager case, gets manager route as choice beside single-install route (winget or brew). Nothing chosen for user; every route runs dry-run by default and only after Step 6 and Step 7 gates.
+| Platform | Route (config path) | Program |
+|---|---|---|
+| Linux | `platforms.linux.nvmRoute`: bare machine, or Node present and no manager | nvm |
+| macOS | `platforms.macos.nvmRoute`: no manager, offered beside brew | nvm |
+| Windows | `platforms.windows.nvmWindows`: no manager, offered beside winget | nvm-windows |
+**nvm and nvm-windows are different programs.** nvm is a POSIX shell tool installed by bootstrap script. nvm-windows is separate Windows program with own installer and commands, installed through `platforms.windows.nvmWindows.installCommand`, never through nvm bootstrap script. Config entries, detection and switch commands differ; do not substitute one for the other.
+- **Linux and macOS:** print `versionManagers.nvm.bootstrap.scriptUrl` and `verifyGuidance` before anything runs, then `downloadCommand`, then `runCommand` only after Step 7 confirm.
+- **Windows:** show `platforms.windows.nvmWindows` in plan: `elevationGuidance` (`nvm use` repoints symlink; needs Administrator shell or Developer Mode), `pinFileGuidance` (nvm-windows does not read `.nvmrc` or `.node-version`; pass resolved target explicitly), `existingNodeGuidance` when Node already present, `maintenanceNote` (successor planned).
+- **After any manager route:** install and select target Node through that manager (`versionManagers.nvm.installCommand` or `installVersionCommand`; nvm-windows: `windowsInstallVersionCommand`) and report resulting `node --version` in Step 9. New shell may be needed before manager on PATH.
 ## Step 5 — Produce the Dry-Run Output
-Substitute config values into chosen command (replace `{packageId}`, `{major}`, `{scriptUrl}` placeholders), then emit structured block with: Platform; Detected Node; Detected Manager; Target Version; Scope; Command to run (copy-pasteable); Uninstall command (matching); Notes (platform-specific caveats from config's `_note` fields).
+Substitute config values into chosen command (replace `{packageId}`, `{major}`, `{scriptUrl}`, `{target}` placeholders), then emit structured block with: Platform; Detected Node; Detected Manager (volta | fnm | nvm | nvm-windows | none); Target Version (lts | latest | X.Y.Z | pin-file value naming its file); Scope; Command to run (copy-pasteable); Uninstall command (matching); Notes (platform-specific caveats from config's `_note` fields).
 **Always print uninstall command alongside install command.** Every config entry with `installCommand` must have matching `uninstallCommand` — if missing, refuse to recommend that route.
 ## Step 6 — Responsibility Acknowledgement Gate (MANDATORY)
 Use `AskUserQuestion`:
@@ -132,7 +163,7 @@ For background on each discouraged route (.pkg installer on macOS, distro Node p
 - **Dry-run by default.** Without `--apply`, skill never executes install command. `--apply` mandatory for execution.
 - **Two independent gates.** Responsibility acknowledgement and command confirmation are separate prompts. Neither can be skipped. Neither can be persisted across invocations.
 - **User-scope by default.** System-wide installs require `--scope system` and are discouraged.
-- **LTS by default.** `--version` must be explicitly set to deviate from LTS.
+- **LTS by default.** Without `--version` or a valid project pin file, target is LTS.
 - **Uninstall is always quoted.** Every install path declares matching uninstall command in dry-run output and post-execution verification.
 - **No multi-install chains.** Installs Node. Does not bundle `npm`-global packages or set up project scaffolding. Route those to other skills.
 - **Config is the source of truth.** SKILL.md must not duplicate values from `resources/install-node.config.json`. Updating LTS majors, package IDs, or installer commands is a JSON edit + `lastUpdated` bump.

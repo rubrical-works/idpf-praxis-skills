@@ -3,9 +3,9 @@ name: responsibility-gate
 description: Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.
 type: reference
 disable-model-invocation: true
-version: "1.0.3"
+version: "1.0.4"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-12-07"
+lastUpdated: "2026-12-20"
 license: Complete terms in LICENSE.txt
 category: devops
 relevantTechStack: [skill-authoring, safety, installation, user-consent]
@@ -88,6 +88,10 @@ These install, configure, or modify software and MUST implement the gate:
 | `observability-setup` | Installs OpenTelemetry SDK packages. |
 | `react-native-android-setup` | Installs JDK 17, Android command-line tools, SDK packages and Maestro; sets user environment variables and PATH; moves AVDs; admin phase changes OS networking and hypervisor settings and needs a reboot. Added 2026-10-17 (#343). |
 | `mermaid-cli-setup` | `npm install -g` of the Mermaid CLI (`mmdc`); its Puppeteer peer downloads headless Chromium into the user cache. Added 2026-12-06 (#482). |
+| `godot-mobile-setup` | Downloads and unpacks the Godot editor and export templates under a user-chosen tool root; for Android installs the Android SDK, build tools and NDK; sets user environment variables and shell profile lines; admin phase installs the JDK and .NET SDK system-wide. Added 2026-12-20 (#570). |
+| `mobile-emulator-setup` | Installs Android command-line tools, the emulator and a system image; creates an AVD under a user-chosen tool root; sets user environment variables and shell profile lines; admin phase installs the JDK and enables hardware acceleration, and can need a reboot. Added 2026-12-20 (#570). |
+| `install-go` | Installs Go and golangci-lint via winget / brew / the checksum-verified Linux archive; writes under the install directory and `$(go env GOPATH)/bin`; modifies PATH. Added 2026-12-20 (#570). |
+| `install-rust` | Installs the Rust toolchain via rustup's installer script / brew / winget; writes under the rustup and Cargo home directories; modifies PATH. Added 2026-12-20 (#570). |
 ### Borderline — reclassified in this audit
 | Skill | Original flag | Final classification | Reason |
 |---|---|---|---|

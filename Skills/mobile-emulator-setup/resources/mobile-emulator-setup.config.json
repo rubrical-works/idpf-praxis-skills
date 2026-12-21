@@ -20,6 +20,8 @@
     "question": "Where should the Android SDK, the emulator and its system images, the virtual devices (AVDs) and the downloads live? Give an absolute folder path on a drive with room for them (one system image and one AVD take several GB).",
     "default": null,
     "_noDefault": "No default, following react-native-android-setup: a default location is how the system drive fills. Ask on every invocation that has no recorded answer.",
+    "minFreeSpaceGB": 15,
+    "_minFreeSpaceNote": "Free space the tool root's volume must have before the first check, in GB (Step 2 validation). It is a floor for this skill's own items, not a quota.",
     "pathSeparator": "/",
     "normalize": "Replace every backslash in the user's answer with a forward slash and strip a trailing slash before deriving paths."
   },

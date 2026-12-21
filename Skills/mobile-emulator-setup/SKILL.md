@@ -47,9 +47,13 @@ Placeholders: `{toolRoot}`, `{paths.<key>}`, `{downloads.<key>}`, `{packages}` (
 4. **iOS off macOS:** say plainly the iOS Simulator needs macOS with Xcode; continue with Android if selected.
 ## Step 2 — Tool Root (No Default)
 Holds the SDK, emulator, system images, AVDs and downloads. **No default**; not needed when only iOS items apply.
+- **Detected values:** before asking, read user-level `ANDROID_HOME` and `JAVA_HOME`; state each found value as a fact in the question text. The answer stays empty — never pre-filled or derived from a detected value (the root is a parent of `Android/Sdk`; deriving it is a guess).
 - **No recorded answer:** ask `toolRoot.question` with `AskUserQuestion`, **no** pre-filled or suggested path.
-- **Answer in the answers file:** show it and ask the user to confirm (their answer, not a default).
+- **Answer in the answers file:** read key `host.mobile-emulator-setup.toolRoot`, show it and ask the user to confirm (their answer, not a default).
 - Normalise per `toolRoot.normalize`; derive every `paths` value. Never write a backslash into a derived path.
+- **Validate before the first check:** after normalizing, report one line per check (pass/warn/fail, with the value seen): nearest existing parent exists and is writable; free space on that volume >= `toolRoot.minFreeSpaceGB`; no character the commands cannot carry (an apostrophe); path length on Windows (warning only).
+- **On a fail:** re-ask `toolRoot.question` with the reason, no suggested replacement. Validation judges the answer, never proposes a path.
+- **Recorded root:** validate a root read from the answers file the same way, so a moved or full volume shows as a check line, not every item missing.
 ## Step 3 — Check Selected Items (Read-Only)
 Run each selected item's `platforms.<os>.check`, in `items[]` order. No gate.
 | Item | Result | Needs admin | Needs reboot | Evidence on this OS |

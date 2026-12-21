@@ -14,7 +14,7 @@
 const fs = require('fs');
 const { errorMessage } = require('./error-message.js');
 
-const MIN_NODE_VERSION = 18;
+const MIN_NODE_VERSION = 22;
 
 /**
  * A component status object, as the detect* functions return it and
@@ -32,7 +32,7 @@ const MIN_NODE_VERSION = 18;
 
 /**
  * Detect and validate Node.js version.
- * @param {string} versionString - Version string (e.g., 'v18.0.0' or '18.0.0')
+ * @param {string} versionString - Version string (e.g., 'v22.0.0' or '22.0.0')
  * @returns {{ component: string, installed: boolean, version?: string, error?: string }}
  */
 function detectNodeVersion(versionString) {

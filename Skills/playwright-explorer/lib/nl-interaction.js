@@ -273,7 +273,7 @@ function describeValue(value) {
   return typeof value;
 }
 
-const SUPPORTED_ACTIONS =['click', 'fill', 'type', 'goto', 'goBack', 'waitForSelector'];
+const SUPPORTED_ACTIONS = ['click', 'fill', 'type', 'goto', 'goBack', 'waitForSelector'];
 
 /**
  * Execute an action on the page.
@@ -398,11 +398,13 @@ async function resolveSelector(page, description) {
       error: `Invalid description: expected a non-empty string, got ${describeValue(description)}`,
       triedStrategies: [],
       partialMatches: [],
-      suggestions: []
+      suggestions: [],
+      strategyErrors: []
     };
   }
   const triedStrategies = [];
   const partialMatches = [];
+  const strategyErrors = [];
   const descLower = description.toLowerCase();
 
   // Strategy 1: data-testid match
@@ -464,8 +466,9 @@ async function resolveSelector(page, description) {
         rank: sharedWordRank(c.normalized, descLower)
       });
     }
-  } catch (_) {
-    // Strategy failed, continue to next
+  } catch (err) {
+    // Strategy failed, continue to next; the error is kept (#553).
+    strategyErrors.push(`data-testid: ${errorMessage(err)}`);
   }
 
   // Strategy 2: ARIA role + accessible name
@@ -528,8 +531,9 @@ async function resolveSelector(page, description) {
     if (best) {
       return { found: true, selector: best.selector, strategy: 'role' };
     }
-  } catch (_) {
-    // Strategy failed, continue to next
+  } catch (err) {
+    // Strategy failed, continue to next; the error is kept (#553).
+    strategyErrors.push(`role: ${errorMessage(err)}`);
   }
 
   // Strategy 3: Visible text match
@@ -578,8 +582,9 @@ async function resolveSelector(page, description) {
         rank
       });
     }
-  } catch (_) {
-    // Strategy failed, continue to next
+  } catch (err) {
+    // Strategy failed, continue to next; the error is kept (#553).
+    strategyErrors.push(`text: ${errorMessage(err)}`);
   }
 
   // Strategy 4: CSS selector (try description as literal CSS selector)
@@ -598,8 +603,28 @@ async function resolveSelector(page, description) {
         strategy: 'css'
       };
     }
+  } catch (err) {
+    // Not a valid CSS selector or strategy failed (#553: recorded).
+    strategyErrors.push(`css: ${errorMessage(err)}`);
+  }
+
+  // A closed or crashed page is not an absent element (#553).
+  let pageClosed = false;
+  try {
+    pageClosed = typeof page.isClosed === 'function' && page.isClosed() === true;
   } catch (_) {
-    // Not a valid CSS selector or strategy failed
+    pageClosed = false;
+  }
+  if (pageClosed) {
+    return {
+      found: false,
+      success: false,
+      error: `Page is closed: could not resolve "${description}". Tried: ${triedStrategies.join(', ')}.`,
+      triedStrategies,
+      partialMatches: [],
+      suggestions: [],
+      strategyErrors
+    };
   }
 
   // Every strategy's suggestions are ranked together before the limit of 5,
@@ -619,7 +644,8 @@ async function resolveSelector(page, description) {
     error: `Could not find element matching "${description}". Tried: ${triedStrategies.join(', ')}.`,
     triedStrategies,
     partialMatches: ranked,
-    suggestions: ranked.map(m => m.selector)
+    suggestions: ranked.map(m => m.selector),
+    strategyErrors
   };
 }
 

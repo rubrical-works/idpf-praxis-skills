@@ -20,7 +20,20 @@
  *   'unknown error' when that is empty
  */
 function errorMessage(err) {
-  const message = err instanceof Error ? err.message : String(err);
+  let message;
+  if (err instanceof Error) {
+    message = err.message;
+  } else if (err !== null && typeof err === 'object' && typeof err.message === 'string') {
+    // A plain { message } rejection (#553).
+    message = err.message;
+  } else {
+    try {
+      message = String(err);
+    } catch (_) {
+      // A prototype-less object or a throwing toString (#553).
+      message = '';
+    }
+  }
   return message || 'unknown error';
 }
 

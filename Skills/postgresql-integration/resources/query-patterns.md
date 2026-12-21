@@ -1,5 +1,5 @@
 # PostgreSQL Query Patterns
-**Version:** v0.31.0
+**Version:** v0.32.0
 ## CRUD Operations
 ### Create (INSERT)
 ```sql

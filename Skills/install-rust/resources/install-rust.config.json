@@ -1,0 +1,70 @@
+{
+  "$schema": "install-rust.config.schema.json",
+  "_description": "Volatile configuration for install-rust: toolchain defaults, rustup bootstrap script, per-platform install and uninstall commands. Re-read at invocation by SKILL.md Step 0. Updating a value is a JSON edit plus a lastUpdated bump in SKILL.md.",
+  "version": "1.0.0",
+  "rust": {
+    "channel": "stable",
+    "profile": "default",
+    "profiles": ["minimal", "default"],
+    "_note": "Read 2026-12-20 from the rustup book (concepts/profiles): minimal installs rustc, rust-std and cargo; default adds rust-docs, rustfmt and clippy and is what rustup uses when no profile is given. The default profile is kept because a cargo-clippy suite needs clippy. rustup uses the stable channel by default (basics)."
+  },
+  "detect": {
+    "commands": {
+      "rustup": "rustup --version",
+      "rustc": "rustc --version",
+      "cargo": "cargo --version"
+    }
+  },
+  "locations": {
+    "rustupHome": {
+      "unix": "~/.rustup",
+      "windows": "%USERPROFILE%/.rustup"
+    },
+    "cargoHome": {
+      "unix": "$HOME/.cargo",
+      "windows": null
+    },
+    "binDir": {
+      "unix": "$HOME/.cargo/bin",
+      "windows": "%USERPROFILE%\\.cargo\\bin"
+    },
+    "_note": "Read 2026-12-20: RUSTUP_HOME defaults to ~/.rustup or %USERPROFILE%/.rustup (rustup book, environment variables); the Cargo home is $HOME/.cargo/ on Unix (Cargo book, cargo home); the rustup book gives the bin directory on both systems. No page read states the Cargo home default on Windows, so it is null and the dry-run output reports only the bin directory there."
+  },
+  "rustup": {
+    "updateCommand": "rustup update",
+    "script": {
+      "scriptUrl": "https://sh.rustup.rs",
+      "downloadCommand": "curl --proto '=https' --tlsv1.2 -sSf -o rustup-init.sh {scriptUrl}",
+      "verifyGuidance": "Read the downloaded script before running it.",
+      "installCommand": "sh -s -- -y --profile {profile} --default-toolchain {channel} < rustup-init.sh",
+      "uninstallCommand": "rustup self uninstall",
+      "_note": "Read 2026-12-20 from rust-lang.org/tools/install and the rustup book (installation, installation/other): the official install is the script at scriptUrl, arguments reach it as sh -s -- <args>, and -y, --profile and --default-toolchain are flags those pages show. The official one-liner pipes the download into sh; here the script is saved first and fed to the same sh -s -- form on stdin. The installer attempts to configure PATH itself; the pages read name no profile files, so this skill names none."
+    }
+  },
+  "platforms": {
+    "linux": {
+      "primaryRoute": "script"
+    },
+    "macos": {
+      "primaryRoute": "script",
+      "brew": {
+        "detectCommand": "brew --version",
+        "installCommand": "brew install rustup",
+        "postInstallCommand": "rustup default {channel}",
+        "pathLine": "export PATH=\"$(brew --prefix rustup)/bin:$PATH\"",
+        "uninstallCommand": "brew uninstall rustup",
+        "_note": "Read 2026-12-20 from formulae.brew.sh/formula/rustup and the rustup book (installation/other): the formula is rustup and is keg-only, so rustc and cargo are not on PATH until $(brew --prefix rustup)/bin is added; rustup default stable is the documented step after a package-manager install. Used only with --route brew."
+      }
+    },
+    "windows": {
+      "primaryRoute": "winget",
+      "winget": {
+        "packageId": "Rustlang.Rustup",
+        "installCommand": "winget install --id {packageId} -e",
+        "uninstallCommand": "winget uninstall --id {packageId}",
+        "prerequisite": "The MSVC build of rustup needs Visual Studio or the Visual C++ Build Tools, with the C++ tools and a Windows SDK selected (rustup book, installation/other).",
+        "_note": "Read 2026-12-20 from the microsoft/winget-pkgs manifests under manifests/r/Rustlang/Rustup: PackageIdentifier is Rustlang.Rustup, the installer is rustup-init.exe run with the silent switches -y -q, so channel and profile are rustup's own defaults; run rustup default {channel} afterwards for another channel. The pages name different Visual Studio years, so no year is pinned here."
+      }
+    }
+  }
+}

@@ -13,7 +13,7 @@ copyright: "Rubrical Works (c) 2026"
 # Playwright Explorer
 Interactive browser exploration connecting to running web apps via Playwright for natural language-driven DOM inspection, element interaction, and session management.
 ## Prerequisites
-Node.js 18+, a running web application (dev server), Playwright and Chromium (auto-installed if missing).
+Node.js 22+ (the lowest major in [Playwright's system requirements](https://playwright.dev/docs/intro): 22.x, 24.x or 26.x), a running web application (dev server), Playwright and Chromium (auto-installed if missing).
 ## Modules
 | Module | Purpose |
 |--------|---------|
@@ -29,7 +29,7 @@ Node.js 18+, a running web application (dev server), Playwright and Chromium (au
 | `redact-url.js` | `redactUrl`, `redactUrlsIn` — redact URL credentials and query values in error messages |
 ## Workflow
 ### 1. Pre-Flight Check
-Run `preflight.verifyAll()` to detect: Node.js 18+, `@playwright/test`, Chromium binary, system deps (Linux). Missing components auto-installed (packages require user confirmation).
+Run `preflight.verifyAll()` to detect: Node.js 22+, `@playwright/test`, Chromium binary, system deps (Linux). Missing components auto-installed (packages require user confirmation).
 ### 2. Connect to Application
 Use `browser-connection.connect()` with target URL or auto-detect common dev server ports (3000, 5173, 8080, 4200, 8000, 4000, 3001).
 ### 3. Explore
