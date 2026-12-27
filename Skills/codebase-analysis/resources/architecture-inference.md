@@ -1,5 +1,5 @@
 # Architecture Inference Guide
-**Version:** v0.33.0
+**Version:** v0.34.0
 **Purpose:** Patterns for inferring system architecture from codebase structure
 ## Architecture Style Detection
 Directory names are weak signals: nearly every project has `src/`. Directory-only evidence caps at Medium. Rate a style High only when the layout is corroborated by deploy units, independent manifests, import direction or inter-service clients.

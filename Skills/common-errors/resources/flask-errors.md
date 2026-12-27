@@ -1,5 +1,5 @@
 # Flask-Specific Errors
-**Version:** v0.33.0
+**Version:** v0.34.0
 
 ## Contents
 - Import/Routing Errors: `BuildError`, `UndefinedError`

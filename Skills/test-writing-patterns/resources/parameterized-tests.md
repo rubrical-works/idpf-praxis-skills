@@ -1,5 +1,5 @@
 # Parameterized Tests
-**Version:** v0.33.0
+**Version:** v0.34.0
 
 The same test logic run over a table of inputs, in Jest/Vitest, pytest and Go. Each case runs and reports independently.
 

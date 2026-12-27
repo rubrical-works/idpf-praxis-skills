@@ -1,5 +1,5 @@
 # TDD Explained for Beginners
-**Version:** v0.33.0
+**Version:** v0.34.0
 
 ## Contents
 

@@ -1,5 +1,5 @@
 # Error Hierarchy Patterns
-**Version:** v0.33.0
+**Version:** v0.34.0
 
 Design patterns for structuring application errors. Each tree shows a shape, not a required set of names; every class follows the base error contract in SKILL.md.
 

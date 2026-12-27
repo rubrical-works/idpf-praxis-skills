@@ -76,6 +76,7 @@ function adapterCommand(language) {
 }
 
 function runOne(adapter, language, candidateName, candidateFile, caseFile, caseName, timeoutMs) {
+  // nosemgrep: detect-child-process -- adapter.cmd is `node` or a name from PYTHON_COMMANDS (see adapterCommand), and the arguments are an array passed with no shell
   const r = spawnSync(adapter.cmd, [
     ...adapter.pre,
     adapter.script,

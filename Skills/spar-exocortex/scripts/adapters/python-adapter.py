@@ -64,6 +64,7 @@ def main():
         signal.alarm(max(1, (args.timeout_ms + 999) // 1000))
 
     try:
+        # nosemgrep: exec-detected -- running the candidate is this adapter's job: the source is the --candidate file the caller names, run with the caller's privileges
         exec(candidate_src, namespace)
         solve = namespace.get('solve')
         if not callable(solve):

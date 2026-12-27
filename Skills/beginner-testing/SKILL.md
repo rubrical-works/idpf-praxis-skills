@@ -2,9 +2,9 @@
 name: beginner-testing
 description: Introduces test-driven development to beginners with simple Flask and Sinatra test examples and TDD concepts. Use when a beginner asks how to test their app, wants to know whether their code works, or is ready to add tests to a working Flask or Sinatra app.
 type: educational
-version: "1.1.0"
+version: "1.1.1"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-24"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: testing
 relevantTechStack: [flask, sinatra, python, ruby, tdd]

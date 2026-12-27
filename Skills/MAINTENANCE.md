@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.33.0
+**Version:** v0.34.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -18,7 +18,7 @@
 | api-versioning | 1.0.0 | 2026-03-17 | Active |
 | astro-development | 1.1.0 | 2026-12-24 | Active |
 | bdd-writing | 1.0.0 | 2026-04-02 | Active |
-| beginner-testing | 1.1.0 | 2026-12-24 | Active |
+| beginner-testing | 1.1.1 | 2026-12-26 | Active |
 | ci-cd-pipeline-design | 1.1.0 | 2026-12-24 | Active |
 | code-path-discovery | 1.0.0 | 2026-03-17 | Active |
 | codebase-analysis | 1.2.0 | 2026-12-24 | Active |
@@ -27,7 +27,7 @@
 | debate-prism | 1.0.2 | 2026-05-18 | Active |
 | desktop-app-sandbox-e2e | 1.1.0 | 2026-12-24 | Active |
 | diff-review | 1.8.0 | 2026-12-26 | Active |
-| digitalocean-app-setup | 2.1.0 | 2026-12-23 | Active |
+| digitalocean-app-setup | 2.1.1 | 2026-12-26 | Active |
 | docker-development | 1.0.0 | 2026-12-24 | Active |
 | drawio-generation | 1.0.0 | 2026-03-17 | Active |
 | electron-cross-build | 1.2.0 | 2026-12-23 | Active |
@@ -50,7 +50,7 @@
 | install-rust | 1.0.0 | 2026-12-20 | Active |
 | json-validator | 1.1.1 | 2026-12-24 | Active |
 | mermaid-cli-setup | 1.0.1 | 2026-12-06 | Active |
-| mermaid-uml | 1.2.0 | 2026-12-25 | Active |
+| mermaid-uml | 1.2.1 | 2026-12-26 | Active |
 | migration-patterns | 1.0.0 | 2026-03-17 | Active |
 | mobile-emulator-setup | 1.0.0 | 2026-11-20 | Active |
 | mutation-testing | 1.0.0 | 2026-03-17 | Active |
@@ -60,14 +60,14 @@
 | postgresql-integration | 3.0.0 | 2026-12-23 | Active |
 | privacy-compliance | 1.0.0 | 2026-03-17 | Active |
 | property-based-testing | 1.1.0 | 2026-12-22 | Active |
-| railway-project-setup | 3.0.0 | 2026-12-23 | Active |
+| railway-project-setup | 3.0.1 | 2026-12-26 | Active |
 | react-native-android-setup | 1.1.0 | 2026-11-20 | Active |
 | render-project-setup | 2.1.0 | 2026-12-26 | Active |
 | resilience-patterns | 1.0.0 | 2026-04-01 | Active |
 | responsibility-gate | 1.0.4 | 2026-12-20 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
 | sinatra-setup | 2.1.0 | 2026-12-22 | Active |
-| spar-exocortex | 1.1.0 | 2026-12-22 | Active |
+| spar-exocortex | 1.1.1 | 2026-12-26 | Active |
 | sqlite-integration | 2.1.0 | 2026-12-22 | Active |
 | tdd-failure-recovery | 1.0.0 | 2026-04-02 | Active |
 | tdd-green-phase | 1.0.0 | 2026-04-01 | Active |
@@ -77,7 +77,7 @@
 | tdd-refactor-phase | 1.0.0 | 2026-04-01 | Active |
 | test-scaffold | 1.3.0 | 2026-12-13 | Active |
 | test-writing-patterns | 2.0.0 | 2026-12-25 | Active |
-| vercel-project-setup | 2.1.0 | 2026-12-09 | Active |
+| vercel-project-setup | 2.1.1 | 2026-12-26 | Active |
 
 **Status Values:** Active, Deprecated, Archived
 

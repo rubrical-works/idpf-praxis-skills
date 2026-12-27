@@ -3,9 +3,9 @@ name: mermaid-uml
 description: Draw UML diagrams (sequence, class, state, use case, activity, component, deployment and more) as Mermaid. Writes a Markdown file holding a mermaid block, which renders on GitHub, plus a companion HTML file that renders the same diagram in any browser. Use when a conversation or a command asks for a UML diagram.
 type: invokable
 defaultSkill: true
-version: "1.2.0"
+version: "1.2.1"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-25"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: documentation
 relevantTechStack: [mermaid, uml, diagrams, markdown, documentation]

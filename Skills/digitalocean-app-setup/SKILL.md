@@ -2,9 +2,9 @@
 name: digitalocean-app-setup
 description: Configures preview, staging, and production deployments on DigitalOcean App Platform with doctl and GitHub Actions. Use when setting up or troubleshooting App Platform deployments, PR preview apps, or rollbacks.
 type: invokable
-version: "2.1.0"
+version: "2.1.1"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-23"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [digitalocean, docker, node, python]
@@ -55,10 +55,10 @@ Nothing removes a preview automatically: the action at `githubAction.delete.uses
 `specFiles.deployWorkflow` deploys a preview for each pull request, deletes it when the pull request closes, and deploys production on every push to `main`. Installing it changes what a push does; follow in order:
 1. Make sure the app spec is committed at `githubAction.deploy.defaultSpecLocation` (**Creating an App**, steps 1–3). The deploy action reads it from there.
 2. Copy `specFiles.deployWorkflow` into the project's `.github/workflows/` directory.
-3. Compare the copy with the config and replace any value that differs: the checkout action (`githubAction.checkout`), the deploy and delete actions (`githubAction.deploy.uses`, `githubAction.delete.uses`), the token input (`githubAction.tokenInput`), and the secret name (the `secrets.required` entry with `name == cli.auth.envVar`).
+3. Compare the copy with the config and replace any value that differs: the checkout action (`githubAction.checkout`), the deploy and delete actions (`githubAction.deploy.uses`, `githubAction.delete.uses`), the token input (`githubAction.tokenInput`), and the secret name (the `secrets.required` entry with `name == cli.auth.envVar`). The template pins each action to the commit SHA of a release, with that release in a trailing comment, while the config names the major tag: keep the pin when its release is under that tag.
 4. Add that secret to the repository, set the repository variable the workflow's health check reads (`resources/env-setup.md`), and create the `production` environment the production job names.
 5. Show the user the finished workflow and get their confirmation before committing it.
-A workflow that needs `doctl` commands instead uses the action at `githubAction.uses`, with the same token input.
+A workflow that needs `doctl` commands instead uses the action at `githubAction.uses`, with the same token input. That action gets the token and the config names it by tag, so pin it to a commit SHA, with its release in a trailing comment, before using it.
 ## Deployment Strategies
 ### Staging via Separate App
 Create a second app with a staging-specific app spec, using `appCommands.create` with `{specPath}` set to your staging spec.

@@ -1,5 +1,5 @@
 # Flask Setup Verification Checklist
-**Version:** v0.33.0
+**Version:** v0.34.0
 The commands are in `resources/flask-setup.config.json`; this file names its fields. Run every check from the project folder with the virtual environment active: the command from `envManagement.activateCommands` for this platform and shell, as SKILL.md STEP 4 describes.
 ## Checks
 | # | Run | Passes when | If it fails |

@@ -2,9 +2,9 @@
 name: vercel-project-setup
 description: Configures Vercel deployments for preview, staging, and production with GitHub Actions. Use when linking a project to Vercel, writing a Vercel deploy workflow, setting up a staging environment, or checking, debugging, or rolling back a Vercel deployment.
 type: invokable
-version: "2.1.0"
+version: "2.1.1"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-09"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [vercel, next, react, node, deployment]
@@ -37,8 +37,8 @@ Per-environment application variables: `resources/env-setup.md`.
 Store `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as repository variables (`vars.*`), not secrets: they are not sensitive.
 **Fallback: a `VERCEL_TOKEN` repository secret**, only when OIDC is not set up: a token scoped to this one project, with an explicit expiration (`resources/env-setup.md`).
 ## Step 4 — Deploy Workflow
-Start from `resources/deploy.yml` (config `specFiles.deployWorkflow`); do not write the workflow from scratch. It runs Vercel's prebuilt flow: `deployCommands.pull`, `deployCommands.build`, then `deployCommands.deployPrebuilt`, adding `deployCommands.deployProductionFlag` to build and deploy in the production job. The build runs once, in Actions; without `--prebuilt` Vercel builds again.
-To use the third-party action instead of the three CLI steps, use the action from `githubAction.uses` and fill its inputs from `githubAction.*`: token, org id and project id in every job. The file's header shows the step.
+Start from `resources/deploy.yml` (config `specFiles.deployWorkflow`); do not write the workflow from scratch. It runs Vercel's prebuilt flow: `deployCommands.pull`, `deployCommands.build`, then `deployCommands.deployPrebuilt`, adding `deployCommands.deployProductionFlag` to build and deploy in the production job. The build runs once, in Actions; without `--prebuilt` Vercel builds again. The template pins actions to release commit SHAs, the config names tags: when reconciling them, keep a SHA pin whose release is under the config's tag.
+To use the third-party action instead of the three CLI steps, use the action from `githubAction.uses` and fill its inputs from `githubAction.*`: token, org id and project id in every job. The file's header shows the step. It receives the Vercel token: before using it, pin it to a commit SHA too, with its release in a trailing comment.
 ## Custom Configuration
 ### vercel.json
 Add `vercel.json` only for what framework detection misses, starting from `resources/vercel.json`. Derive `buildCommand`, `outputDirectory` and `framework` from the project (`package.json` scripts, build output); never copy them from the reference.
@@ -81,7 +81,7 @@ New projects start with Standard Protection: every deployment URL except product
 ## Resources
 | File | Purpose |
 |------|---------|
-| `resources/vercel-project-setup.config.json` | Volatile knobs (CLI commands, deploy subcommand templates, CI auth action, workflow action pins, third-party GitHub Action pin + inputs, repository secrets and variables). Re-read at every invocation. |
+| `resources/vercel-project-setup.config.json` | Volatile knobs, listed in Step 0. Re-read every invocation. |
 | `resources/vercel-project-setup.config.schema.json` | JSON Schema validating the config. |
 | `resources/vercel.json` | Reference Vercel project configuration. |
 | `resources/deploy.yml` | GitHub Actions workflow for preview and production deployments. |

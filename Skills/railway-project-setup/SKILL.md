@@ -2,9 +2,9 @@
 name: railway-project-setup
 description: Configure automated preview, staging, and production deployments with Railway. Use when setting up, migrating or troubleshooting Railway deployments for a GitHub repository.
 type: invokable
-version: "3.0.0"
+version: "3.0.1"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-23"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [railway, docker, node, python, deployment]

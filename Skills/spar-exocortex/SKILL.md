@@ -3,9 +3,9 @@ name: spar-exocortex
 description: Adversarial propose-attack-measure analyst for algorithmic and code-design problems. A baseline proposal is attacked with a concrete breaking input, a challenger takes a different approach, both run against a shared test harness, and a judge decides or demands round two. Use when a single plausible algorithm or code design needs stress-testing against a failing input before it is trusted.
 effort: high
 type: invokable
-version: "1.1.0"
+version: "1.1.1"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-12-22"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: analysis
 relevantTechStack: [algorithms, data-structures, execution-validation, adversarial-analysis, json-schema]

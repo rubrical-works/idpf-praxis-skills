@@ -13,7 +13,7 @@
 <body>
 <div id="diagram"><pre class="mermaid"></pre></div>
 <p id="status"></p>
-<script type="text/plain" id="diagram-source">
+<!-- nosemgrep: var-in-script-tag -- SKILL.md step 2 escapes the source before it replaces the placeholder (a backslash after every less-than sign that precedes a slash, a backslash or !--), so the source cannot close this tag --><script type="text/plain" id="diagram-source">
 {{MERMAID_SOURCE}}
 </script>
 <script type="module">

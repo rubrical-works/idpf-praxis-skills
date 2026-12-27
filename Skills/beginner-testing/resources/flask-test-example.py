@@ -29,6 +29,9 @@ def client(monkeypatch):
     # monkeypatch changes a value for one test and puts it back afterwards.
     monkeypatch.setattr(notes_app, 'DATABASE', db_path)  # app.py has: DATABASE = 'notes.db'
     app.config['DATABASE'] = db_path  # for apps that read app.config['DATABASE'] instead
+    # A code checker called Semgrep asks about the next line. It is fine here,
+    # because this file only runs tests. The comment below tells it so.
+    # nosemgrep: avoid_hardcoded_config_TESTING -- this is a test file, so test mode is wanted
     app.config['TESTING'] = True      # test mode: errors show up in the test
 
     # Create the notes table in the temporary database

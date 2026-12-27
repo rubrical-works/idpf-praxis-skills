@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.0] - 2026-12-26
+
+The GitHub Actions deploy templates in `digitalocean-app-setup`, `railway-project-setup` and `vercel-project-setup` now pin every action to the exact commit of a release, so a moved tag cannot change what runs with your deploy credentials. The DigitalOcean and Vercel guides also say to pin the optional actions that receive your token. If you scan your project with Semgrep, imported copies of `mermaid-uml`, `beginner-testing` and `spar-exocortex` no longer raise findings for code that is intended, and each exception states its reason.
+
+**Upgrade notes:**
+- **Re-import the skills you use from this list:** `beginner-testing` 1.1.1, `digitalocean-app-setup` 2.1.1, `mermaid-uml` 1.2.1, `railway-project-setup` 3.0.1, `spar-exocortex` 1.1.1 and `vercel-project-setup` 2.1.1.
+- **A deploy workflow you already copied into a project does not change.** To get the pins, copy the `uses:` lines from the new `resources/deploy.yml`.
+- **Pinned actions no longer pick up new releases on their own.** Update the commit and its version comment together, by hand or with a tool such as Dependabot.
+- **Diagram viewers that `mermaid-uml` already wrote keep the Semgrep finding.** Generate them again from the new template to clear it.
+
+### Changed
+- **Deploy templates pin their actions to commit SHAs (#609).** Applies to `digitalocean-app-setup`, `railway-project-setup` and `vercel-project-setup`; each pin names its release in a comment.
+- **Guidance on keeping the pins (#609, #610).** `digitalocean-app-setup` and `vercel-project-setup` say to keep a pin whose release is under the configured tag, and to pin the `doctl` action and the third-party Vercel action before using them.
+
+### Fixed
+- **`mermaid-uml`: the viewer template no longer raises Semgrep's `var-in-script-tag` (#608).** The suppression ships in the template, so importing the skill again no longer drops it.
+- **`beginner-testing` and `spar-exocortex`: intended code no longer raises Semgrep findings (#609).** Each suppression names its rule and its reason.
+
+### Repository
+- **Semgrep scans `Skills/` on every pull request to `main` and once a week (#609).** `/prepare-release` stops when the scan failed or never ran.
+- **A test rejects a `nosemgrep` comment in `Skills/` that names no rule or gives no reason (#609).**
+- **The skill count badge in `README-DIST.md` is correct again.**
+
 ## [0.33.0] - 2026-12-26
 
 New `docker-development` and `desktop-app-sandbox-e2e` skills cover writing Dockerfiles and Compose files, and testing a desktop app end to end against its real packaged binary. The platform, database, testing and analysis skills listed below were audited against current releases and practice, so they drop removed commands, retired runtimes and outdated advice. `diff-review` findings can now list every other place a problem occurs, and `json-validator` handles the newer JSON Schema drafts and checks `format` constraints.

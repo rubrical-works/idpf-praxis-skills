@@ -1,5 +1,5 @@
 # Test Parsing Guide
-**Version:** v0.33.0
+**Version:** v0.34.0
 **Purpose:** Detailed rules for extracting requirements from test files
 ## Python (pytest)
 ### File Patterns

@@ -1,5 +1,5 @@
 # SQL Basics for Beginners
-**Version:** v0.33.0
+**Version:** v0.34.0
 ## What is SQL?
 SQL (Structured Query Language) is the language used to talk to databases.
 ## The Four Main Operations (CRUD)

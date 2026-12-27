@@ -27,7 +27,7 @@
       "path": "Skills/bdd-writing"
     },
     "beginner-testing": {
-      "version": "1.1.0",
+      "version": "1.1.1",
       "type": "educational",
       "category": "testing",
       "path": "Skills/beginner-testing"
@@ -81,7 +81,7 @@
       "path": "Skills/diff-review"
     },
     "digitalocean-app-setup": {
-      "version": "2.1.0",
+      "version": "2.1.1",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/digitalocean-app-setup"
@@ -254,7 +254,7 @@
       "path": "Skills/mermaid-cli-setup"
     },
     "mermaid-uml": {
-      "version": "1.2.0",
+      "version": "1.2.1",
       "type": "invokable",
       "category": "documentation",
       "path": "Skills/mermaid-uml"
@@ -347,7 +347,7 @@
       "path": "Skills/property-based-testing"
     },
     "railway-project-setup": {
-      "version": "3.0.0",
+      "version": "3.0.1",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/railway-project-setup"
@@ -422,7 +422,7 @@
       "path": "Skills/sinatra-setup"
     },
     "spar-exocortex": {
-      "version": "1.1.0",
+      "version": "1.1.1",
       "type": "invokable",
       "category": "analysis",
       "path": "Skills/spar-exocortex"
@@ -482,7 +482,7 @@
       "path": "Skills/test-writing-patterns"
     },
     "vercel-project-setup": {
-      "version": "2.1.0",
+      "version": "2.1.1",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/vercel-project-setup"
