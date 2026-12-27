@@ -43,7 +43,7 @@ Return ONLY the structured report below. Do not add preamble or conclusion outsi
 - You may optionally add a "What NOT to do" hint if you're worried a subagent will
   drift toward another path's territory (e.g., "Do not use a heap in this path")
 
-## Why subagents inherit the parent model
+## Why the skill sets no subagent model
 
 Earlier versions of this skill exposed a `--model` flag to override the subagent model
 (defaulting to `opus`). That flag was retired in #215 for three reasons:
@@ -60,5 +60,13 @@ Earlier versions of this skill exposed a `--model` flag to override the subagent
    the N parallel subagent reports plus the synthesis pass; the savings from one
    downgraded subagent rarely justify the loss of signal.
 
-Subagents now inherit the parent session's model. To run the whole skill on a smaller
-model, switch the parent session's model — not a flag.
+The skill now passes no `model` parameter when it spawns a subagent, so each subagent
+follows Claude Code's own subagent model order: the `model` field of a subagent
+definition, then the `CLAUDE_CODE_SUBAGENT_MODEL` environment variable, then the parent
+session's model. With neither of the first two set, subagents run on the parent session's
+model.
+
+To run the whole skill on a smaller model, switch the parent session's model or set
+`CLAUDE_CODE_SUBAGENT_MODEL`. A host that sets that variable runs the path subagents on a
+different model from the session that synthesizes their reports; setting
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` as well applies it to every subagent.

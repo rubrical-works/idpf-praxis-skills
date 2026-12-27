@@ -78,6 +78,13 @@
       "debate",
       "prism"
     ],
+    "desktop-app-sandbox-e2e": [
+      "desktop-app-sandbox-e2e",
+      "desktop",
+      "app",
+      "sandbox",
+      "e2e"
+    ],
     "diff-review": [
       "diff-review",
       "code-review",
@@ -91,6 +98,11 @@
       "digitalocean",
       "app",
       "setup"
+    ],
+    "docker-development": [
+      "docker-development",
+      "docker",
+      "development"
     ],
     "drawio-generation": [
       "drawio-generation",
@@ -402,8 +414,10 @@
     "command-spec-audit": "code-quality",
     "common-errors": "code-quality",
     "debate-prism": "analysis",
+    "desktop-app-sandbox-e2e": "testing",
     "diff-review": "code-quality",
     "digitalocean-app-setup": "platform",
+    "docker-development": "platform",
     "drawio-generation": "documentation",
     "electron-cross-build": "platform",
     "electron-development": "platform",

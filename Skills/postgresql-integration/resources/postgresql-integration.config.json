@@ -5,7 +5,8 @@
   "defaults": {
     "host": "localhost",
     "port": 5432,
-    "envVar": "DATABASE_URL"
+    "envVar": "DATABASE_URL",
+    "_hostNote": "An explicit TCP choice. With no host, libpq clients use a Unix-domain socket on Unix; node-postgres uses localhost."
   },
   "connectionString": {
     "format": "postgresql://[user[:password]@][host][:port][/dbname][?param1=value1&...]",
@@ -14,7 +15,8 @@
   "ssl": {
     "modes": ["disable", "allow", "prefer", "require", "verify-ca", "verify-full"],
     "productionRecommended": "verify-full",
-    "_note": "verify-full requires a CA cert; require is the minimum production baseline."
+    "_note": "Use verify-full in production (sslrootcert=system for publicly signed certificates on libpq 16+). require encrypts but does not authenticate the server: use it only where verification is impossible.",
+    "_nodeNote": "pg 8 treats prefer, require and verify-ca as verify-full; pg 9 will not. Write verify-full explicitly. pg has no sslrootcert=system."
   },
   "clientLibraries": {
     "node": {
@@ -27,32 +29,39 @@
         { "name": "postgres", "installCommand": "npm install postgres", "_note": "porsager/postgres — modern, faster" }
       ],
       "orms": [
-        { "name": "Prisma", "installCommand": "npm install prisma @prisma/client" },
+        { "name": "Prisma", "installCommand": "npm install @prisma/client@7 @prisma/adapter-pg@7 && npm install --save-dev prisma@7", "_note": "Prisma 7 connects to PostgreSQL through the @prisma/adapter-pg driver adapter: new PrismaClient({ adapter }). Prisma 8 is out and is set up differently; keep the @7 pins unless moving to it" },
         { "name": "Sequelize", "installCommand": "npm install sequelize pg pg-hstore" },
-        { "name": "TypeORM", "installCommand": "npm install typeorm pg" }
+        { "name": "TypeORM", "installCommand": "npm install typeorm reflect-metadata pg", "_note": "Import reflect-metadata once at the app entry point" }
       ]
     },
     "python": {
       "primary": {
-        "name": "psycopg2-binary",
-        "installCommand": "pip install psycopg2-binary",
-        "_note": "psycopg2 is the de-facto Python driver; -binary avoids needing libpq build deps"
+        "name": "psycopg",
+        "installCommand": "pip install \"psycopg[binary]\"",
+        "productionInstallCommand": "pip install \"psycopg[c]\"",
+        "_note": "Psycopg 3, the current generation. [binary] needs no build tools; [c] builds against the system libpq for production"
       },
       "alternatives": [
-        { "name": "asyncpg", "installCommand": "pip install asyncpg", "_note": "Async driver" }
+        { "name": "asyncpg", "installCommand": "pip install asyncpg", "_note": "Async driver" },
+        { "name": "psycopg2", "installCommand": "pip install psycopg2", "_note": "Legacy driver: maintained, no new features. The psycopg2-binary wheel is for development and testing, not production" }
       ],
       "orms": [
-        { "name": "SQLAlchemy", "installCommand": "pip install sqlalchemy psycopg2-binary" },
-        { "name": "Django ORM", "installCommand": "pip install django psycopg2-binary" }
+        { "name": "SQLAlchemy", "installCommand": "pip install sqlalchemy \"psycopg[binary]\"", "_note": "SQLAlchemy 2.1 loads psycopg for a postgresql:// URL; postgresql+psycopg:// names it explicitly" },
+        { "name": "Django ORM", "installCommand": "pip install django \"psycopg[binary]\"", "_note": "Django requires PostgreSQL 15 or higher" }
       ]
     }
   },
   "pooling": {
     "pgbouncer": {
-      "envVar": "PGBOUNCER_URL",
-      "_note": "Pgbouncer is the standard external pooler. Use transaction-mode for short-lived connections."
+      "platformEnvVars": {
+        "heroku": { "pooled": "DATABASE_CONNECTION_POOL_URL", "direct": "DATABASE_URL" },
+        "railway": { "pooled": "DATABASE_URL", "direct": "DATABASE_UNPOOLED_URL" },
+        "render": { "pooled": "DATABASE_URL", "_note": "Set it yourself to the pool URL" }
+      },
+      "_note": "Pgbouncer is the standard external pooler. Use transaction-mode for short-lived connections. Read the pooled URL from the variable the provider uses; run migrations over a direct connection."
     },
-    "nodePoolDefault": {
+    "nodePoolRecommended": {
+      "_note": "This skill's suggested settings. pg.Pool's own idleTimeoutMillis default is 10000.",
       "max": 10,
       "idleTimeoutMillis": 30000
     }

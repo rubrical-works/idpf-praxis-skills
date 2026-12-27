@@ -1,7 +1,7 @@
 {
   "$schema": "playwright-setup.config.schema.json",
   "_description": "Volatile configuration for playwright-setup. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "prerequisites": {
     "nodeMinimumMajor": 22,
     "_note": "Playwright requires Node 22+ (its system requirements list 22.x, 24.x or 26.x; https://playwright.dev/docs/intro). Bump when upstream raises the floor."
@@ -16,7 +16,7 @@
     "forceReinstallCommand": "npx playwright install --force"
   },
   "verify": {
-    "listInstalledBrowsersCommand": "npx playwright install --dry-run",
+    "listInstalledBrowsersCommand": "npx playwright install --list",
     "listTestsCommand": "npx playwright test --list",
     "packageCheckCommand": "npm ls {package}"
   },
@@ -28,11 +28,16 @@
   },
   "ci": {
     "dockerImage": "mcr.microsoft.com/playwright",
+    "dockerImageTagTemplate": "v{playwrightVersion}-{distro}",
+    "dockerImageDistro": "noble",
+    "_dockerImageNote": "The image tag must match the project's installed Playwright version, or the browsers in the image are not found (https://playwright.dev/docs/docker). {playwrightVersion} is the version packageCheckCommand prints; {distro} is dockerImageDistro (noble = Ubuntu 24.04; jammy and resolute are also published).",
     "githubActions": {
-      "checkout": "actions/checkout@v4",
-      "setupNode": "actions/setup-node@v4",
-      "uploadArtifact": "actions/upload-artifact@v4",
-      "defaultNodeVersion": 24
+      "checkout": "actions/checkout@v6",
+      "setupNode": "actions/setup-node@v6",
+      "uploadArtifact": "actions/upload-artifact@v5",
+      "reportUploadCondition": "${{ !cancelled() }}",
+      "defaultNodeVersion": 24,
+      "_note": "Pins follow the workflow in Playwright's CI guide (https://playwright.dev/docs/ci-intro), read 2026-12-25. All three run on the Node 24 Actions runtime."
     }
   },
   "specFiles": {

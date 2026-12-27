@@ -1,10 +1,10 @@
 ---
 name: test-writing-patterns
-description: Guide experienced developers on test structure, patterns, assertions, and test doubles for effective test-driven development
+description: Guide experienced developers on test structure, organization, assertions, test doubles, test data and test smells. Use when the user asks how to structure or name a test, which type of test to write, which test double (stub, mock, fake, spy) fits, how to write clear assertions, or how to make an existing test suite easier to maintain.
 type: educational
-version: "1.0.0"
+version: "2.0.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-04-01"
+lastUpdated: "2026-12-25"
 license: Complete terms in LICENSE.txt
 category: testing
 relevantTechStack: [jest, vitest, pytest, go, rust, rspec, testing, tdd, mocking]
@@ -14,713 +14,108 @@ copyright: "Rubrical Works (c) 2026"
 
 # Test Writing Patterns
 
-This Skill provides experienced developers with test structure patterns, assertion strategies, test doubles, and organizational practices for effective test-driven development.
+**Match the project first.** Before recommending a structure, layout or name, read an existing test in the project and follow its conventions. The patterns below are defaults for when the project has none.
 
-## When to Use This Skill
+## Test Structure
 
-Invoke this Skill when:
-- User needs guidance on test structure
-- Questions about test organization
-- Deciding which type of test to write
-- Need test double (mock/stub/fake) guidance
-- Uncertainty about assertion strategies
-- Want to improve test quality and maintainability
+| Pattern | Choose it when |
+|---------|----------------|
+| Arrange-Act-Assert (AAA) | The default for unit tests |
+| Given-When-Then | The project writes BDD-style specs; the phases map one-to-one onto AAA |
+| Four-phase (setup, exercise, verify, teardown) | The test holds a resource that must be released: files, connections, shared fixtures |
 
-## Prerequisites
+Template, worked examples and common mistakes: [resources/aaa-pattern-template.md](resources/aaa-pattern-template.md).
 
-- Understanding of testing concepts
-- Familiarity with TDD RED-GREEN-REFACTOR cycle
-- Experience with at least one testing framework
-- Knowledge of testing terminology
+## Test Organization and Naming
 
-## Test Structure Patterns
+Layout and naming are settled by the project and its framework (co-located `*.test.js`, RSpec `describe`/`it`, Go `TestXxx`). Where no convention exists, these are reasonable defaults:
 
-### AAA Pattern (Arrange-Act-Assert)
+- **Layout:** mirror the production tree under `tests/`, and split by test type (`unit/`, `integration/`, `e2e/`) or by feature.
+- **Names:** `test_[unit]_[scenario]_[expected]`, for example `test_get_user_when_not_found_returns_null`.
 
-**Most common test structure:**
+Layouts per language, naming tables and fixture organization: [resources/test-organization-examples.md](resources/test-organization-examples.md).
+
+## Choosing a Test Type
 
 ```
-ARRANGE: Set up test conditions and inputs
-ACT: Execute the behavior being tested
-ASSERT: Verify the expected outcome
+Logic with no I/O (calculation, validation, branching)?   → Unit test
+A contract between two components, or a real dependency
+  (database, queue, HTTP client)?                         → Integration test
+A user path the business cannot afford to break?          → One end-to-end test for the path
 ```
 
-**Benefits:**
-- Clear separation of concerns
-- Easy to read and understand
-- Consistent structure across tests
-- Self-documenting
+Push each check down to the fastest type that can catch the defect: an edge case already covered by a unit test does not need an end-to-end test as well.
 
-**Example structure (language-agnostic):**
+## Assertions
 
-```
-test_function_name():
-    // ARRANGE
-    Setup test data
-    Create required objects
-    Configure dependencies
+One concept per test: several assertions are fine when they verify the same behaviour, and unrelated behaviours go in separate tests. Assert on observable outcomes, not internal state, and make each assertion specific enough that its failure message names what broke.
 
-    // ACT
-    result = call_function_under_test(inputs)
-
-    // ASSERT
-    verify(result == expected)
-    verify(side_effects_occurred)
-```
-
-### Given-When-Then Pattern (BDD Style)
-
-**Alternative structure (common in BDD):**
-
-```
-GIVEN: Initial context/preconditions
-WHEN: Action/event occurs
-THEN: Expected outcomes
-```
-
-**Benefits:**
-- Natural language alignment
-- Stakeholder-friendly
-- Clear business context
-- Behavior-focused
-
-**Mapping to AAA:**
-```
-GIVEN = ARRANGE
-WHEN = ACT
-THEN = ASSERT
-```
-
-### Four-Phase Test Pattern
-
-**Extended structure for complex tests:**
-
-```
-SETUP: Prepare test fixture
-EXERCISE: Execute system under test
-VERIFY: Check results
-TEARDOWN: Clean up resources
-```
-
-**When to use:**
-- Tests with expensive setup
-- Tests requiring cleanup (files, connections)
-- Integration tests
-- Tests with shared resources
-
-## Test Organization Strategies
-
-### Test File Organization
-
-**Principle: Mirror production structure**
-
-```
-Production:
-  src/
-    services/
-      user_service
-      order_service
-    utils/
-      validator
-      formatter
-
-Tests:
-  tests/
-    services/
-      test_user_service
-      test_order_service
-    utils/
-      test_validator
-      test_formatter
-```
-
-### Test Naming Conventions
-
-**Pattern: test_[unit]_[scenario]_[expected]**
-
-```
-test_add_positive_numbers_returns_sum
-test_get_user_when_not_found_returns_null
-test_create_order_with_invalid_data_raises_exception
-test_authenticate_with_wrong_password_fails
-```
-
-**Benefits:**
-- Clear what is being tested
-- Describes the scenario
-- States expected outcome
-- Readable as documentation
-
-### Test Suite Organization
-
-**By test type:**
-
-```
-tests/
-  unit/          # Fast, isolated unit tests
-  integration/   # Tests with dependencies
-  e2e/           # End-to-end tests
-  performance/   # Performance/load tests
-```
-
-**By feature:**
-
-```
-tests/
-  user_management/
-  order_processing/
-  payment_handling/
-  reporting/
-```
-
-## Assertion Strategies
-
-### Single Concept Per Test
-
-**Good: One assertion or set of related assertions**
-
-```
-test_user_creation_sets_properties():
-    user = create_user(name="Alice", age=30)
-
-    assert user.name == "Alice"
-    assert user.age == 30
-    assert user.created_at is not null
-    // All verify the same concept: user creation
-```
-
-**Poor: Multiple unrelated assertions**
-
-```
-test_user_operations():
-    assert create_user() works
-    assert update_user() works
-    assert delete_user() works
-    assert list_users() works
-    // Split into separate tests
-```
-
-### Assertion Quality
-
-**Good assertions:**
-- Specific and precise
-- Include helpful messages
-- Test observable behavior
-- Independent of implementation details
-
-**Poor assertions:**
-- Generic (just assert True)
-- No context when failing
-- Test internal state
-- Coupled to implementation
-
-### Common Assertion Types
-
-**Equality:**
-```
-assert actual == expected
-assert value equals 5
-```
-
-**Truthiness:**
-```
-assert condition is true
-assert value is not null
-```
-
-**Comparison:**
-```
-assert value > 0
-assert count <= limit
-```
-
-**Collection membership:**
-```
-assert item in collection
-assert collection contains element
-```
-
-**Exception/Error:**
-```
-assert raises(ExpectedException)
-assert throws error
-```
-
-**Type checking:**
-```
-assert isinstance(obj, ExpectedType)
-assert type matches
-```
+Patterns by scenario, anti-patterns and per-framework assertion styles: [resources/assertion-patterns.md](resources/assertion-patterns.md).
 
 ## Test Doubles
 
-### Types of Test Doubles
-
-**From frameworks:**
-> "Test doubles: mocks, stubs, fakes, and spies"
-
-### Stub
-
-**Purpose:** Provide predetermined responses to calls
-
-**When to use:**
-- Need to control dependency behavior
-- Isolate unit under test
-- Avoid external dependencies
-
-**Characteristics:**
-- Returns fixed values
-- No behavior verification
-- Simplest test double
-
-**Example usage:**
 ```
-Stub database to return specific user
-Stub API to return fixed response
-Stub file system to return test data
-```
-
-### Mock
-
-**Purpose:** Verify interactions/calls
-
-**When to use:**
-- Need to verify method was called
-- Check call parameters
-- Verify call count/order
-
-**Characteristics:**
-- Records calls made to it
-- Can verify expectations
-- Used for behavior verification
-
-**Example usage:**
-```
-Mock logger to verify error logged
-Mock email service to verify send called
-Mock event publisher to verify event emitted
-```
-
-### Fake
-
-**Purpose:** Working implementation (simplified)
-
-**When to use:**
-- Real implementation too slow/complex
-- Need realistic behavior
-- Integration testing
-
-**Characteristics:**
-- Functional implementation
-- Simpler than production
-- Actually works
-
-**Example usage:**
-```
-Fake in-memory database
-Fake file system in memory
-Fake message queue
-```
-
-### Spy
-
-**Purpose:** Record information about calls while delegating to real object
-
-**When to use:**
-- Need real behavior plus verification
-- Want to observe interactions
-- Partial mocking
-
-**Characteristics:**
-- Wraps real object
-- Records calls
-- Delegates to real implementation
-
-**Example usage:**
-```
-Spy on cache to verify hits/misses
-Spy on validator to track validations
-Spy on logger while keeping logs
-```
-
-### Test Double Selection Guide
-
-```
-Need to control response? → Stub
-Need to verify call made? → Mock
-Need working but simple version? → Fake
+Need to control response?          → Stub
+Need to verify call made?          → Mock
+Need working but simple version?   → Fake
 Need real behavior + verification? → Spy
 ```
 
-## Test Isolation
+Use the simplest double that satisfies the test. Each type in detail, a decision matrix and anti-patterns: [resources/test-doubles-guide.md](resources/test-doubles-guide.md).
 
-### Principle: Tests Should Be Independent
+## Isolation and Test Data
 
-**Each test should:**
-- Set up its own data
-- Clean up after itself
-- Run in any order
-- Not depend on other tests
-
-**From frameworks:**
-> "Tests depend on order: Each test should work independently"
-
-### Achieving Isolation
-
-**Setup/Teardown:**
-```
-Before each test:
-  - Create fresh test data
-  - Reset state
-  - Initialize dependencies
-
-After each test:
-  - Clean up resources
-  - Remove test data
-  - Close connections
-```
-
-**Fixtures:**
-```
-Define reusable test data/objects
-Initialize fresh for each test
-Avoid shared mutable state
-```
-
-**Database isolation:**
-```
-Use transactions (rollback after test)
-Separate test database
-Clear data between tests
-Use in-memory database
-```
-
-## Test Data Strategies
-
-### Explicit Test Data
-
-**Prefer explicit over random:**
+- Every test runs in any order and owns its data: it creates what it needs and leaves nothing behind. For a database, use a transaction rolled back after the test, or a store reset between tests.
+- Use the smallest data that exercises the behaviour, so the values that matter stand out.
+- A failure must be reproducible. The values an assertion depends on are explicit, or generated from a seed that the failure reports. Generated data is the right tool for property tests (see `property-based-testing`) and for fields irrelevant to the behaviour.
+- Build complex objects with a builder or factory that supplies defaults, so the test states only the fields that matter:
 
 ```
-Good:
-  user = create_user(name="Alice", age=30)
-  // Clear what data represents
-
-Poor:
-  user = create_user(name=random_string(), age=random_int())
-  // Unclear, non-deterministic
+user = UserBuilder().with_role("admin").build()
 ```
 
-### Minimal Test Data
+## Coverage
 
-**Use simplest data that tests the behavior:**
-
-```
-Good:
-  data = {name: "A", value: 1}
-  // Minimal, clear
-
-Poor:
-  data = {
-    name: "Very Long Realistic Name",
-    value: 42,
-    description: "Long realistic description",
-    metadata: {...},
-    // Lots of irrelevant fields
-  }
-```
-
-### Test Data Builders
-
-**Pattern for complex object creation:**
-
-```
-Builder pattern:
-  user = UserBuilder()
-    .with_name("Alice")
-    .with_role("admin")
-    .build()
-
-Benefits:
-  - Readable
-  - Defaults for irrelevant fields
-  - Explicit about what matters
-```
-
-## Testing Strategies by Type
-
-### Unit Tests
-
-**Characteristics:**
-- Test single unit (function/class/module)
-- Fast execution
-- No external dependencies
-- Use test doubles for dependencies
-
-**Focus:**
-- Logic correctness
-- Edge cases
-- Error handling
-- Single responsibility
-
-### Integration Tests
-
-**Characteristics:**
-- Test multiple units together
-- May use real dependencies
-- Slower than unit tests
-- Verify component interaction
-
-**Focus:**
-- Interface contracts
-- Data flow between components
-- Error propagation
-- Integration points
-
-### End-to-End Tests
-
-**Characteristics:**
-- Test complete user workflows
-- Use real system
-- Slowest tests
-- Highest confidence
-
-**Focus:**
-- Critical user paths
-- Business scenarios
-- System behavior
-- Actual usage patterns
-
-## Test Coverage Considerations
-
-### What Coverage Means
-
-**Code coverage metrics:**
-- Line coverage: Lines executed
-- Branch coverage: Conditional paths taken
-- Function coverage: Functions called
-- Statement coverage: Statements executed
-
-**Coverage ≠ Quality:**
-```
-100% coverage doesn't mean:
-  - All behaviors tested
-  - All edge cases covered
-  - Tests are good quality
-  - Code is correct
-
-Coverage shows:
-  - Which code is executed by tests
-  - Which code is NOT executed
-  - Gaps in test suite
-```
-
-### Coverage Goals
-
-**From frameworks (implied):**
-- Test coverage analysis and quality metrics are mentioned
-- Focus on behavior testing, not coverage percentage
-- TDD naturally produces good coverage
-
-**Guidelines:**
-- Aim for high coverage of critical paths
-- 100% coverage is not always necessary
-- Focus on meaningful tests, not coverage numbers
-- Use coverage to find untested code
-- Don't write tests just to increase coverage
+Coverage shows which code no test executes; it does not show that the executed code is verified. Use it to find untested code, error paths first, and never as a target to write tests toward.
 
 ## Parameterized Tests
 
-### Testing Multiple Scenarios
+Use one parameterized test when:
+- The same behaviour is tested with multiple inputs
+- Edge cases share the same test structure
+- A validation rule applies to different values
+- Boundaries are tested (min, max, zero, negative, empty)
 
-**Pattern: Same test logic, different data**
+Each case runs and reports independently, so one failure does not hide the others. Syntax for Jest/Vitest, pytest and Go: [resources/parameterized-tests.md](resources/parameterized-tests.md).
 
-**When to use:**
-- Same behavior tested with multiple inputs
-- Edge cases that share the same test structure
-- Validation rules applied to different values
-- Boundary testing (min, max, zero, negative, empty)
+To generate cases from properties instead of listing them, see the `property-based-testing` skill.
 
-### Framework-Specific Syntax
+## Test Smells
 
-```javascript
-// Jest / Vitest — test.each
-test.each([
-  [2, 3, 5],
-  [-2, -3, -5],
-  [2, -3, -1],
-  [0, 0, 0],
-])('add(%i, %i) returns %i', (a, b, expected) => {
-  expect(add(a, b)).toBe(expected);
-});
+| Smell | Symptom | Fix |
+|-------|---------|-----|
+| Test does too much | Long test with many assertions | Split into focused tests |
+| Brittle tests | Break on unrelated changes | Test behaviour, not implementation details |
+| Slow tests | Suite takes too long | Use test doubles, trim setup, parallelize |
+| Unclear tests | Hard to see what is tested | Better name, clear AAA structure |
+| Dependent tests | Fail when run in a different order | Give each test its own setup and teardown |
+| Duplicate setup | Same setup in many tests | Extract fixtures, use builders |
+| Assertion roulette | Several assertions with no messages; unclear which failed | Add assertion messages, or split into named tests |
+| Test desert | Critical paths have no tests | Use coverage to find them; error paths and edge cases first |
+| The Liar | Passes without verifying the behaviour (for example, asserts against its own setup data) | Run the check below |
 
-// Named parameters (more readable)
-test.each([
-  { a: 2, b: 3, expected: 5 },
-  { a: -1, b: 1, expected: 0 },
-])('add($a, $b) returns $expected', ({ a, b, expected }) => {
-  expect(add(a, b)).toBe(expected);
-});
-```
+**Checking for a Liar.** Editing the expected value proves nothing: a test that asserts against its own setup data fails then too. Run these steps in order:
 
-```python
-# pytest — @pytest.mark.parametrize
-import pytest
+1. Break the production behaviour the test claims to cover (return a wrong value, or revert the fix).
+2. Run the test and confirm it fails, and that the failure message is about that behaviour.
+3. Restore the production code and confirm the test passes.
 
-@pytest.mark.parametrize("a, b, expected", [
-    (2, 3, 5),
-    (-2, -3, -5),
-    (2, -3, -1),
-    (0, 0, 0),
-])
-def test_add(a, b, expected):
-    assert add(a, b) == expected
-```
+A test that still passes at step 2 verifies nothing; rewrite its assertion against the result of the act step. The `mutation-testing` skill applies this check across a whole suite.
 
-```go
-// Go — table-driven tests
-func TestAdd(t *testing.T) {
-    tests := []struct {
-        name     string
-        a, b     int
-        expected int
-    }{
-        {"positive", 2, 3, 5},
-        {"negative", -2, -3, -5},
-        {"mixed", 2, -3, -1},
-        {"zeros", 0, 0, 0},
-    }
-    for _, tt := range tests {
-        t.Run(tt.name, func(t *testing.T) {
-            if got := add(tt.a, tt.b); got != tt.expected {
-                t.Errorf("add(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.expected)
-            }
-        })
-    }
-}
-```
+## Related Skills
 
-**Benefits:**
-- Reduces duplication
-- Easy to add new cases
-- Clear data-driven approach
-- Each case runs independently (one failure doesn't skip others)
-
-> **See also:** For generating test cases from properties rather than explicit data, see the `property-based-testing` skill.
-
-## Test Smells and How to Fix Them
-
-### Smell 1: Test Does Too Much
-
-**Symptom:** Long test with many assertions
-
-**Fix:** Split into multiple focused tests
-
-### Smell 2: Tests Are Brittle
-
-**Symptom:** Tests break with unrelated changes
-
-**Fix:** Test behavior, not implementation details
-
-### Smell 3: Tests Are Slow
-
-**Symptom:** Test suite takes too long
-
-**Fix:** Use test doubles, optimize setup, parallelize
-
-### Smell 4: Tests Are Unclear
-
-**Symptom:** Hard to understand what test does
-
-**Fix:** Better naming, clear AAA structure, comments for context
-
-### Smell 5: Tests Depend on Each Other
-
-**Symptom:** Tests fail when run in different order
-
-**Fix:** Ensure test isolation, proper setup/teardown
-
-### Smell 6: Duplicate Setup Code
-
-**Symptom:** Same setup in many tests
-
-**Fix:** Extract to fixtures, use test data builders
-
-### Smell 7: Assertion Roulette
-
-**Symptom:** Multiple assertions with no messages — when one fails, unclear which condition broke
-
-**Fix:** Add descriptive assertion messages, or split into separate tests with clear names
-
-### Smell 8: Test Desert
-
-**Symptom:** Critical code paths have no tests at all
-
-**Fix:** Use coverage tools to identify untested code. Prioritize tests for error paths and edge cases.
-
-### Smell 9: The Liar
-
-**Symptom:** Test passes but doesn't actually verify the behavior (e.g., asserts against setup data, not result)
-
-**Fix:** Verify test can fail — temporarily change expected value and confirm test fails. If it still passes, the assertion is meaningless.
-
-## Framework-Agnostic Principles
-
-### Principles Applicable Across All Languages/Frameworks
-
-**Test structure:**
-- AAA pattern works everywhere
-- Clear naming conventions
-- One concept per test
-
-**Test isolation:**
-- Independent tests
-- Fresh data each test
-- Proper cleanup
-
-**Test quality:**
-- Clear assertions
-- Meaningful names
-- Focused tests
-
-**Test organization:**
-- Mirror production structure
-- Separate by type or feature
-- Consistent conventions
-
-## Resources
-
-See `resources/` directory for:
-- `aaa-pattern-template.md` - AAA test template
-- `test-doubles-guide.md` - When to use each test double type
-- `assertion-patterns.md` - Common assertion patterns by scenario
-- `test-organization-examples.md` - Organization structure examples
-
-## Relationship to Other Skills
-
-**Used by:**
-- `tdd-red-phase` - Writing test structure
-- `tdd-green-phase` - Understanding test requirements
-- `tdd-refactor-phase` - Improving test quality
-
-**Independent from:**
-- `beginner-testing` - This skill assumes experience
-
-**Complements:**
-- `tdd-failure-recovery` - Understanding why tests fail
-- `property-based-testing` - Generative test case strategies
-- `mutation-testing` - Measuring test suite quality
-
-## Expected Outcome
-
-After applying test writing patterns:
-- Tests are well-structured and readable
-- Appropriate test doubles used
-- Clear, meaningful assertions
-- Good test organization
-- Independent, isolated tests
-- Maintainable test suite
-
----
-
-**End of Test Writing Patterns Skill**
+- `tdd-red-phase`, `tdd-green-phase`, `tdd-refactor-phase` — the TDD cycle these patterns are used in
+- `tdd-failure-recovery` — diagnosing why a test fails
+- `property-based-testing` — generated test cases
+- `mutation-testing` — measuring whether a suite detects defects
+- `beginner-testing` — the introduction; this skill assumes testing experience

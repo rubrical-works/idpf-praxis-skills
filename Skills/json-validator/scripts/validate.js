@@ -16,14 +16,19 @@
  *   formatsChecked is false (and the result status is UNCHECKED, ok false) when a schema
  *   uses `format` but ajv-formats is not installed, since Ajv then ignores `format`.
  *
+ * The schema's `$schema` selects the draft: 2020-12, 2019-09, else draft-07.
+ * A `$ref` to a local schema file is read from disk, relative to the file that
+ * holds it. Remote `$ref` URLs are not fetched.
+ *
  * Preflight: in default mode, exits non-zero with a Pattern 4 diagnostic
- * (deliverable / fallback / install path) when ajv is unavailable.
+ * (deliverable / fallback / install path) when ajv 8+ is unavailable.
  */
 
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const { fileURLToPath, pathToFileURL } = require('url');
 
 // --- Argument parsing (must run before ajv check so --inline can opt out of ajv requirement) ---
 
@@ -69,24 +74,36 @@ if (mode === 'single' && !target) {
 }
 
 // --- Ajv preflight (Pattern 4: deliverable -> fallback -> install) ---
-// In normal mode, ajv is required for JSON Schema validation. In --inline mode,
-// ajv is not needed because we do parse-only structural checks instead.
+// In normal mode, ajv 8+ is required for JSON Schema validation. In --inline
+// mode, ajv is not needed because we do parse-only structural checks instead.
 
+const MIN_AJV_MAJOR = 8;
 let Ajv = null;
 let addFormats = null; // ajv-formats is optional; without it Ajv ignores `format`.
+
+// Prints the diagnostic and exits. `found` names an installed but too old ajv.
+function failPreflight(found) {
+  console.log(JSON.stringify({
+    ok: false,
+    mode: 'preflight-failure',
+    ...(found ? { found } : {}),
+    deliverable: 'Validate JSON files against JSON Schema using ajv 8+ (draft-07, 2019-09 or 2020-12 as selected by $schema, $ref to local schema files, format validators with ajv-formats).',
+    fallback: 'Re-invoke with --inline for parse-only structural checks (valid JSON syntax + top-level type matches $schema-declared type if trivially derivable). The fallback does NOT perform schema validation.',
+    installPath: 'Or install Node 24+ and run: npm install ajv@^8 ajv-formats'
+  }, null, 2));
+  process.exit(1);
+}
+
 if (!inlineMode) {
+  let version = null;
   try {
     Ajv = require('ajv');
+    version = require('ajv/package.json').version;
   } catch {
-    console.log(JSON.stringify({
-      ok: false,
-      mode: 'preflight-failure',
-      deliverable: 'Validate JSON files against JSON Schema using ajv (Draft 7 / 2020-12, $ref resolution, format validators).',
-      fallback: 'Re-invoke with --inline for parse-only structural checks (valid JSON syntax + top-level type matches $schema-declared type if trivially derivable). The fallback does NOT perform schema validation.',
-      installPath: 'Or install Node 24+ and run: npm install ajv'
-    }, null, 2));
-    process.exit(1);
+    failPreflight();
   }
+  // An older ajv (often hoisted by another tool) lacks instancePath and the newer drafts.
+  if (Number.parseInt(version, 10) < MIN_AJV_MAJOR) failPreflight(`ajv ${version}`);
   try {
     const mod = require('ajv-formats');
     addFormats = mod.default || mod;
@@ -234,17 +251,118 @@ function schemaUsesFormat(node, isNameMap = false) {
   return false;
 }
 
+// The Ajv class for the draft a schema declares. Drafts cannot share one
+// instance, so referenced files are read with the root schema's draft.
+function ajvClassFor(declared) {
+  const uri = typeof declared === 'string' ? declared : '';
+  if (uri.includes('/draft/2020-12/')) return require('ajv/dist/2020');
+  if (uri.includes('/draft/2019-09/')) return require('ajv/dist/2019');
+  return Ajv;
+}
+
+// Resolves `ref` in the form Ajv's resolver produces, since a schema is
+// registered and looked up by the URI string: `~` is literal there, while
+// `pathToFileURL` writes it as `%7E` and `URL` keeps the escape.
+function resolveUri(ref, base) {
+  try {
+    const url = new URL(ref, base);
+    url.hash = '';
+    return url.href.replace(/%7E/gi, '~');
+  } catch {
+    return null; // e.g. a relative ref against a urn: base
+  }
+}
+
+// Walks a schema, listing the URIs its `$ref`s point at and the URIs its own
+// `$id`s declare. `uriBase` is what Ajv resolves a ref against (follows `$id`);
+// `fileBase` is where the same ref lives on disk (ignores absolute `$id`s).
+function collectRefs(node, uriBase, fileBase, found, isNameMap = false) {
+  if (Array.isArray(node)) {
+    for (const item of node) collectRefs(item, uriBase, fileBase, found);
+    return;
+  }
+  if (node === null || typeof node !== 'object') return;
+  if (!isNameMap && typeof node.$id === 'string' && !node.$id.startsWith('#')) {
+    const uri = resolveUri(node.$id, uriBase);
+    if (uri) {
+      if (uri !== uriBase && !/^[a-z][a-z0-9+.-]*:/i.test(node.$id)) {
+        fileBase = resolveUri(node.$id, fileBase) || fileBase;
+      }
+      uriBase = uri;
+      found.ids.add(uri);
+    }
+  }
+  for (const [key, value] of Object.entries(node)) {
+    if (isNameMap) {
+      collectRefs(value, uriBase, fileBase, found);
+    } else if (key === '$ref' && typeof value === 'string') {
+      if (!value.startsWith('#')) {
+        found.refs.push({ uri: resolveUri(value, uriBase), file: resolveUri(value, fileBase) });
+      }
+    } else if (key !== 'enum' && key !== 'const' && key !== 'default' && key !== 'examples') {
+      collectRefs(value, uriBase, fileBase, found, SCHEMA_MAP_KEYWORDS.has(key));
+    }
+  }
+}
+
+// Reads the schema and every local schema file it reaches through `$ref`.
+// Returns the root first; each document's `$id` is made absolute so Ajv can
+// match the refs that point at it.
+function loadSchemaGraph(schemaPath) {
+  const rootUri = resolveUri(pathToFileURL(schemaPath).href);
+  const queue = [{ uri: rootUri, file: rootUri }];
+  const documents = [];
+  const seen = new Set([rootUri]);
+  const ids = new Set();
+  let declared;
+
+  for (let i = 0; i < queue.length; i++) {
+    const { uri, file } = queue[i];
+    const filePath = fileURLToPath(file);
+    let schema;
+    try {
+      schema = readJson(filePath);
+    } catch (err) {
+      throw new Error(`Cannot read schema ${filePath}: ${err.message}`);
+    }
+    let base = uri;
+    if (schema !== null && typeof schema === 'object') {
+      if (i === 0) declared = schema.$schema;
+      // Remove meta-schema reference to avoid Ajv draft resolution issues
+      delete schema.$schema;
+      if (typeof schema.$id === 'string' && !schema.$id.startsWith('#')) {
+        base = resolveUri(schema.$id, uri) || uri;
+      }
+      schema.$id = base;
+    }
+    documents.push({ uri, schema });
+    seen.add(base);
+
+    const found = { refs: [], ids };
+    collectRefs(schema, base, file, found);
+    for (const ref of found.refs) {
+      if (!ref.uri || seen.has(ref.uri) || ids.has(ref.uri)) continue;
+      // A file that is not there is left to Ajv, which names the unresolved ref.
+      if (!ref.file || !ref.file.startsWith('file:') || !fs.existsSync(fileURLToPath(ref.file))) continue;
+      seen.add(ref.uri);
+      queue.push(ref);
+    }
+  }
+  return { declared, documents };
+}
+
 function validateFile(filePath, schemaPath) {
   try {
     const data = readJson(filePath);
-    const schema = readJson(schemaPath);
-    // Remove meta-schema reference to avoid Ajv draft resolution issues
-    delete schema.$schema;
+    const { declared, documents } = loadSchemaGraph(schemaPath);
+    const [root, ...referenced] = documents;
 
-    const usesFormat = schemaUsesFormat(schema);
-    const ajv = new Ajv({ allErrors: true, strict: false });
+    const usesFormat = documents.some(({ schema }) => schemaUsesFormat(schema));
+    const AjvClass = ajvClassFor(declared);
+    const ajv = new AjvClass({ allErrors: true, strict: false });
     if (addFormats) addFormats(ajv);
-    const validate = ajv.compile(schema);
+    for (const { uri, schema } of referenced) ajv.addSchema(schema, uri);
+    const validate = ajv.compile(root.schema);
     const valid = validate(data);
 
     // The schema uses `format` but ajv-formats is not registered: Ajv ignored the
@@ -441,7 +559,7 @@ if (!inlineMode) {
   envelope.formatsChecked = !results.some(r => r.formatsChecked === false);
 }
 if (inlineMode) {
-  envelope.note = 'Structural check only; schema validation not performed. Install Node 24+ and ajv to enable full schema validation.';
+  envelope.note = 'Structural check only; schema validation not performed. Install Node 24+ and ajv 8+ to enable full schema validation.';
 }
 console.log(JSON.stringify(envelope, null, 2));
 process.exit(ok ? 0 : 1);

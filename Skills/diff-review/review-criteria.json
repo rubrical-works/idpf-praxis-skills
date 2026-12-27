@@ -131,7 +131,7 @@
       "severity": "warn",
       "description": "A change made in one place is matched in the places that must agree with it.",
       "check": "For each changed function, find its counterparts and confirm they agree with the change: the sibling branches of the same conditional or switch, the reader of a value whose writer changed (and the writer of one whose reader changed), the repair step of a detection that changed, and the other call sites of a changed function or format. Use the function-context read and the same-file caller search the Read Budget already makes, and search the repository by name for a counterpart in another file. A finding is a counterpart left on the old behavior: one branch updated and its siblings not, a writer changed and its reader not, detection changed and repair not, or a value read from configuration in one place and hard-coded in another.",
-      "evidence": "Both locations, as file and line: the changed site and the counterpart, and what differs between them."
+      "evidence": "Both locations, as file and line: the changed site and the counterpart, and what differs between them. Fill the finding's sites array with every other site the finding is about, as { file, line } entries, leaving out the finding's own file and line."
     },
     {
       "id": "partial-failure-and-race",

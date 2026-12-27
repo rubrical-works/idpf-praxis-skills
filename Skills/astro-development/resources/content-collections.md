@@ -7,12 +7,14 @@
 | Documentation with structured metadata | Yes | Enforced structure, generated nav from collection queries |
 | Single standalone page | No | No benefit — just use a `.astro` page |
 | Static assets (images, PDFs) | No | Use `public/` or `src/assets/` instead |
-| Data requiring real-time updates | No | Collections are build-time; use API endpoints for live data |
+| Data requiring real-time updates | Yes (live collection) | Build-time collections are frozen at build; a live collection fetches at request time (see [Live Collections](#live-collections)). An API endpoint remains an option |
 ## Collection Definition
-Define collections in `src/content.config.ts`:
+Define build-time collections in `src/content.config.ts`. Every collection needs a `loader`: without one the build fails ("Collections must have a `loader` defined").
 ```typescript
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
@@ -29,32 +31,36 @@ const blog = defineCollection({
     }).optional(),
   }),
 });
+
 export const collections = { blog };
 ```
-## Schema Design Patterns
-### Pattern 1: Progressive Required Fields
-Start with few required fields, expand as your content model matures:
+**Zod:** import `z` from `astro/zod`; the `z` export of `astro:content` is deprecated since Astro 6. Astro 6+ ships Zod 4: string formats are top-level (`z.email()`, not `z.string().email()`), and a `.default()` value must match the type after any `.transform()`.
+## Live Collections
+For data that must be current on every request (stock, prices, CMS previews), define a live collection in `src/live.config.ts` with a live loader from the data source's package or your own:
 ```typescript
-// Phase 1: Minimal
-const docs = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/docs' }),
-  schema: z.object({
-    title: z.string(),
-    order: z.number(),
-  }),
+import { defineLiveCollection } from 'astro:content';
+import { storeLoader } from '@mystore/astro-loader';  // example loader package
+
+const products = defineLiveCollection({
+  loader: storeLoader({ apiKey: process.env.STORE_API_KEY }),
 });
-// Phase 2: Add optional fields (non-breaking)
-const docs = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/docs' }),
-  schema: z.object({
-    title: z.string(),
-    order: z.number(),
-    category: z.enum(['guide', 'reference', 'tutorial']).optional(),
-    lastReviewed: z.coerce.date().optional(),
-  }),
-});
+
+export const collections = { products };
 ```
-Adding optional fields is non-breaking. Making a field required later forces updating all existing content.
+Queries return errors instead of throwing:
+```astro
+---
+import { getLiveEntry } from 'astro:content';
+
+const { entry: product, error } = await getLiveEntry('products', Astro.params.slug);
+if (!product || error) return Astro.rewrite('/404');
+---
+```
+**Constraints:** needs an adapter (the page renders on demand); no MDX rendering and no image optimization at runtime. Keep content that changes only on deploy in build-time collections.
+## Schema Design Patterns
+Snippets assume the imports from [Collection Definition](#collection-definition).
+### Pattern 1: Progressive Required Fields
+Start with few required fields and add new ones as `.optional()`. Adding optional fields is non-breaking. Making a field required later forces you to update all existing content.
 ### Pattern 2: Discriminated Unions
 Different content types sharing a collection with type-safe branching:
 ```typescript
@@ -71,19 +77,16 @@ const pages = defineCollection({
       author: z.string(),
       pubDate: z.coerce.date(),
     }),
-    z.object({
-      type: z.literal('product'),
-      price: z.number(),
-      sku: z.string(),
-    }),
   ]),
 });
 ```
-Use when content shares a collection but has fundamentally different shapes.
 ### Pattern 3: Cross-Collection References
+Link related entries across collections with type-safe references:
 ```typescript
-import { defineCollection, reference, z } from 'astro:content';
+import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
 const authors = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/authors' }),
   schema: z.object({
@@ -92,6 +95,7 @@ const authors = defineCollection({
     avatar: z.string(),
   }),
 });
+
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
@@ -100,22 +104,23 @@ const blog = defineCollection({
     relatedPosts: z.array(reference('blog')).default([]),
   }),
 });
+
 export const collections = { authors, blog };
 ```
-Querying referenced data:
+**Querying referenced data:**
 ```typescript
 const post = await getEntry('blog', 'my-post');
 const author = await getEntry(post.data.author);
 // author is fully typed as Authors collection entry
 ```
 ### Pattern 4: Computed Fields via Transform
+Derive fields from existing data:
 ```typescript
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
     pubDate: z.coerce.date(),
-    wordCount: z.number().optional(),
   }).transform((data) => ({
     ...data,
     isRecent: data.pubDate > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
@@ -123,13 +128,14 @@ const blog = defineCollection({
 });
 ```
 ## Querying Patterns
-### Filter and Sort
+### Filter Drafts
+`getCollection` returns every entry unless filtered, so drafts reach production by default:
 ```typescript
 import { getCollection } from 'astro:content';
-// Published posts, newest first
-const posts = (await getCollection('blog', ({ data }) => {
-  return !data.draft;
-})).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const posts = await getCollection('blog', ({ data }) => {
+  return import.meta.env.PROD ? !data.draft : true;
+});
 ```
 ### Paginate
 ```typescript
@@ -141,62 +147,20 @@ export async function getStaticPaths({ paginate }) {
   ), { pageSize: 10 });
 }
 ```
-### Group by Tag
-```typescript
-const posts = await getCollection('blog');
-const tags = [...new Set(posts.flatMap(post => post.data.tags))];
-const postsByTag = Object.fromEntries(
-  tags.map(tag => [
-    tag,
-    posts.filter(post => post.data.tags.includes(tag)),
-  ])
-);
-```
 ### Render Content
-```typescript
+```astro
+---
+import { getEntry, render } from 'astro:content';
+
 const post = await getEntry('blog', 'hello-world');
 const { Content, headings } = await render(post);
-```
-```astro
+---
 <article>
   <h1>{post.data.title}</h1>
   <Content />
 </article>
 ```
-## Common Mistakes
-### Mistake 1: Over-Validating
-```typescript
-// BAD: Too strict — breaks when content doesn't have every field
-schema: z.object({
-  title: z.string().min(10).max(60),
-  description: z.string().min(50).max(160),
-})
-// GOOD: Reasonable defaults, optional where appropriate
-schema: z.object({
-  title: z.string(),
-  description: z.string().max(160).default(''),
-  draft: z.boolean().default(false),
-})
-```
-### Mistake 2: One Giant Collection
-```typescript
-// BAD: Everything in one collection
-const content = defineCollection({
-  schema: z.object({
-    type: z.enum(['blog', 'docs', 'product', 'author', 'page']),
-  }),
-});
-// GOOD: Separate collections per content type
-const blog = defineCollection({ /* blog schema */ });
-const docs = defineCollection({ /* docs schema */ });
-const products = defineCollection({ /* product schema */ });
-```
-### Mistake 3: Not Using Draft Filtering
-```typescript
-// BAD: Draft posts appear in production
-const posts = await getCollection('blog');
-// GOOD: Filter drafts in production
-const posts = await getCollection('blog', ({ data }) => {
-  return import.meta.env.PROD ? !data.draft : true;
-});
-```
+## Design Judgments
+Both are project decisions; choose by the criterion, not by a fixed rule.
+- **Validation strictness:** a constraint in the schema fails the build for every entry that breaks it. Make a field required or bounded (`.max(160)` on a description) when a failed build is the outcome you want, such as an SEO limit. Use `.optional()` or `.default()` when content may legitimately omit the field.
+- **One collection or several:** keep content types in one collection (Pattern 2) when they share a route and are listed together. Use separate collections when they are queried and routed separately; a single collection whose schema is the union of every field loses the type safety collections exist for.

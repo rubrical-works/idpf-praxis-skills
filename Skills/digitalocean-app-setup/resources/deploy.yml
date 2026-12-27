@@ -1,42 +1,60 @@
 name: DigitalOcean Deploy
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # A separate app per pull request, deployed from the in-repo app spec.
   deploy-preview:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: digitalocean/action-doctl@v2
+      - name: Deploy Preview App
+        id: deploy
+        uses: digitalocean/app_action/deploy@v2
         with:
+          deploy_pr_preview: "true"
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
 
-      - name: Trigger Preview Deployment
-        run: doctl apps create-deployment ${{ vars.DO_APP_ID }}
+      - name: Report Preview URL
+        env:
+          PREVIEW_URL: ${{ fromJson(steps.deploy.outputs.app).live_url }}
+        run: echo "Preview deployed at $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  # Nothing removes a preview app automatically: delete it when the pull request closes.
+  delete-preview:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete Preview App
+        uses: digitalocean/app_action/delete@v2
+        with:
+          from_pr_preview: "true"
+          ignore_not_found: "true"
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
 
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: digitalocean/action-doctl@v2
+      - name: Deploy Production App
+        uses: digitalocean/app_action/deploy@v2
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-
-      - name: Trigger Production Deployment
-        run: |
-          doctl apps create-deployment ${{ vars.DO_APP_ID }}
 
       - name: Health Check
         run: |

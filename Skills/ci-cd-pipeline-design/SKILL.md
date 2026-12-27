@@ -1,357 +1,92 @@
 ---
 name: ci-cd-pipeline-design
-description: Guide developers through CI/CD pipeline design including architecture patterns, stage design, and security considerations
+description: Guides CI/CD pipeline design, covering architecture patterns, stage design, environment promotion, platform configurations and pipeline security. Use when setting up or optimizing a CI/CD pipeline, adding security scanning, designing multi-environment deployment, or choosing a CI/CD platform.
 type: reference
 disable-model-invocation: true
-version: "1.0.0"
+version: "1.1.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-03-17"
+lastUpdated: "2026-12-24"
 license: Complete terms in LICENSE.txt
 category: devops
 relevantTechStack: [github-actions, ci, cd, docker, kubernetes]
 copyright: "Rubrical Works (c) 2026"
 ---
 # CI/CD Pipeline Design
-## When to Use This Skill
-- Setting up CI/CD for a new project
-- Optimizing existing pipeline performance
-- Adding security scanning to pipelines
-- Designing multi-environment deployment
-- Choosing between CI/CD platforms
-## CI/CD Fundamentals
-### Continuous Integration (CI)
-Automatically build and test code on every change.
-**Goals:** Detect integration issues early, maintain code quality, provide fast feedback
-**Key practices:** Frequent commits (at least daily), automated builds, automated tests, fast feedback (under 10 minutes ideal)
-### Continuous Delivery (CD)
-Automatically prepare releases for deployment.
-**Goals:** Always deployable main branch, consistent release process, reduced deployment risk
-**Key practices:** Automated deployment to staging, manual approval for production, rollback capability, environment parity
-### Continuous Deployment
-Automatically deploy every change to production.
-**Goals:** Fastest time to market, small incremental changes, immediate user feedback
-**Requirements:** High test coverage, feature flags, monitoring and alerting, fast rollback
+Full configurations are in the reference files; load the one needed.
+## Reference Files
+| File | Load it for |
+|------|-------------|
+| [resources/architecture-patterns.md](resources/architecture-patterns.md) | Pipeline shapes (linear, parallel, matrix, fan-out/fan-in, trunk-based, GitFlow) with GitHub Actions configurations, caching, concurrency control |
+| [resources/stage-design.md](resources/stage-design.md) | Build, test, security and deploy stage design, quality gates, deployment strategies, rollback, stage timeouts |
+| [resources/platform-examples.md](resources/platform-examples.md) | Complete pipelines for GitHub Actions, GitLab CI, Jenkins (Declarative) and Azure DevOps |
+| [resources/security-checklist.md](resources/security-checklist.md) | Checklist: secrets, SAST, dependencies, containers, runners, audit, incident response |
+| [resources/HOWTO.md](resources/HOWTO.md) | Using this skill without the IDPF framework |
+## Design Rules
+On every platform:
+1. **Delivery or deployment.** Continuous delivery gates production behind manual approval; continuous deployment does not, and needs feature flags, monitoring and fast rollback before it is safe. Ask which the team wants before designing the deploy stage.
+2. **Guard every deploy job** with a branch or event condition (e.g. `if: github.ref == 'refs/heads/main'`), so a pull-request run never deploys.
+3. **Deploy what the pipeline built.** Later jobs consume the build job's artifact or image digest; they never rebuild.
+4. **Gate on the tool's exit code.** Security and quality gates fail the job through the scanner's own exit status (`trivy image --exit-code 1 --severity CRITICAL,HIGH`, `semgrep --error`, `npm audit --audit-level=high`). Never grep a results file for severity words: a missing file passes silently.
+5. **Build, scan, push, sign, in that order.** Scan before push, then sign the pushed digest (`image@sha256:…`), never a tag.
+6. **Pin what the pipeline runs.** Pin runtime versions and base images to a supported release, and GitHub Actions to a full commit SHA with the version as a comment (tags can be moved).
+7. **Run independent work in parallel.** SAST, secret detection and dependency scanning are independent; only the container scan needs the built image.
 ## Pipeline Architecture
-### Linear Pipeline
-```
-┌───────┐    ┌──────┐    ┌──────────┐    ┌────────┐
-│ Build │ →  │ Test │ →  │ Security │ →  │ Deploy │
-└───────┘    └──────┘    └──────────┘    └────────┘
-```
-**Best for:** Simple projects, single deployment target
-### Parallel Pipeline
-```
-              ┌─────────────┐
-          ┌───│ Unit Tests  │───┐
-          │   └─────────────┘   │
-┌───────┐ │   ┌─────────────┐   │   ┌────────┐
-│ Build │─┼───│ Lint/Format │───┼───│ Deploy │
-└───────┘ │   └─────────────┘   │   └────────┘
-          │   ┌─────────────┐   │
-          └───│ SAST Scan   │───┘
-              └─────────────┘
-```
-**Best for:** Faster feedback, independent quality gates
-### Fan-out/Fan-in
-```
-              ┌──────────┐
-          ┌───│ Test DB1 │───┐
-          │   └──────────┘   │
-┌───────┐ │   ┌──────────┐   │   ┌─────────────┐
-│ Build │─┼───│ Test DB2 │───┼───│ Integration │
-└───────┘ │   └──────────┘   │   └─────────────┘
-          │   ┌──────────┐   │
-          └───│ Test DB3 │───┘
-              └──────────┘
-```
-**Best for:** Matrix testing, multi-platform builds
-### Multi-Environment Pipeline
-```
-┌───────┐    ┌──────┐    ┌─────────┐    ┌─────────┐    ┌────────────┐
-│ Build │ →  │ Test │ →  │ Staging │ →  │ Approval│ →  │ Production │
-└───────┘    └──────┘    └─────────┘    └─────────┘    └────────────┘
-```
-**Best for:** Production deployments, compliance requirements
+| Pattern | Pick it when | Watch for |
+|---------|--------------|-----------|
+| Linear | Simple project, one deployment target | Sequential, so slow as stages grow |
+| Parallel | Independent quality gates (tests, lint, security) should give faster feedback | More configuration; may raise runner cost |
+| Matrix | The code must be verified across runtimes or operating systems | Resource use grows with every axis |
+| Fan-out/Fan-in | Monorepo, or several components feed one integration step | Change detection can miss a dependency between components |
+| Multi-environment | Production deployments, compliance or approval requirements | Needs environment-scoped secrets and approvals |
+Configurations: [resources/architecture-patterns.md](resources/architecture-patterns.md).
 ## Stage Design
-### Build Stage
-**Purpose:** Create deployable artifacts
-```yaml
-build:
-  steps:
-    - checkout code
-    - install dependencies
-    - compile/transpile
-    - create artifacts
-  outputs:
-    - application binary/bundle
-    - docker image
-    - deployment manifests
-```
-**Best practices:** Cache dependencies, use multi-stage builds, version artifacts, store build metadata
-### Test Stage
-**Purpose:** Verify code quality and functionality
-```yaml
-test:
-  parallel:
-    unit_tests:
-      - run unit tests
-      - collect coverage
-    integration_tests:
-      - start dependencies
-      - run integration tests
-    e2e_tests:
-      - deploy to test environment
-      - run end-to-end tests
-```
-**Test pyramid:**
-```
-        /\
-       /E2E\      Few, slow, expensive
-      /─────\
-     / Int   \    Some, medium speed
-    /─────────\
-   /   Unit    \  Many, fast, cheap
-  /─────────────\
-```
-### Security Stage
-**Purpose:** Identify security vulnerabilities
-```yaml
-security:
-  parallel:
-    sast:
-      - static code analysis
-    dependency_scan:
-      - check for vulnerable dependencies
-    secrets_scan:
-      - detect hardcoded secrets
-    container_scan:
-      - scan container images
-```
-**Tools by category:**
-- SAST: SonarQube, Semgrep, CodeQL
-- Dependencies: Dependabot, Snyk, OWASP Dependency-Check
-- Secrets: GitLeaks, TruffleHog
-- Containers: Trivy, Clair, Anchore
-### Deploy Stage
-**Purpose:** Release to target environment
-```yaml
-deploy:
-  environments:
-    staging:
-      trigger: automatic
-      steps:
-        - deploy application
-        - run smoke tests
-        - notify team
-    production:
-      trigger: manual_approval
-      steps:
-        - deploy canary (10%)
-        - monitor metrics
-        - gradual rollout
-        - full deployment
-```
+- **Build:** cache dependencies, install from the lock file, version the artifact and record its git SHA.
+- **Test:** run fast tests first; shard or parallelize slow suites; publish coverage from one job.
+- **Security:** SAST, secret detection, dependency scan and container scan, each gating on its own exit code (rule 4).
+- **Deploy:** automatic to staging with smoke tests; production per rule 1, with a tested rollback.
+Thresholds (coverage floor, allowed vulnerability counts, stage timeouts, CI time budget) depend on the codebase and its risk tolerance: ask for them, or state the starting value used. Detail: [resources/stage-design.md](resources/stage-design.md).
 ## Environment Promotion
-### Sequential Promotion
-```
-Dev → QA → Staging → Production
-```
-1. Deploy to Dev on every commit
-2. Promote to QA after Dev tests pass
-3. Promote to Staging after QA approval
-4. Promote to Production after final approval
-### Blue-Green Deployment
-```
-┌─────────────────────────┐
-│    Load Balancer        │
-└───────────┬─────────────┘
-            │
-     ┌──────┴──────┐
-     │             │
-┌────▼────┐  ┌─────▼───┐
-│  Blue   │  │  Green  │
-│(current)│  │  (new)  │
-└─────────┘  └─────────┘
-```
-1. Deploy new version to Green
-2. Run tests on Green
-3. Switch traffic to Green
-4. Keep Blue for rollback
-### Canary Deployment
-```
-Traffic: 100% ──────────────▶
-              │ 90%
-              └───▶ Stable (v1)
-              │ 10%
-              └───▶ Canary (v2)
-```
-1. Deploy new version to subset
-2. Monitor errors and performance
-3. Gradually increase traffic
-4. Full rollout or rollback
-### Rolling Deployment
-```
-Instance 1: v1 → v2
-Instance 2: v1 → v1 → v2
-Instance 3: v1 → v1 → v1 → v2
-```
-1. Update instances one at a time
-2. Wait for health checks
-3. Continue until all updated
-4. Rollback by reversing
-## Platform-Specific Examples
-### GitHub Actions
-```yaml
-name: CI/CD Pipeline
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        run: npm ci && npm run build
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: build
-          path: dist/
-  test:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run tests
-        run: npm ci && npm test
-  security:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run security scan
-        uses: github/codeql-action/analyze@v2
-  deploy-staging:
-    needs: [test, security]
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - name: Deploy to staging
-        run: ./deploy.sh staging
-  deploy-production:
-    needs: deploy-staging
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - name: Deploy to production
-        run: ./deploy.sh production
-```
-## Security Considerations
-### Secrets Management
-**Never:** Hardcode secrets in code, commit secrets to repository, log secrets
-**Do:** Use environment variables, use secret management services, rotate secrets regularly, audit secret access
-```yaml
-# GitHub Actions secrets
-steps:
-  - name: Deploy
-    env:
-      API_KEY: ${{ secrets.API_KEY }}
-    run: ./deploy.sh
-```
-### SAST Integration
-```yaml
-security_scan:
-  steps:
-    - name: Run SAST
-      run: |
-        semgrep --config=auto src/
-    - name: Check results
-      run: |
-        if grep -q "CRITICAL\|HIGH" results.txt; then
-          exit 1
-        fi
-```
-### Supply Chain Security
-```yaml
-dependencies:
-  steps:
-    - name: Check dependencies
-      run: |
-        npm audit --audit-level=high
-    - name: SBOM generation
-      run: |
-        syft packages . -o spdx-json > sbom.json
-```
-### Container Security
-```yaml
-container:
-  steps:
-    - name: Build image
-      run: docker build -t myapp .
-    - name: Scan image
-      run: trivy image myapp
-    - name: Sign image
-      run: cosign sign myapp
-```
-## Pipeline Best Practices
-1. **Fast Feedback** - Keep CI under 10 minutes, run fast tests first, parallelize, cache dependencies
-2. **Reliable Pipelines** - Reproducible builds, pin dependency versions, consistent environments, retry logic
-3. **Clear Visibility** - Good pipeline naming, clear stage purposes, meaningful error messages, failure notifications
-4. **Security First** - Scan early and often, block on security failures, minimal permissions, audit pipeline changes
-5. **Environment Parity** - Same configuration patterns, infrastructure as code, consistent deployment process
+Sequential promotion (Dev → QA → Staging → Production) moves one build through each environment, promoting only after the previous environment's checks pass.
+| Strategy | Pick it when | Rollback |
+|----------|--------------|----------|
+| Blue-green | Instant cutover and instant rollback matter more than running two environments | Switch traffic back to the old environment |
+| Canary | The platform can split traffic and error rates are monitored | Route all traffic back to the stable version |
+| Rolling | Capacity for a second environment is not available | Roll the previous version out the same way |
+Step lists and rollback: [resources/stage-design.md](resources/stage-design.md).
+## Platform Configurations
+Complete pipelines for GitHub Actions, GitLab CI, Jenkins and Azure DevOps: [resources/platform-examples.md](resources/platform-examples.md). Start from the target platform's one rather than writing from memory: its action versions, task names and CLI flags are checked against current releases.
+## Security
+Work through [resources/security-checklist.md](resources/security-checklist.md) before a pipeline change merges. Secrets come from the platform's secret store or an external vault, environment-scoped, never written to the repository or logs. Prefer short-lived credentials (OIDC) to stored long-lived ones.
 ## GitHub API Best Practices
-### Authentication Strategy
-- Use fine-scoped PATs or GitHub Apps for automation
-- Reuse tokens across test runs -- do not re-authenticate per step
-- Store tokens securely in CI/CD secrets
-### Rate Limiting
-```yaml
-retry:
-  max_attempts: 3
-  initial_interval: 1s
-  multiplier: 2
-  randomization_factor: 0.5
-```
-- Add exponential backoff with jitter to API retries
-- Stagger concurrent API/workflow calls
-- Monitor rate limit headers (`X-RateLimit-Remaining`)
-- Cache API responses where appropriate
+For pipelines and automation calling the GitHub API.
+### Authentication
+- Prefer `GITHUB_TOKEN`, a GitHub App installation token, or OIDC for cloud credentials; a fine-grained personal access token only where none fit.
+- `GITHUB_TOKEN` is limited to 1,000 requests per hour per repository.
+- Reuse one token across steps; no per-step re-authentication or rapid token create/delete.
+### Rate Limits
+GitHub enforces primary and secondary rate limits. Handle both from the response headers:
+1. If the response has a `retry-after` header, wait that many seconds before retrying.
+2. If `x-ratelimit-remaining` is `0`, wait until the time in `x-ratelimit-reset` (UTC epoch seconds).
+3. Otherwise wait at least one minute, then increase the wait exponentially between further retries.
+To stay under the limits:
+- Make requests serially, not concurrently.
+- Wait at least one second between `POST`, `PATCH`, `PUT` and `DELETE` requests.
+- Use conditional requests (`etag`, `last-modified`): a `304` does not count against the primary rate limit.
+- Delay between bulk operations; avoid rapid workflow creation or deletion.
+Retry count and backoff multiplier are tunable; the header rules are not.
 ### Workflow Triggers
-- Review workflow triggers to avoid recursive runs
-- Use `workflow_dispatch` for manual control
-- Limit concurrent workflow runs with `concurrency`
+- Review triggers so a workflow's output cannot restart it.
+- Use `workflow_dispatch` where a run should be manual.
+- Limit concurrent runs with `concurrency`:
 ```yaml
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 ```
-### Abuse Detection Patterns
-**Patterns that trigger temporary lockouts:**
-- High volume authentication attempts
-- Rapid workflow creation/deletion
-- Excessive API calls in short windows
-- Concurrent operations without throttling
-**Prevention:** Use fine-scoped PATs, implement request throttling, add delays between bulk operations, use GitHub Apps with proper rate limit handling
-### Testing Considerations
-- Use a dedicated test account/organization
-- Mock GitHub API calls in unit tests
-- Use recorded responses for integration tests
-- Limit live API calls to end-to-end tests only
-## Resources
-See `resources/` directory for:
-- `architecture-patterns.md` - Pipeline architecture patterns
-- `stage-design.md` - Detailed stage design guidance
-- `platform-examples.md` - Platform-specific configurations
-- `security-checklist.md` - Security considerations checklist
+### Testing GitHub Integrations
+- Use a dedicated test account or organization.
+- Mock GitHub API calls in unit tests and use recorded responses in integration tests.
+- Limit live API calls to end-to-end tests.
 ## Relationship to Other Skills
-**Complements:** `api-versioning` (API deployment strategies), `migration-patterns` (database deployment considerations)
-**Independent from:** TDD skills (this skill focuses on deployment, not testing methodology)
-## Expected Outcome
-- Pipeline architecture designed
-- Stages configured appropriately
-- Security scanning integrated
-- Environment promotion strategy defined
-- Platform-specific implementation ready
+- `api-versioning` — API deployment strategies
+- `migration-patterns` — database deployment considerations

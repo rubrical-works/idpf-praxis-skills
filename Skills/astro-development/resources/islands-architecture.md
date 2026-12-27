@@ -1,145 +1,45 @@
 # Islands Architecture Decision Guide
-## Decision Flowchart
-For each component on a page, ask these questions in order:
-```
-Does this component need browser interactivity?
-  |
-  +- NO -> Use no directive (renders as static HTML, zero JS shipped)
-  |
-  +- YES -> Does it need to work immediately on page load?
-              |
-              +- YES -> Does it require client-only rendering (no SSR)?
-              |          |
-              |          +- YES -> client:only="framework"
-              |          |        (canvas, WebGL, browser-only APIs)
-              |          |
-              |          +- NO  -> client:load
-              |                   (buy buttons, critical navigation, auth forms)
-              |
-              +- NO  -> Is it below the fold (user must scroll to see it)?
-                         |
-                         +- YES -> client:visible
-                         |        (carousels, accordions, image galleries)
-                         |
-                         +- NO  -> Is it conditional on screen size?
-                                    |
-                                    +- YES -> client:media="(query)"
-                                    |        (mobile hamburger menu, sidebar toggle)
-                                    |
-                                    +- NO  -> client:idle
-                                             (comment sections, chat, analytics)
-```
-## Directive Deep Dive
-### `client:load` -- Immediate Priority
-Hydrates immediately on page load. Renders server-side HTML first, then JavaScript takes over.
+SKILL.md's directive table says when each directive loads; this file adds how to choose and each directive's options.
+## Choosing a Directive
+**One hard rule, checked first:** a component that cannot server-render (Canvas, WebGL, Web Audio, a widget that assumes a DOM) takes `client:only="<framework>"`, wherever it sits on the page. Every other directive still renders the component on the server, so it would fail there.
+For everything else, pick the latest loading point the user will not notice. These overlap; they are a priority order, not a strict tree:
+| Situation | Directive |
+|-----------|-----------|
+| No browser interactivity | None (static HTML, zero JS) |
+| Only matters at some screen sizes | `client:media="(query)"` |
+| Below the fold, or expensive to hydrate | `client:visible` |
+| Visible but not urgent (comments, share buttons) | `client:idle` |
+| Above the fold and used in the first seconds (buy button, login form) | `client:load` |
+Each `client:load` adds to the initial JavaScript and should be justified by first-seconds interaction; a content page usually needs none, an app-like dashboard may need many. Never add directives "just to be safe": only the interactive leaf gets one, not its static parents.
 ```astro
----
-import BuyButton from '../components/BuyButton.jsx';
----
-<BuyButton client:load productId="abc-123" />
+<Header />
+<Features>
+  <FeatureDemo client:visible />  <!-- Only the demo needs JS -->
+</Features>
+<Footer />
 ```
-**Use when:**
-- Above-the-fold interactive elements
-- Elements users interact with in the first few seconds
-- Auth/login forms that must be ready immediately
-**Do NOT use for:**
-- Content below the fold (use `client:visible`)
-- Non-critical widgets (use `client:idle`)
-- Every component "just to be safe" (defeats Islands purpose)
-### `client:idle` -- Deferred Priority
-Hydrates after page loads and browser fires `requestIdleCallback`. Appears as static HTML until browser has spare cycles.
+## Directive Options
+### `client:idle`
+Hydrates when the browser fires `requestIdleCallback`. An optional timeout guarantees hydration within a maximum time:
 ```astro
----
-import CommentSection from '../components/CommentSection.jsx';
----
-<CommentSection client:idle postId="123" />
+<CommentSection client:idle={{timeout: 3000}} postId="123" />
 ```
-**Optional timeout:** `<CommentSection client:idle={{timeout: 3000}} postId="123" />`
-**Use when:**
-- Visible but non-urgent interactivity (comments, reactions, share buttons)
-- Analytics or tracking widgets
-- Secondary navigation elements
-### `client:visible` -- Viewport Priority
-Hydrates only when component scrolls into viewport using `IntersectionObserver`.
+### `client:visible`
+Hydrates when the component enters the viewport (`IntersectionObserver`). An optional `rootMargin` starts loading before it is visible:
 ```astro
----
-import ImageGallery from '../components/ImageGallery.svelte';
----
-<ImageGallery client:visible images={galleryData} />
+<ImageGallery client:visible={{rootMargin: "200px"}} images={galleryData} />
 ```
-**Optional rootMargin:** `<ImageGallery client:visible={{rootMargin: "200px"}} images={galleryData} />`
-**Use when:**
-- Below-the-fold content (carousels, galleries, accordions)
-- Heavy components expensive to hydrate
-- Content at the bottom of long pages
-### `client:media` -- Conditional Priority
-Hydrates only when a CSS media query matches. If the query never matches, JavaScript is never loaded.
+### `client:media`
+Hydrates only when the media query matches; if it never matches, the JavaScript is never loaded.
 ```astro
----
-import MobileMenu from '../components/MobileMenu.jsx';
----
 <MobileMenu client:media="(max-width: 768px)" />
 ```
-**Use when:**
-- Mobile-only components (hamburger menus, bottom navigation)
-- Components that only matter at specific viewport sizes
-**Note:** The component still renders HTML on all viewports -- only JavaScript hydration is conditional.
-### `client:only` -- Client-Side Only
-Renders entirely on the client. No server-side HTML. Must specify framework name as a string.
-```astro
----
-import CanvasEditor from '../components/CanvasEditor.jsx';
----
-<CanvasEditor client:only="react" />
-```
-**Fallback content:**
+**Important:** The component still renders its HTML on all viewports — only the JavaScript hydration is conditional.
+### `client:only`
+Renders entirely on the client; no server-side HTML is generated. The framework name is required as a string: `client:only="react"`, never a bare `client:only`.
 ```astro
 <CanvasEditor client:only="react">
   <p slot="fallback">Loading editor...</p>
 </CanvasEditor>
 ```
-**Use when:**
-- Components using browser-only APIs (Canvas, WebGL, Web Audio)
-- Third-party widgets that assume a DOM environment
-- Components that break during SSR
-**Do NOT use for:** Standard interactive components -- use `client:load` for better SEO and initial paint.
-## Common Mistakes
-### Mistake 1: Hydrating Everything
-```astro
-<!-- BAD: Every component gets client:load -->
-<Header client:load />
-<Hero client:load />
-<Features client:load />
-<Footer client:load />
-<!-- GOOD: Only interactive parts get directives -->
-<Header />
-<Hero />
-<Features>
-  <FeatureDemo client:visible />
-</Features>
-<Footer />
-```
-### Mistake 2: Using `client:load` for Below-Fold Content
-```astro
-<!-- BAD -->
-<TestimonialCarousel client:load />
-<!-- GOOD -->
-<TestimonialCarousel client:visible />
-```
-### Mistake 3: Forgetting Framework Name with `client:only`
-```astro
-<!-- BAD -->
-<Widget client:only />
-<!-- GOOD -->
-<Widget client:only="react" />
-```
-## Performance Impact
-| Directive | Initial JS Impact | Time to Interactive Impact |
-|-----------|-------------------|---------------------------|
-| No directive | 0 KB | None |
-| `client:idle` | Deferred | Minimal |
-| `client:visible` | Deferred until scroll | Minimal |
-| `client:media` | Conditional | None if query doesn't match |
-| `client:load` | Immediate | Proportional to component size |
-| `client:only` | Immediate + no SSR HTML | Largest (no static fallback) |
-**Rule of thumb:** If fewer than 20% of your page's components use `client:load`, you're using Islands effectively.
+The `fallback` slot shows until the component renders. Do not use `client:only` for components that can server-render: `client:load` gives better SEO and initial paint.

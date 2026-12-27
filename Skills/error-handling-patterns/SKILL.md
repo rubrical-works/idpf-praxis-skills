@@ -1,9 +1,9 @@
 ---
 name: error-handling-patterns
-description: Guide developers through consistent error handling including error hierarchies, API responses, and logging integration
-version: "1.0.0"
+description: Guides consistent error handling across an application, covering error hierarchy design, API error responses, and logging integration. Use when designing or refactoring error handling, standardizing API error responses, or connecting errors to logging and monitoring.
+version: "2.0.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-03-17"
+lastUpdated: "2026-12-24"
 license: Complete terms in LICENSE.txt
 type: injector
 category: code-quality
@@ -16,587 +16,103 @@ copyright: "Rubrical Works (c) 2026"
 
 # Error Handling Patterns
 
-This Skill guides developers through implementing consistent error handling across applications, including error hierarchy design, API error responses, and logging integration.
+## Conform to the Project First
 
-## When to Use This Skill
+Before writing any error-handling code, read what the project already has: its error types, its API error response contract, and its logger. Conform to them. Use the samples in this skill only where the project has none. Introducing a second error base class, a second response envelope or a second logging style is the failure this skill exists to prevent.
 
-Invoke this Skill when:
-- Designing error handling strategy for a new project
-- Standardizing error responses in an API
-- Implementing error logging and monitoring
-- Creating user-facing error messages
-- Refactoring inconsistent error handling
+## Error Contract
 
-## Error Handling Philosophy
+Every application error carries the same four things, whatever the language:
 
-### Core Principles
+| Part | Rule |
+|------|------|
+| Code | A stable, machine-readable string (`VALIDATION_ERROR`). Clients branch on it, so a published code is never renamed or reused |
+| Message | A human-readable description for developers |
+| Details | Structured data about this occurrence (field, constraint, resource id) |
+| Cause | The original error is preserved when one error wraps another |
 
-1. **Fail fast:** Detect and report errors as early as possible
-2. **Fail safely:** Errors should not corrupt data or leave systems in invalid states
-3. **Be informative:** Error messages should help diagnose the problem
-4. **Be actionable:** Tell users/developers what they can do about it
-5. **Be consistent:** Use the same patterns throughout the application
+The mapping from an error to a transport status (an HTTP status code, an exit code) happens once, at the boundary. Domain code raises typed errors and never names a status.
 
-### Error Audiences
-
-Different audiences need different information:
-
-**End users:**
-- Clear, non-technical explanation
-- What happened
-- What they can do
-
-**Developers (API consumers):**
-- Error code for programmatic handling
-- Technical description
-- How to fix their request
-
-**Operations (your team):**
-- Stack traces
-- Request context
-- System state
-
-## Error Hierarchy Design
-
-### Base Error Class
+One Python rendering of the contract, as a reference shape:
 
 ```python
-# Python example
 class AppError(Exception):
     """Base class for application errors."""
 
-    def __init__(self, message, code=None, details=None):
+    def __init__(self, message, code='UNKNOWN_ERROR', details=None):
         super().__init__(message)
         self.message = message
-        self.code = code or 'UNKNOWN_ERROR'
+        self.code = code
         self.details = details or {}
 
     def to_dict(self):
-        return {
-            'error': {
-                'code': self.code,
-                'message': self.message,
-                'details': self.details
-            }
-        }
+        return {'error': {'code': self.code, 'message': self.message, 'details': self.details}}
 ```
 
-```javascript
-// JavaScript example
-class AppError extends Error {
-  constructor(message, code = 'UNKNOWN_ERROR', details = {}) {
-    super(message);
-    this.name = this.constructor.name;
-    this.code = code;
-    this.details = details;
-  }
+Express the contract in the target language's own error idiom; do not port the class hierarchy:
 
-  toJSON() {
-    return {
-      error: {
-        code: this.code,
-        message: this.message,
-        details: this.details
-      }
-    };
-  }
-}
-```
+- **Python, JavaScript, TypeScript, Java:** a base error class with typed subclasses (in Java, an unchecked exception base; in TypeScript, a discriminated union is an equal alternative).
+- **Go:** error values wrapped with `%w` and inspected with `errors.Is` and `errors.As`; a struct type carries the code and details.
+- **Rust:** one error enum per crate or module, returned in `Result`, with `?` for propagation.
 
-### Error Categories
+Hierarchy shapes (by domain, by HTTP status, by layer, by severity) and when each fits: [resources/hierarchy-patterns.md](resources/hierarchy-patterns.md).
 
-**Validation Errors:**
-```python
-class ValidationError(AppError):
-    """Input validation failed."""
+## Rules That Change Behaviour
 
-    def __init__(self, message, field=None, constraint=None):
-        super().__init__(
-            message,
-            code='VALIDATION_ERROR',
-            details={'field': field, 'constraint': constraint}
-        )
-```
-
-**Not Found Errors:**
-```python
-class NotFoundError(AppError):
-    """Requested resource not found."""
-
-    def __init__(self, resource_type, resource_id):
-        super().__init__(
-            f'{resource_type} with id {resource_id} not found',
-            code='NOT_FOUND',
-            details={'resource_type': resource_type, 'resource_id': resource_id}
-        )
-```
-
-**Authorization Errors:**
-```python
-class AuthorizationError(AppError):
-    """User not authorized for this action."""
-
-    def __init__(self, action, resource=None):
-        super().__init__(
-            f'Not authorized to {action}',
-            code='UNAUTHORIZED',
-            details={'action': action, 'resource': resource}
-        )
-```
-
-**Business Logic Errors:**
-```python
-class BusinessError(AppError):
-    """Business rule violation."""
-
-    def __init__(self, message, rule=None):
-        super().__init__(
-            message,
-            code='BUSINESS_RULE_VIOLATION',
-            details={'rule': rule}
-        )
-```
-
-**External Service Errors:**
-```python
-class ExternalServiceError(AppError):
-    """External service failed."""
-
-    def __init__(self, service, original_error=None):
-        super().__init__(
-            f'External service {service} failed',
-            code='EXTERNAL_SERVICE_ERROR',
-            details={'service': service, 'original': str(original_error)}
-        )
-```
-
-### Error Hierarchy Structure
-
-```
-AppError
-├── ValidationError
-│   ├── InvalidFormatError
-│   ├── MissingFieldError
-│   └── OutOfRangeError
-├── NotFoundError
-│   ├── UserNotFoundError
-│   └── ResourceNotFoundError
-├── AuthorizationError
-│   ├── AuthenticationError
-│   └── PermissionDeniedError
-├── BusinessError
-│   ├── InsufficientFundsError
-│   └── DuplicateEntryError
-└── ExternalServiceError
-    ├── DatabaseError
-    └── ThirdPartyAPIError
-```
+- Detect and report an error at the first point that can know about it; validate input at the boundary.
+- An error never leaves data half-written: complete the operation or roll it back.
+- Authentication (who the caller is) and authorization (what the caller may do) are separate error types, siblings under the base error, because they map to different statuses.
 
 ## API Error Responses
 
-### Standard Error Format
+One response format per API. The format selection rule, the mapping from error type to HTTP status, error code design, validation error bodies and headers are in [resources/api-errors.md](resources/api-errors.md).
 
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Invalid request data",
-    "details": {
-      "field": "email",
-      "constraint": "must be a valid email address"
-    },
-    "request_id": "abc-123",
-    "documentation_url": "https://api.example.com/docs/errors#VALIDATION_ERROR"
-  }
-}
-```
+### Handler Contract
 
-### HTTP Status Code Mapping
+One handler at the outermost boundary turns errors into responses:
 
-| Error Type | HTTP Status | When to Use |
-|------------|-------------|-------------|
-| ValidationError | 400 Bad Request | Invalid input format |
-| AuthenticationError | 401 Unauthorized | Invalid/missing credentials |
-| AuthorizationError | 403 Forbidden | Valid credentials, no permission |
-| NotFoundError | 404 Not Found | Resource doesn't exist |
-| BusinessError | 409 Conflict | Business rule violation |
-| RateLimitError | 429 Too Many Requests | Rate limit exceeded |
-| InternalError | 500 Internal Server Error | Unexpected server error |
-| ExternalServiceError | 502/503 | Downstream service failure |
+1. An application error is returned with its mapped status and its code, message and details.
+2. Anything else is logged in full (type, message, stack trace, request context) and returned as a generic `500` with code `INTERNAL_ERROR` and the request id. No internal detail reaches the client.
 
-### Error Response Examples
+A catch-all for every exception is correct here and only here. Two framework rules break handlers when missed:
 
-**Validation error (400):**
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Request validation failed",
-    "details": {
-      "errors": [
-        {"field": "email", "message": "Invalid email format"},
-        {"field": "age", "message": "Must be a positive number"}
-      ]
-    }
-  }
-}
-```
+- **Flask:** a handler registered for `Exception` also receives `werkzeug.exceptions.HTTPException`, so framework responses such as 404 and 405 become 500s. Return an `HTTPException` unchanged (or register a separate handler for it) before treating an error as unexpected.
+- **Express:** error middleware is recognized by its four-argument signature `(err, req, res, next)` and must be registered after every route and other middleware. In Express 4 an error thrown in an async handler must be passed to `next(err)`; Express 5 forwards rejected promises itself.
 
-**Not found (404):**
-```json
-{
-  "error": {
-    "code": "NOT_FOUND",
-    "message": "User not found",
-    "details": {
-      "resource_type": "user",
-      "resource_id": "123"
-    }
-  }
-}
-```
+The request id comes from the project's request-id middleware or tracing library; neither Flask nor Express provides one by default.
 
-**Internal error (500):**
-```json
-{
-  "error": {
-    "code": "INTERNAL_ERROR",
-    "message": "An unexpected error occurred",
-    "request_id": "abc-123"
-  }
-}
-```
+## User-Facing and Developer-Facing Messages
 
-### Error Handler Implementation
+End users get plain language, what happened and what to do next, and no internals. Developers consuming the API get the code, a precise message and the details. Operators get the stack trace and request context, in logs only.
 
-```python
-# Flask example
-from flask import jsonify
-
-@app.errorhandler(AppError)
-def handle_app_error(error):
-    response = jsonify(error.to_dict())
-    response.status_code = get_status_code(error)
-    return response
-
-@app.errorhandler(Exception)
-def handle_unexpected_error(error):
-    # Log the full error for debugging
-    app.logger.exception('Unexpected error')
-
-    # Return safe response to client
-    response = jsonify({
-        'error': {
-            'code': 'INTERNAL_ERROR',
-            'message': 'An unexpected error occurred',
-            'request_id': request.id
-        }
-    })
-    response.status_code = 500
-    return response
-```
-
-```javascript
-// Express example
-const errorHandler = (err, req, res, next) => {
-  if (err instanceof AppError) {
-    return res.status(getStatusCode(err)).json(err.toJSON());
-  }
-
-  // Log unexpected errors
-  console.error('Unexpected error:', err);
-
-  // Return safe response
-  res.status(500).json({
-    error: {
-      code: 'INTERNAL_ERROR',
-      message: 'An unexpected error occurred',
-      request_id: req.id
-    }
-  });
-};
-
-app.use(errorHandler);
-```
-
-## User-Facing vs Developer-Facing Errors
-
-### User-Facing Messages
-
-**Characteristics:**
-- Non-technical language
-- Actionable guidance
-- No sensitive information
-- Translated/localized
-
-**Examples:**
 ```
 GOOD: "We couldn't process your payment. Please check your card details and try again."
 BAD:  "PaymentGateway threw InvalidCardException at line 234"
-
-GOOD: "This email address is already registered. Try logging in instead."
-BAD:  "Duplicate key violation on users.email"
-
-GOOD: "Something went wrong. Please try again in a few minutes."
-BAD:  "NullPointerException in UserService.getUserById()"
 ```
 
-### Developer-Facing Messages
+Keep the two messages as separate fields when both are needed; never derive the user message from the exception text.
 
-**Characteristics:**
-- Technical and precise
-- Include error codes
-- Reference documentation
-- Include request context
+## Logging
 
-**Examples:**
-```json
-{
-  "error": {
-    "code": "INVALID_PARAMETER",
-    "message": "The 'limit' parameter must be between 1 and 100",
-    "parameter": "limit",
-    "received_value": 500,
-    "documentation_url": "https://api.example.com/docs/pagination"
-  }
-}
-```
+Log every error once, at the boundary that handles it, as a structured entry with the error type and code, the request id, and a stack trace for unexpected errors. Never log passwords, tokens, API keys, card numbers or other personal data: redact before serializing. The log format, level selection, the redaction sample, correlation ids and error tracking are in [resources/logging-integration.md](resources/logging-integration.md).
 
-### Message Strategy
+## Testing
 
-```python
-class UserFacingError(AppError):
-    """Error with user-friendly message."""
+Tests for error handling cover:
 
-    def __init__(self, user_message, technical_message, code, details=None):
-        super().__init__(technical_message, code, details)
-        self.user_message = user_message
+- each error type returns its mapped status and its code;
+- an unexpected error returns the generic `500` body and leaks no internal detail;
+- the log entry for an error carries the error code and the request id, and no redacted field.
 
-    def to_user_dict(self):
-        return {
-            'error': {
-                'message': self.user_message
-            }
-        }
+## Recovery
 
-    def to_developer_dict(self):
-        return {
-            'error': {
-                'code': self.code,
-                'message': self.message,
-                'details': self.details
-            }
-        }
-```
+This skill defines what errors look like and how they are reported. What to do when one occurs at an integration point (retry, circuit breaker, fallback, bulkhead, timeout) belongs to the `resilience-patterns` skill.
 
-## Logging Integration
+## Reference Files
 
-### What to Log
-
-**Always log:**
-- Error type/code
-- Timestamp
-- Request ID/correlation ID
-- User ID (if authenticated)
-- Error message
-- Stack trace (for unexpected errors)
-
-**Context to include:**
-- Request method and path
-- Request body (sanitized)
-- Response status
-- Duration
-
-### What NOT to Log
-
-**Never log:**
-- Passwords
-- API keys/tokens
-- Credit card numbers
-- Full social security numbers
-- Other PII without consent
-
-### Logging Pattern
-
-```python
-import logging
-import json
-
-class ErrorLogger:
-    def __init__(self, logger):
-        self.logger = logger
-
-    def log_error(self, error, request=None):
-        log_data = {
-            'error_type': type(error).__name__,
-            'error_code': getattr(error, 'code', 'UNKNOWN'),
-            'error_message': str(error),
-            'timestamp': datetime.utcnow().isoformat()
-        }
-
-        if request:
-            log_data['request'] = {
-                'method': request.method,
-                'path': request.path,
-                'request_id': request.id,
-                'user_id': getattr(request, 'user_id', None)
-            }
-
-        if isinstance(error, AppError):
-            self.logger.warning(json.dumps(log_data))
-        else:
-            log_data['stack_trace'] = traceback.format_exc()
-            self.logger.error(json.dumps(log_data))
-```
-
-### Structured Logging
-
-```json
-{
-  "level": "error",
-  "timestamp": "2024-01-15T10:30:00Z",
-  "request_id": "abc-123",
-  "error": {
-    "type": "ValidationError",
-    "code": "INVALID_EMAIL",
-    "message": "Invalid email format"
-  },
-  "request": {
-    "method": "POST",
-    "path": "/api/users",
-    "user_id": null
-  },
-  "duration_ms": 45
-}
-```
-
-## Error Recovery Patterns
-
-> **See also:** The `resilience-patterns` skill covers retry, circuit breaker, fallback, bulkhead, and timeout patterns in detail with multi-language examples. This section covers the relationship between error handling and resilience.
-
-Error handling and resilience are complementary:
-- **Error handling** defines *what* errors look like and how they're reported
-- **Resilience** defines *what to do* when errors occur at system boundaries
-
-Use the error hierarchy from this skill to define error types, then apply resilience patterns from `resilience-patterns` at integration points (API calls, database connections, external services).
-
-### Go Error Handling
-
-```go
-// Go uses explicit error returns instead of exceptions
-func getUser(id string) (*User, error) {
-    user, err := db.FindUser(id)
-    if err != nil {
-        if errors.Is(err, sql.ErrNoRows) {
-            return nil, &NotFoundError{Resource: "user", ID: id}
-        }
-        return nil, fmt.Errorf("getUser: %w", err)
-    }
-    return user, nil
-}
-```
-
-### Rust Error Handling
-
-```rust
-// Rust uses Result<T, E> and the ? operator
-fn get_user(id: &str) -> Result<User, AppError> {
-    let user = db::find_user(id)
-        .map_err(|e| AppError::Database(e))?;
-    Ok(user)
-}
-
-#[derive(Debug, thiserror::Error)]
-enum AppError {
-    #[error("not found: {0}")]
-    NotFound(String),
-    #[error("database error: {0}")]
-    Database(#[from] sqlx::Error),
-    #[error("validation error: {0}")]
-    Validation(String),
-}
-```
-
-### Java Error Handling
-
-```java
-// Java uses checked and unchecked exceptions
-public class AppException extends RuntimeException {
-    private final String code;
-    private final Map<String, Object> details;
-
-    public AppException(String message, String code) {
-        super(message);
-        this.code = code;
-        this.details = new HashMap<>();
-    }
-}
-
-public class NotFoundException extends AppException {
-    public NotFoundException(String resource, String id) {
-        super(resource + " not found: " + id, "NOT_FOUND");
-    }
-}
-```
-
-## Testing Error Handling
-
-### Unit Tests
-
-```python
-def test_validation_error_format():
-    error = ValidationError('Invalid email', field='email')
-
-    result = error.to_dict()
-
-    assert result['error']['code'] == 'VALIDATION_ERROR'
-    assert result['error']['details']['field'] == 'email'
-
-def test_error_handler_returns_correct_status():
-    with app.test_client() as client:
-        response = client.get('/users/nonexistent')
-
-        assert response.status_code == 404
-        assert response.json['error']['code'] == 'NOT_FOUND'
-```
-
-### Integration Tests
-
-```python
-def test_error_logged_correctly(caplog):
-    with app.test_client() as client:
-        client.post('/api/users', json={'invalid': 'data'})
-
-    assert 'VALIDATION_ERROR' in caplog.text
-    assert 'request_id' in caplog.text
-```
-
-## Resources
-
-See `resources/` directory for:
-- `hierarchy-patterns.md` - Error hierarchy design patterns
-- `api-errors.md` - API error response patterns
-- `logging-integration.md` - Logging setup and integration
-
-## Relationship to Other Skills
-
-**Complements:**
-- `resilience-patterns` - Retry, circuit breaker, fallback, bulkhead, timeout
-- `api-versioning` - API design consistency
-- `common-errors` - Specific error troubleshooting
-
-**Independent from:**
-- TDD skills - This skill focuses on error handling design
-
-## Expected Outcome
-
-After using this skill:
-- Error hierarchy established
-- Consistent API error responses
-- Proper logging integration
-- User-facing and developer-facing messages separated
-- Error recovery patterns implemented
-
----
-
-**End of Error Handling Patterns Skill**
+| File | Contents |
+|------|----------|
+| [resources/hierarchy-patterns.md](resources/hierarchy-patterns.md) | Four hierarchy shapes with when to use each, optional error metadata, anti-patterns |
+| [resources/api-errors.md](resources/api-errors.md) | Response format selection, status mapping, error codes, validation errors, headers |
+| [resources/logging-integration.md](resources/logging-integration.md) | Log format, log levels, redaction, correlation ids, metrics, error tracking |
+| [resources/HOWTO.md](resources/HOWTO.md) | Using this skill in a project without the IDPF framework |

@@ -1,5 +1,5 @@
 # Tech Stack Detection Guide
-**Version:** v0.32.0
+**Version:** v0.33.0
 **Purpose:** Patterns for detecting technology stacks from codebase analysis
 ## Language Detection
 ### By File Extension
@@ -19,13 +19,13 @@
 | `.scala` | Scala | High |
 | `.ex`, `.exs` | Elixir | High |
 | `.clj` | Clojure | High |
-Extension evidence is secondary: the Confidence column rates how reliably an extension identifies a language, not that the stack has been detected. Report extension findings as secondary evidence and never attribute them to a package-manager file that was not opened. `.go` files support "Go source present", never "Go modules detected via `go.mod`". See SKILL.md Tech Stack Detection > Empty result.
+> **Extension evidence is secondary.** The mappings above are admissible and are genuine evidence — but they are **not** manifest detections. The **Confidence** column describes how reliably an extension identifies a *language*, not how reliably the project's *stack* has been detected. Report extension findings as secondary evidence at the confidence the evidence supports, and never attribute them to a package-manager file that was not opened. A tree of `.go` files supports "Go source present", never "Go modules detected via `go.mod`". See `SKILL.md` → *Tech Stack Detection* → **Empty result** for the branch this feeds.
 ### By Package Manager File
 | File | Language/Runtime | Example Content |
 |------|------------------|-----------------|
 | `package.json` | Node.js | `{"name": "project"}` |
 | `requirements.txt` | Python | `flask==2.0` |
-| `pyproject.toml` | Python (modern) | `[tool.poetry]` |
+| `pyproject.toml` | Python (modern) | `[project]` (PEP 621); `[tool.poetry]` and other `[tool.*]` tables are tool-specific signals |
 | `go.mod` | Go | `module example.com/project` |
 | `Cargo.toml` | Rust | `[package]` |
 | `Gemfile` | Ruby | `source 'rubygems'` |
@@ -56,7 +56,8 @@ Extension evidence is secondary: the Confidence column rates how reliably an ext
 | `nuxt` | Nuxt.js | Vue framework |
 | `react` | React | Frontend |
 | `vue` | Vue.js | Frontend |
-| `angular` | Angular | Frontend |
+| `@angular/core` | Angular | Frontend |
+| `angular` | AngularJS 1.x (end of life since January 2022) | Frontend (legacy) |
 | `svelte` | Svelte | Frontend |
 | `nest` | NestJS | Backend |
 ### Go Frameworks
@@ -94,7 +95,7 @@ Extension evidence is secondary: the Confidence column rates how reliably an ext
 ### From Dependencies
 | Dependency/Package | Database | Type |
 |--------------------|----------|------|
-| `pg`, `psycopg2`, `postgresql` | PostgreSQL | Relational |
+| `pg`, `psycopg` (Psycopg 3), `psycopg2`, `postgresql` | PostgreSQL | Relational |
 | `mysql2`, `pymysql`, `mysql-connector` | MySQL | Relational |
 | `sqlite3` | SQLite | Embedded |
 | `mongodb`, `pymongo` | MongoDB | Document |
@@ -118,7 +119,8 @@ Extension evidence is secondary: the Confidence column rates how reliably an ext
 | `FROM golang:` | Go runtime |
 | `FROM nginx:` | Web server/reverse proxy |
 | `FROM postgres:` | PostgreSQL database |
-### From docker-compose.yml
+### From Compose Files
+Check `compose.yaml` (the preferred name), `compose.yml`, `docker-compose.yaml` and `docker-compose.yml`.
 | Service Pattern | Infers |
 |-----------------|--------|
 | `image: postgres` | PostgreSQL service |
@@ -137,16 +139,21 @@ Extension evidence is secondary: the Confidence column rates how reliably an ext
 ## Output Format
 ```markdown
 ## Tech Stack Summary
+
 **Language(s):**
 - Python 3.x (High confidence) - `*.py` files, `requirements.txt`
+
 **Framework(s):**
 - Flask 2.0 (High confidence) - `requirements.txt: flask==2.0`
 - SQLAlchemy (High confidence) - `requirements.txt: sqlalchemy`
+
 **Database(s):**
-- PostgreSQL (High confidence) - `requirements.txt: psycopg2`, `DATABASE_URL`
+- PostgreSQL (High confidence) - `requirements.txt: psycopg`, `DATABASE_URL`
+
 **Infrastructure:**
 - Docker (High confidence) - `Dockerfile` present
 - GitHub Actions (High confidence) - `.github/workflows/` present
+
 **Testing:**
 - pytest (High confidence) - `requirements.txt: pytest`, `test_*.py` files
 ```

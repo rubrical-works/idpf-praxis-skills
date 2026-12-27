@@ -1,9 +1,22 @@
 # Sinatra-Specific Errors
-**Version:** v0.32.0
+**Version:** v0.33.0
+
+## Contents
+- Routing Errors: `undefined method 'get' for main`, missing leading slash
+- Template Errors: `undefined method ... for nil`, ERB `SyntaxError`
+- Gem/Bundler Errors: `LoadError`, `Bundler::GemNotFound`
+- Server Errors: required gems not found, Host not permitted (403), no auto-reload
+- Static File Errors: CSS/JS not loading
+- Form/Params Errors: empty `params`, `undefined method '[]' for nil`
+- Session Errors: sessions not persisting
+
+Errors that apply to both frameworks (404, template not found, a route returning nothing, address already in use) are in SKILL.md.
+
+Ruby 3.4 and later quote names with a plain single quote and name the receiver as `main` or `nil`, as the headings below show. Older Rubies open the quote with a backtick, and Ruby 3.2 and earlier also print `main:Object` and `nil:NilClass`: ``undefined method `get' for main:Object``.
 
 ## Routing Errors
 
-### undefined method `get' for main:Object
+### undefined method 'get' for main
 **Cause:** Forgot to require 'sinatra'
 
 **Fix:**
@@ -12,61 +25,14 @@
 require 'sinatra'
 ```
 
-### Route not found (404)
-**Cause:** Route not defined or typo in URL
-
-**Common mistakes:**
-- Case sensitivity: `/About` ≠ `/about`
-- Missing leading slash: `get 'home'` should be `get '/home'`
-- Wrong HTTP method: Form uses POST but route uses GET
-
-**Fix:**
-```ruby
-get '/about' do  # Note: lowercase, leading slash
-  erb :about
-end
-```
-
-### Route handler returning nil
-**Cause:** Block doesn't return a value
-
-**Wrong:**
-```ruby
-get '/' do
-  @notes = Notes.all
-  # Nothing returned
-end
-```
-
-**Right:**
-```ruby
-get '/' do
-  @notes = Notes.all
-  erb :index  # Return template
-end
-```
+### Route defined without a leading slash
+**Cause:** `get 'home'` never matches. Routes start with a slash: `get '/home'`.
 
 ---
 
 ## Template Errors
 
-### Errno::ENOENT: No such file or directory
-**Cause:** Template file missing or in wrong location
-
-**Required structure:**
-```
-my-project/
-├── app.rb
-└── views/        ← Must be named "views"
-    └── index.erb
-```
-
-**Common mistakes:**
-- `Views/` (wrong capitalization)
-- `templates/` (wrong folder name)
-- `.erb` file in project root
-
-### undefined method for nil:NilClass in template
+### undefined method '...' for nil in template
 **Cause:** Using variable that wasn't set in route
 
 **Wrong:**
@@ -109,8 +75,8 @@ end
 # If using Bundler:
 bundle install
 
-# Or install directly:
-gem install sinatra
+# Or install directly (Sinatra 4 needs rackup and a server such as puma):
+gem install sinatra rackup puma
 ```
 
 ### Bundler::GemNotFound
@@ -120,57 +86,49 @@ gem install sinatra
 ```ruby
 # Add to Gemfile:
 gem 'sinatra'
-gem 'sinatra-contrib'  # If using reloader
+gem 'rackup'
+gem 'puma'
 
 # Then run:
 bundle install
-```
-
-### Run with bundler
-**Best practice:** Always use `bundle exec`
-
-```bash
-# Instead of:
-ruby app.rb
-
-# Use:
-bundle exec ruby app.rb
 ```
 
 ---
 
 ## Server Errors
 
-### Address already in use - bind(2)
-**Cause:** Port 4567 already in use
+### Sinatra could not start, the required gems weren't found!
+**Cause:** Only the `sinatra` gem is installed. Since Sinatra 4, starting the server with `ruby app.rb` also needs the `rackup` gem and a server gem.
 
-**Solutions:**
-
-1. Find and stop other server:
+**Fix:**
 ```bash
-# Find process
-lsof -i :4567
+# If using Bundler:
+bundle add rackup puma
 
-# Kill it
-kill <PID>
+# Or install directly:
+gem install rackup puma
 ```
 
-2. Use different port:
+### Host not permitted (403)
+**Cause:** Since Sinatra 4.1, in development Sinatra answers only requests whose host is `.localhost`, `.test` or an IP address. A cloud IDE, a tunnel or a custom hostname gets a 403 response with the body `Host not permitted`.
+
+**Fix:** list the hostname the app is reached by:
 ```ruby
-set :port, 4568
+set :host_authorization, { permitted_hosts: ['.example.dev'] }
 ```
+
+A leading dot permits the domain and its subdomains. Permit only hostnames that belong to the app.
 
 ### Server not auto-reloading
-**Cause:** Sinatra doesn't auto-reload by default
+**Cause:** Sinatra doesn't reload code by default
 
-**Solution:** Add sinatra-reloader:
-```ruby
-# Gemfile
-gem 'sinatra-contrib'
-
-# app.rb
-require 'sinatra/reloader' if development?
+**Fix:** run the app under `rerun`, which restarts it whenever a file changes:
+```bash
+gem install rerun
+rerun ruby app.rb
 ```
+
+`rack-unreloader` is an alternative. `Sinatra::Reloader` (`require 'sinatra/reloader'` from sinatra-contrib) is deprecated; do not add it to new apps.
 
 ---
 
@@ -216,7 +174,7 @@ post '/add' do  # Matches form method
 end
 ```
 
-### NoMethodError: undefined method `[]' for nil
+### NoMethodError: undefined method '[]' for nil
 **Cause:** Accessing nested params that don't exist
 
 **Wrong:**
@@ -246,4 +204,3 @@ get '/' do
   session[:user] = 'john'  # Now works
 end
 ```
-

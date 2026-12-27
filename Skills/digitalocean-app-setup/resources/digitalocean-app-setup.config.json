@@ -1,13 +1,17 @@
 {
   "$schema": "digitalocean-app-setup.config.schema.json",
-  "_description": "Volatile configuration for digitalocean-app-setup — doctl install commands, doctl subcommand templates, GitHub Action versions, default secret names. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "_description": "Volatile configuration for digitalocean-app-setup — doctl install commands, doctl subcommand templates, the rollback API call, GitHub Action versions, default secret names. Re-read at invocation by SKILL.md Step 0.",
+  "version": "1.1.0",
   "cli": {
     "name": "doctl",
     "install": {
       "macos": "brew install doctl",
-      "linux": "snap install doctl",
+      "linux": "sudo snap install doctl",
       "windows": "scoop install doctl"
+    },
+    "installNotes": {
+      "linux": "The snap needs its user configuration directory: run `mkdir ~/.config` first if it does not exist. Some doctl features need a snap interface connected: `sudo snap connect doctl:kube-config` (kubectl integration), `sudo snap connect doctl:ssh-keys :ssh-keys` (doctl compute ssh), `sudo snap connect doctl:dot-docker` (doctl registries login).",
+      "windows": "Scoop is a community package. DigitalOcean's own Windows instructions download the release zip from GitHub."
     },
     "auth": {
       "command": "doctl auth init",
@@ -16,29 +20,47 @@
   },
   "appCommands": {
     "create": "doctl apps create --spec {specPath}",
+    "list": "doctl apps list --format ID,Spec.Name",
     "createDeployment": "doctl apps create-deployment {appId}",
-    "rollback": "doctl apps create-deployment {appId} --revision {deploymentId}",
+    "rollback": "curl -X POST -H \"Content-Type: application/json\" -H \"Authorization: Bearer $DIGITALOCEAN_ACCESS_TOKEN\" -d '{\"deployment_id\":\"{deploymentId}\"}' \"https://api.digitalocean.com/v2/apps/{appId}/rollback\"",
     "listDeployments": "doctl apps list-deployments {appId} --format ID,Phase,Progress",
     "logs": "doctl apps logs {appId} --follow",
     "buildLogs": "doctl apps logs {appId} --type build"
   },
+  "rollback": {
+    "maxRecentSuccessfulDeployments": 10,
+    "_note": "doctl has no rollback command and `doctl apps create-deployment` has no --revision flag, so appCommands.rollback is the API call. Only the most recent successful deployments are eligible."
+  },
   "githubAction": {
     "uses": "digitalocean/action-doctl@v2",
     "tokenInput": "token",
-    "_note": "Action major version pinned to v2; bump here when upstream releases v3+"
+    "checkout": "actions/checkout@v7",
+    "deploy": {
+      "uses": "digitalocean/app_action/deploy@v2",
+      "previewInput": "deploy_pr_preview",
+      "specLocationInput": "app_spec_location",
+      "defaultSpecLocation": ".do/app.yaml"
+    },
+    "delete": {
+      "uses": "digitalocean/app_action/delete@v2",
+      "fromPreviewInput": "from_pr_preview",
+      "ignoreNotFoundInput": "ignore_not_found"
+    },
+    "_note": "`uses` installs doctl for workflows that run doctl commands; `deploy` and `delete` are the App Platform actions resources/deploy.yml uses. Bump a major here and in resources/deploy.yml when upstream releases one."
   },
   "secrets": {
     "required": [
       {
         "name": "DIGITALOCEAN_ACCESS_TOKEN",
         "source": "DigitalOcean account → API → Tokens",
-        "description": "Personal access token used by doctl and GitHub Actions"
+        "description": "Personal access token used by doctl and GitHub Actions. Create it with an expiration and Custom Scopes limited to App Platform, not Full Access."
       }
     ]
   },
   "defaults": {
     "httpPort": 8080,
-    "_note": "App Platform expects HTTP on port 8080 by default. Override via HTTP_PORT in the app spec or use $PORT."
+    "nodeBuildpackDefault": "22.x",
+    "_note": "httpPort is the default of a service's `http_port` field in the app spec; App Platform sets $PORT from that field. nodeBuildpackDefault is the Node.js version the buildpack uses when package.json has no engines.node."
   },
   "specFiles": {
     "appSpec": "resources/app-spec.yaml",

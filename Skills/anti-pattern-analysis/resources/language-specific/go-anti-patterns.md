@@ -1,7 +1,18 @@
 # Go Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Common anti-patterns specific to Go development.
+
+---
+
+## Contents
+
+- [Ignoring Errors](#ignoring-errors)
+- [Goroutine Leaks](#goroutine-leaks)
+- [Naked Returns in Long Functions](#naked-returns-in-long-functions)
+- [init() Abuse](#init-abuse)
+- [interface{} Everywhere](#interface-everywhere)
+- [Resources](#resources)
 
 ---
 
@@ -70,7 +81,7 @@ func process(ctx context.Context) {
 }
 ```
 
-**Detection:** Goroutines without cancellation mechanisms (context, done channels, timeouts).
+**Detection:** Goroutines without cancellation mechanisms (context, done channels, timeouts). With Go 1.27+, the `goroutineleak` profile in `runtime/pprof` (or `/debug/pprof/goroutineleak`) reports leaked goroutines; it does not find every leak, so still review the code.
 
 ---
 
@@ -130,9 +141,14 @@ func init() {
 
 **Example (Good):**
 ```go
-func NewApp(dbURL string) (*App, error) {
+func NewApp(ctx context.Context, dbURL string) (*App, error) {
     db, err := sql.Open("postgres", dbURL)
     if err != nil {
+        return nil, fmt.Errorf("database config: %w", err)
+    }
+    // Open may not connect; Ping verifies the connection
+    if err := db.PingContext(ctx); err != nil {
+        db.Close()
         return nil, fmt.Errorf("database connection: %w", err)
     }
     return &App{db: db}, nil
@@ -179,7 +195,7 @@ func process[T comparable](data T) T { ... }
 ## Resources
 
 - [Effective Go](https://go.dev/doc/effective_go) - Official style guide
-- [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments) - Common review feedback
+- [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments) - Common review feedback
 
 ---
 

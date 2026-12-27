@@ -6,10 +6,10 @@ Consistent error handling guidance including error hierarchy design, API error r
 
 | File | Purpose |
 |------|---------|
-| `SKILL.md` | Core principles, error audiences, and implementation workflow |
-| `resources/hierarchy-patterns.md` | Error class hierarchies and custom exception design |
-| `resources/api-errors.md` | API error response formats, status codes, and contracts |
-| `resources/logging-integration.md` | Error logging strategies and monitoring integration |
+| `SKILL.md` | The error contract, the boundary handler contract, message audiences, and pointers to the files below |
+| `resources/hierarchy-patterns.md` | Four error hierarchy shapes, optional metadata, and anti-patterns |
+| `resources/api-errors.md` | Response format selection, status mapping, error codes, validation errors, and headers |
+| `resources/logging-integration.md` | Log format, log levels, redaction, correlation ids, and error tracking |
 
 ## Quick Start
 
@@ -25,7 +25,7 @@ Apply the patterns when designing or refactoring error handling:
 - Use resources/hierarchy-patterns.md when creating error class hierarchies
 - Use resources/api-errors.md when designing API error responses
 - Use resources/logging-integration.md when setting up error logging
-- Follow the core principles: fail fast, fail safely, be informative, be actionable, be consistent
+- Read the project's existing error types, response contract and logger first, and conform to them
 ```
 
 ## Customization

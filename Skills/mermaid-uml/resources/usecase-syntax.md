@@ -1,6 +1,6 @@
 # Use Case Diagram Syntax (`usecase-beta`)
-**Source:** https://mermaid.js.org/syntax/usecase.html (Mermaid v12.4.0). The type is **beta** and needs Mermaid 12.0.0 or later.
-This file is the **only** place in the skill where the use-case syntax is written down. A beta type can change shape between releases; keeping it here makes such a change a one-file fix. Do not copy these constructs into SKILL.md or the type map — point here instead.
+**Source:** https://mermaid.js.org/syntax/usecase.html. This is the Mermaid 12 syntax (12.0.0 or later), which the viewer page and `mmdc` use. `usecase-beta` is the Mermaid 12 keyword; from Mermaid 13 it is an alias of `usecase`, where the type is no longer beta, so this syntax still parses there.
+This file is the **only** place in the skill where the use-case syntax is written down; SKILL.md and the type map point here.
 ## Rules
 | Element | Syntax | Notes |
 |---|---|---|
@@ -30,4 +30,4 @@ usecase-beta
     Coupon ..> : extend Pay
 ```
 ## If It Fails to Render
-The renderer is older than Mermaid 12.0.0, or the beta syntax has changed. Check the source page above and update this file — nothing else in the skill restates the syntax.
+The renderer is older than Mermaid 12.0.0, or the syntax has changed. Check the source page above and update this file.

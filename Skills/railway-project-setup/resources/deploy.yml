@@ -1,7 +1,9 @@
 name: Railway Deploy
+
+# Production only. Preview deploys come from Railway's PR Environments (see SKILL.md).
+# If Railway autodeploy is also enabled for this service, disable it, or every push
+# to main deploys twice.
 on:
-  pull_request:
-    types: [opened, synchronize]
   push:
     branches: [main]
 
@@ -10,43 +12,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy-preview:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Railway CLI
-        run: npm install -g @railway/cli
-
-      - name: Deploy PR Environment
-        run: railway up --environment pr-${{ github.event.pull_request.number }}
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-
-      - name: Comment Preview URL
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `Railway preview environment deployed for PR #${{ github.event.pull_request.number }}`
-            })
-
   deploy-production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Railway CLI
-        run: npm install -g @railway/cli
+        run: npm install -g --allow-scripts=@railway/cli @railway/cli
 
       - name: Deploy Production
-        run: railway up --service ${{ vars.RAILWAY_SERVICE }}
+        run: railway up --service ${{ vars.RAILWAY_SERVICE }} --ci
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
 

@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -14,67 +14,69 @@
 
 | Skill | Version | Last Updated | Status |
 |-------|---------|--------------|--------|
-| anti-pattern-analysis | 1.0.0 | 2026-04-01 | Active |
+| anti-pattern-analysis | 1.1.0 | 2026-12-22 | Active |
 | api-versioning | 1.0.0 | 2026-03-17 | Active |
-| astro-development | 1.0.0 | 2026-03-17 | Active |
+| astro-development | 1.1.0 | 2026-12-24 | Active |
 | bdd-writing | 1.0.0 | 2026-04-02 | Active |
-| beginner-testing | 1.0.0 | 2026-03-17 | Active |
-| ci-cd-pipeline-design | 1.0.0 | 2026-03-17 | Active |
+| beginner-testing | 1.1.0 | 2026-12-24 | Active |
+| ci-cd-pipeline-design | 1.1.0 | 2026-12-24 | Active |
 | code-path-discovery | 1.0.0 | 2026-03-17 | Active |
-| codebase-analysis | 1.1.0 | 2026-08-27 | Active |
+| codebase-analysis | 1.2.0 | 2026-12-24 | Active |
 | command-spec-audit | 1.0.0 | 2026-04-02 | Active |
-| common-errors | 1.0.0 | 2026-03-17 | Active |
+| common-errors | 1.1.0 | 2026-12-24 | Active |
 | debate-prism | 1.0.2 | 2026-05-18 | Active |
-| diff-review | 1.7.0 | 2026-12-08 | Active |
-| digitalocean-app-setup | 2.0.0 | 2026-04-25 | Active |
+| desktop-app-sandbox-e2e | 1.1.0 | 2026-12-24 | Active |
+| diff-review | 1.8.0 | 2026-12-26 | Active |
+| digitalocean-app-setup | 2.1.0 | 2026-12-23 | Active |
+| docker-development | 1.0.0 | 2026-12-24 | Active |
 | drawio-generation | 1.0.0 | 2026-03-17 | Active |
-| electron-cross-build | 1.1.0 | 2026-09-10 | Active |
+| electron-cross-build | 1.2.0 | 2026-12-23 | Active |
 | electron-development | 1.3.0 | 2026-10-18 | Active |
 | electron-error-capture | 1.0.0 | 2026-09-12 | Active |
 | engage-apothecary | 1.0.1 | 2026-05-18 | Active |
 | engage-chorus | 1.0.1 | 2026-05-18 | Active |
 | engage-codex | 1.0.1 | 2026-05-18 | Active |
 | engage-crucible | 1.0.1 | 2026-05-18 | Active |
-| engage-exocortex | 2.0.2 | 2026-05-18 | Active |
+| engage-exocortex | 2.1.0 | 2026-12-24 | Active |
 | engage-forge | 1.0.1 | 2026-05-18 | Active |
 | engage-lexicon | 1.0.1 | 2026-05-18 | Active |
-| engage-prism | 1.0.2 | 2026-05-18 | Active |
-| error-handling-patterns | 1.0.0 | 2026-03-17 | Active |
-| flask-setup | 2.0.0 | 2026-04-25 | Active |
+| engage-prism | 2.0.0 | 2026-12-24 | Active |
+| error-handling-patterns | 2.0.0 | 2026-12-24 | Active |
+| flask-setup | 2.1.0 | 2026-12-26 | Active |
 | godot-mobile-setup | 1.1.0 | 2026-11-20 | Active |
-| i18n-setup | 2.0.0 | 2026-04-25 | Active |
-| install-go | 1.0.0 | 2026-12-15 | Active |
+| i18n-setup | 2.1.0 | 2026-12-25 | Active |
+| install-go | 1.0.1 | 2026-12-23 | Active |
 | install-node | 2.3.0 | 2026-12-16 | Active |
 | install-rust | 1.0.0 | 2026-12-20 | Active |
-| json-validator | 1.0.1 | 2026-05-15 | Active |
+| json-validator | 1.1.1 | 2026-12-24 | Active |
 | mermaid-cli-setup | 1.0.1 | 2026-12-06 | Active |
-| mermaid-uml | 1.1.0 | 2026-12-06 | Active |
+| mermaid-uml | 1.2.0 | 2026-12-25 | Active |
 | migration-patterns | 1.0.0 | 2026-03-17 | Active |
 | mobile-emulator-setup | 1.0.0 | 2026-11-20 | Active |
 | mutation-testing | 1.0.0 | 2026-03-17 | Active |
 | observability-setup | 1.0.0 | 2026-03-17 | Active |
 | playwright-explorer | 1.0.6 | 2026-12-14 | Active |
-| playwright-setup | 2.0.0 | 2026-04-25 | Active |
-| postgresql-integration | 2.0.0 | 2026-04-25 | Active |
+| playwright-setup | 3.0.0 | 2026-12-25 | Active |
+| postgresql-integration | 3.0.0 | 2026-12-23 | Active |
 | privacy-compliance | 1.0.0 | 2026-03-17 | Active |
-| property-based-testing | 1.0.0 | 2026-03-17 | Active |
-| railway-project-setup | 2.0.0 | 2026-04-25 | Active |
+| property-based-testing | 1.1.0 | 2026-12-22 | Active |
+| railway-project-setup | 3.0.0 | 2026-12-23 | Active |
 | react-native-android-setup | 1.1.0 | 2026-11-20 | Active |
-| render-project-setup | 2.0.0 | 2026-04-25 | Active |
+| render-project-setup | 2.1.0 | 2026-12-26 | Active |
 | resilience-patterns | 1.0.0 | 2026-04-01 | Active |
 | responsibility-gate | 1.0.4 | 2026-12-20 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
-| sinatra-setup | 2.0.0 | 2026-04-25 | Active |
-| spar-exocortex | 1.0.1 | 2026-05-18 | Active |
-| sqlite-integration | 2.0.0 | 2026-04-25 | Active |
+| sinatra-setup | 2.1.0 | 2026-12-22 | Active |
+| spar-exocortex | 1.1.0 | 2026-12-22 | Active |
+| sqlite-integration | 2.1.0 | 2026-12-22 | Active |
 | tdd-failure-recovery | 1.0.0 | 2026-04-02 | Active |
 | tdd-green-phase | 1.0.0 | 2026-04-01 | Active |
 | tdd-process | 1.0.0 | 2026-04-01 | Active |
 | tdd-red-phase | 1.0.0 | 2026-04-01 | Active |
-| tdd-refactor-coverage-audit | 1.6.0 | 2026-09-13 | Active |
+| tdd-refactor-coverage-audit | 1.7.0 | 2026-12-24 | Active |
 | tdd-refactor-phase | 1.0.0 | 2026-04-01 | Active |
 | test-scaffold | 1.3.0 | 2026-12-13 | Active |
-| test-writing-patterns | 1.0.0 | 2026-04-01 | Active |
+| test-writing-patterns | 2.0.0 | 2026-12-25 | Active |
 | vercel-project-setup | 2.1.0 | 2026-12-09 | Active |
 
 **Status Values:** Active, Deprecated, Archived
@@ -130,7 +132,7 @@ Skills use independent semantic versioning, decoupled from the framework version
 
 **Deployment Platform Skills:**
 - digitalocean-app-setup - DigitalOcean App Platform deployment with review apps
-- railway-project-setup - Railway deployment with Nixpacks and preview environments
+- railway-project-setup - Railway deployment with Railpack and preview environments
 - render-project-setup - Render deployment with Blueprints and preview environments
 - vercel-project-setup - Vercel deployment with preview deployments and edge functions
 
@@ -280,7 +282,7 @@ post-v0.90 hub upgrade).
 # Re-package skill  -- build-skill-packages.js <skill>
 # THEN regenerate skill-registry.json -- its checksum is a sha256 OF the zip,
 #   so regenerating the registry before the package records the previous
-#   zip hash and nothing fails loudly (#274)
+#   zip hash and nothing fails loudly
 # THEN regenerate SKILLS-manifest.json -- build-skills-manifest.js
 ```
 
@@ -297,7 +299,7 @@ post-v0.90 hub upgrade).
 # Re-package skill  -- build-skill-packages.js <skill>
 # THEN regenerate skill-registry.json -- its checksum is a sha256 OF the zip,
 #   so regenerating the registry before the package records the previous
-#   zip hash and nothing fails loudly (#274)
+#   zip hash and nothing fails loudly
 # THEN regenerate SKILLS-manifest.json -- build-skills-manifest.js
 ```
 
@@ -315,7 +317,7 @@ post-v0.90 hub upgrade).
 # Re-package skill  -- build-skill-packages.js <skill>
 # THEN regenerate skill-registry.json -- its checksum is a sha256 OF the zip,
 #   so regenerating the registry before the package records the previous
-#   zip hash and nothing fails loudly (#274)
+#   zip hash and nothing fails loudly
 # THEN regenerate SKILLS-manifest.json -- build-skills-manifest.js
 ```
 
@@ -645,7 +647,7 @@ When picking between `/engage-exocortex` and `/spar-exocortex` for an algorithmi
 | Axis | `/engage-exocortex` (cooperative) | `/spar-exocortex` (adversarial) |
 |---|---|---|
 | **Pattern** | Refract into N approaches in parallel; synthesize | Single baseline + attacker + challenger + execution + judge |
-| **Runtime requirement** | Runtime-light — Pattern 4 fallback available (Claude-inline orchestration when Node absent) | Execution-backed — at least one of Node 24+ **or** Python 3.x required for the execution-harness layer; no reasoning-only fallback for that layer |
+| **Runtime requirement** | Runtime-light — Pattern 4 fallback available (Claude-inline orchestration when Node absent) | Execution-backed — at least one of Node 24+ **or** Python 3.11+ (`python3`, `python` or `py -3`) required for the execution-harness layer; no reasoning-only fallback for that layer |
 
 `/spar-exocortex`'s value-add is the execution-backed validation: it cannot produce an output without running candidate implementations against the attacker's input. A problem whose target language has no adapter (initial release: JS/TS/Python) is out of scope for `/spar-exocortex` — use `/engage-exocortex` and document the limitation. The Pattern 4 *orchestration* layer of `/spar-exocortex` still has a fallback, but the execution layer is intrinsic.
 

@@ -1,10 +1,10 @@
 ---
 name: common-errors
-description: Diagnose and solve common beginner programming mistakes in Flask or Sinatra development with detailed explanations
+description: Diagnoses and explains common beginner mistakes in Flask and Sinatra development. Use when a learner reports an error message, a crash, a stack trace, or code that is not behaving as expected in a Flask or Sinatra app.
 type: educational
-version: "1.0.0"
+version: "1.1.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-03-17"
+lastUpdated: "2026-12-24"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [flask, sinatra, python, ruby]
@@ -13,26 +13,23 @@ copyright: "Rubrical Works (c) 2026"
 
 # Common Beginner Coding Errors
 
-This Skill helps beginners diagnose and fix the most common errors encountered when learning Flask or Sinatra web development.
-
-## When to Use This Skill
-
-Invoke this Skill when:
-- Beginner reports an error message
-- Code isn't working as expected
-- Application behavior seems wrong
-- User asks "Why isn't this working?"
-- Common patterns of mistakes are detected
-- Application crashes unexpectedly
-- Need help reading exception messages or stack traces
-- Framework-specific errors (Flask, Sinatra, Python, Ruby)
+Known pitfalls for beginners learning Flask or Sinatra web development, with the cause and fix for each.
 
 ## How to Use This Skill
 
-1. **Identify the error** from user's report
-2. **Find the matching error pattern** below
-3. **Apply the solution** with explanation
-4. **Verify the fix** worked
+1. Get the exact error text, the file and line, and what the learner was doing.
+2. Check the catalog below first, then the resource files:
+   - `resources/flask-errors.md` for Flask-specific errors
+   - `resources/sinatra-errors.md` for Sinatra-specific errors
+   - `resources/general-errors.md` for web-beginner pitfalls in either language
+3. When nothing matches, or several entries match, diagnose from the actual traceback and code. The catalog is a list of likely causes, not the only ones.
+4. Teach as well as fix: explain what caused the error, explain why the fix works, have the learner confirm it worked, then give one tip for avoiding it next time.
+
+The entries are notes for you. Phrase each explanation for this learner's editor, operating system and level. Keep commands, folder names and error strings exact.
+
+Teach the debugging loop along the way: read the error, find the line it names, form a guess, change one thing, test again.
+
+Tone: acknowledge what the learner worked out, treat bugs as a normal part of programming, and when an error repeats, ask them to recall the earlier fix before giving it.
 
 ## Common Errors by Category
 
@@ -40,57 +37,16 @@ Invoke this Skill when:
 
 #### Error: Changes Don't Appear When Refreshing Browser
 
-**Symptoms:**
-- Modified code but browser shows old version
-- Added new route but getting 404
-- Changed text but still seeing old text
+**Symptoms:** the browser shows the old version, a new route gives 404, or changed text does not change.
 
-**Diagnosis:**
-Ask the user:
-1. Did you save the file? (Check for unsaved indicator: ● or *)
-2. Did you restart the server? (Flask auto-reloads with debug=True, Sinatra doesn't)
-3. Are you editing the correct file?
+Check in this order:
 
-**Solutions:**
-
-**Solution 1: File Not Saved**
-```
-The most common beginner mistake!
-
-Steps to fix:
-1. Look at your editor's file tab
-2. See a dot (●) or asterisk (*)? File not saved!
-3. Press Ctrl+S (Windows/Linux) or Cmd+S (Mac)
-4. The indicator should disappear
-5. Now refresh browser
-
-Pro tip: Get in the habit - Edit → Save → Test → Repeat
-```
-
-**Solution 2: Server Not Restarted (Sinatra)**
-```
-Sinatra doesn't auto-reload by default.
-
-Steps to fix:
-1. Go to terminal where server is running
-2. Press Ctrl+C (stops the server)
-3. Run again: ruby app.rb
-4. Refresh browser
-
-Flask users: Make sure debug=True is set for auto-reload
-```
-
-**Solution 3: Browser Cache**
-```
-Sometimes browser shows cached (old) version.
-
-Hard refresh:
-- Windows/Linux: Ctrl + Shift + R
-- Mac: Cmd + Shift + R
-- Or: Ctrl+F5 (Windows)
-
-This forces browser to get fresh copy.
-```
+1. **File not saved** (the most common cause). An unsaved file shows a dot (●) or asterisk (*) on its editor tab. Save with Ctrl+S (Windows/Linux) or Cmd+S (Mac), then refresh.
+2. **Server not reloaded.**
+   - **Sinatra** does not reload code. Stop the server with Ctrl+C and run `ruby app.rb` again, or use `rerun` (see `resources/sinatra-errors.md`).
+   - **Flask** reloads only in debug mode. Start it with `flask --app app run --debug` (or `flask run --debug` when the file is `app.py`). A learner who starts with `python app.py` instead needs `app.run(debug=True)` inside `if __name__ == "__main__":`. That setting has no effect under `flask run`.
+3. **Wrong file.** Confirm the file being edited is the one the server runs.
+4. **Browser cache.** Hard refresh: Ctrl+Shift+R (Windows/Linux), Cmd+Shift+R (Mac).
 
 #### Error: Template Not Found
 
@@ -98,82 +54,45 @@ This forces browser to get fresh copy.
 - Flask: `TemplateNotFound: index.html`
 - Sinatra: `Errno::ENOENT: No such file or directory @ rb_sysopen - views/index.erb`
 
-**Cause:** Template file in wrong location or named incorrectly
+**Cause:** the template file is in the wrong folder or the folder is misnamed. Fix the folder, move the files, restart the server.
 
-**Solution:**
-
-**Flask:**
+**Flask** needs a folder named exactly `templates`:
 ```
-Flask requires templates in specific folder structure:
-
-Correct structure:
 my-project/
 ├── app.py
-└── templates/      ← Must be named exactly "templates"
-    └── index.html  ← Your HTML files here
-
-Common mistakes:
-✗ template/    (missing 's')
-✗ Templates/   (wrong capitalization)
-✗ html/        (wrong folder name)
-✗ index.html in project root (not in templates/)
-
-Fix:
-1. Create folder named exactly: templates
-2. Move HTML files into templates/
-3. Restart server
+└── templates/
+    └── index.html
 ```
+Common mistakes: `template/` (missing 's'), `Templates/` (capitalized), `html/`, or `index.html` left in the project root.
 
-**Sinatra:**
+**Sinatra** needs a folder named exactly `views`:
 ```
-Sinatra requires views folder:
-
-Correct structure:
 my-project/
 ├── app.rb
-└── views/         ← Must be named exactly "views"
-    └── index.erb  ← Your ERB templates here
-
-Common mistakes:
-✗ Views/       (wrong capitalization)
-✗ templates/   (wrong folder name)
-✗ index.erb in project root
-
-Fix:
-1. Create folder named exactly: views
-2. Move .erb files into views/
-3. Restart server
+└── views/
+    └── index.erb
 ```
+Common mistakes: `Views/` (capitalized), `templates/`, or `index.erb` left in the project root.
 
 ### 2. Python-Specific Errors
 
 #### Error: IndentationError
 
-**Error message:**
+**Error messages:**
 ```
-IndentationError: expected an indented block
+IndentationError: expected an indented block after function definition on line 1
 IndentationError: unindent does not match any outer indentation level
 ```
+Since Python 3.10 the first message names the statement and line that needs the indented block. Older versions print only `IndentationError: expected an indented block`.
 
-**Cause:** Python cares about spaces/tabs at start of lines
+**Cause:** Python groups code by indentation, where other languages use `{ }` braces. Usually the body of a block is not indented, tabs and spaces are mixed, or one line uses 2 spaces where the rest use 4.
 
-**Explanation for beginners:**
-```
-Python uses indentation (spaces) to group code.
-Other languages use { } braces, Python uses spaces.
-
-Think of it like organizing an outline:
-- Main topic
-    - Subtopic (indented 4 spaces)
-    - Another subtopic (same indent level)
-```
-
-**Examples:**
+**Analogy for beginners:** indentation works like an outline, where subtopics sit one level in from their topic.
 
 **Wrong:**
 ```python
 def my_function():
-print("hello")  # ✗ Not indented!
+print("hello")  # ✗ Not indented
 ```
 
 **Right:**
@@ -182,100 +101,38 @@ def my_function():
     print("hello")  # ✓ Indented 4 spaces
 ```
 
-**Wrong:**
-```python
-if user_name:
-    print("Hello")
-  print("Welcome")  # ✗ Wrong indent (2 spaces vs 4)
-```
-
-**Right:**
-```python
-if user_name:
-    print("Hello")
-    print("Welcome")  # ✓ Both 4 spaces
-```
-
-**Solution:**
-```
-1. Use 4 spaces for each indentation level (Python standard)
-2. Don't mix tabs and spaces
-3. Configure editor to insert 4 spaces when you press Tab
-4. Check that all lines in a block have same indentation
-
-Most editors have "Show Whitespace" option - turn it on!
-```
+**Fix:** use 4 spaces per level, never mix tabs and spaces, set the editor to insert 4 spaces for Tab, and turn on the editor's "Show Whitespace" option to see the mismatch.
 
 #### Error: ModuleNotFoundError: No module named 'flask'
 
 **Error message:**
 ```
 ModuleNotFoundError: No module named 'flask'
-ImportError: No module named flask
 ```
 
-**Cause:** Flask not installed OR virtual environment not activated
+**Cause:** the virtual environment is not activated, or Flask is not installed in it.
 
-**Diagnosis Steps:**
-```
-Ask user:
-1. Do you see (venv) at start of terminal prompt?
-2. If yes: Flask might not be installed
-3. If no: Virtual environment not activated
-```
+First establish the learner's operating system, shell and the name of their environment folder (`venv` below). Then check in this order:
 
-**Solution 1: Virtual Environment Not Activated**
-```
-Most common cause for beginners!
+1. **Is the environment active?** An active environment shows its name at the start of the prompt: `(venv) C:\Projects\my-app>`. If it is missing, activate it:
 
-Look at terminal prompt:
-✗ Wrong:  C:\Projects\my-app>
-✓ Correct: (venv) C:\Projects\my-app>
+   | Shell | Command |
+   |-------|---------|
+   | Mac/Linux | `source venv/bin/activate` |
+   | Windows cmd | `venv\Scripts\activate` |
+   | Windows PowerShell | `venv\Scripts\Activate.ps1` |
+   | Git Bash on Windows | `source venv/Scripts/activate` |
 
-Fix:
-Windows: venv\Scripts\activate
-Mac/Linux: source venv/bin/activate
+   If PowerShell refuses to run the script, its execution policy is blocking it; use cmd, or allow scripts for the current user.
 
-After activation, you should see (venv) appear.
-Then try running your app again.
-```
+2. **Which Python is running?** Check with `python --version` and `which python` (Mac/Linux) or `where python` (Windows). On some systems the command is `python3` or `py`.
+   ```
+   ✓ .../my-project/venv/Scripts/python.exe
+   ✗ C:/Python3xx/python.exe  (system Python; xx is the version)
+   ```
+   If it is the system Python, close the terminal, reopen it in the project folder and activate again.
 
-**Solution 2: Flask Not Installed**
-```
-If (venv) IS shown but still getting error:
-
-1. Verify activation: pip --version
-   Should show path inside venv folder
-
-2. Install Flask:
-   pip install flask
-
-3. Verify installation:
-   pip list | grep -i flask  (Mac/Linux)
-   pip list | findstr /i flask  (Windows)
-
-4. Should see Flask in the list now
-```
-
-**Solution 3: Running Wrong Python**
-```
-You might have multiple Python installations.
-
-Check which Python you're using:
-python --version
-which python  (Mac/Linux)
-where python  (Windows)
-
-Should point to venv folder:
-✓ .../my-project/venv/Scripts/python.exe
-✗ C:/Python39/python.exe  (system Python)
-
-If wrong Python:
-1. Make sure venv activated (see Solution 1)
-2. Close and reopen terminal
-3. Navigate to project folder
-4. Activate venv again
-```
+3. **Is Flask installed in it?** Install with `python -m pip install flask`, which installs into the interpreter in use. Verify with `python -m pip list` and look for Flask.
 
 ### 3. Ruby/Sinatra-Specific Errors
 
@@ -286,173 +143,102 @@ If wrong Python:
 NameError: uninitialized constant Sinatra
 ```
 
-**Cause:** Sinatra gem not installed or not loaded
+**Cause:** the Sinatra gem is not installed or not loaded.
 
-**Solution:**
-```
-Step 1: Check if Sinatra installed
-bundle list | grep sinatra
-
-If not listed:
-1. Check Gemfile exists with:
+1. **Check the Gemfile.** Sinatra 4 needs a server alongside it, so the Gemfile lists three gems:
+   ```ruby
    gem 'sinatra'
-2. Run: bundle install
-3. Verify: bundle list shows sinatra
+   gem 'rackup'
+   gem 'puma'
+   ```
+   Run `bundle install`, then confirm with `bundle list`. Without Bundler: `gem install sinatra rackup puma`.
+2. **Check the require.** The file must start with `require 'sinatra'`.
+3. **Run through Bundler:** `bundle exec ruby app.rb`, not `ruby app.rb`, so the gems in the Gemfile are the ones loaded.
 
-Step 2: Check require statement
-File must start with:
-require 'sinatra'
+#### Error: Sinatra could not start, the required gems weren't found!
 
-Step 3: Run with bundler
-Instead of: ruby app.rb
-Use: bundle exec ruby app.rb
+**Cause:** only the `sinatra` gem is installed. Since Sinatra 4, starting the server with `ruby app.rb` also needs `rackup` and a server gem.
 
-This ensures bundler loads the correct gems.
-```
+**Fix:** `bundle add rackup puma` (or `gem install rackup puma` without Bundler), then start the app again.
 
 ### 4. Route/URL Errors
 
 #### Error: 404 Not Found
 
-**Symptoms:**
-- Visiting route shows "Not Found" or 404 error
-- URL works in one route but not another
+**Symptoms:** a URL shows "Not Found", or one route works and another does not.
 
-**Common Causes:**
+Check in this order:
 
-**Cause 1: Typo in URL**
-```
-Code defines:    @app.route('/about')
-Browser visits:  http://localhost:5000/abotu  ← Typo!
-Result:          404 Not Found
-
-Fix: Check spelling in both code and browser
-Routes are case-sensitive: /About ≠ /about
-```
-
-**Cause 2: Route Not Defined**
-```
-You're visiting a URL that doesn't exist in code.
-
-Example:
-- Code has: @app.route('/')
-- Trying to visit: /about
-- Result: 404 (because /about doesn't exist)
-
-Fix: Add the route to your code!
-
-Flask:
-@app.route('/about')
-def about():
-    return "About page"
-
-Sinatra:
-get '/about' do
-  "About page"
-end
-```
-
-**Cause 3: Wrong HTTP Method**
-```
-Common with forms.
-
-Code expects:    POST /add
-Form sends:      GET /add
-Result:          405 Method Not Allowed
-
-Flask fix:
-@app.route('/add', methods=['GET', 'POST'])
-
-Sinatra fix:
-post '/add' do
-  # Handle POST only
-end
-
-get '/add' do
-  # Handle GET only
-end
-```
+1. **Typo or case.** Compare the URL in the browser with the route in the code. Routes are case-sensitive: `/About` ≠ `/about`.
+2. **Route not defined.** The URL has no matching route. Add one:
+   ```python
+   @app.route('/about')
+   def about():
+       return "About page"
+   ```
+   ```ruby
+   get '/about' do
+     "About page"
+   end
+   ```
+3. **Wrong HTTP method** (common with forms). A form that sends POST to a GET-only route gets `405 Method Not Allowed` in Flask and a 404 in Sinatra.
+   - Flask: `@app.route('/add', methods=['GET', 'POST'])`
+   - Sinatra: define a `post '/add' do ... end` block; `get` and `post` are separate routes.
 
 ### 5. Server Errors
 
 #### Error: Address Already in Use
 
 **Error messages:**
-- Flask: `OSError: [Errno 48] Address already in use`
+- Flask on Linux: `OSError: [Errno 98] Address already in use`
+- Flask on macOS: `OSError: [Errno 48] Address already in use`
+- Flask on Windows: `OSError: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions`
 - Sinatra: `Address already in use - bind(2)`
 
-**Cause:** Port (5000 or 4567) already being used by another process
+**Cause:** another program already holds the port (5000 for Flask, 4567 for Sinatra). Only one program can listen on a port at a time, like one occupant per door.
 
-**Explanation:**
-```
-Think of ports like doors:
-- Only one program can use a door at a time
-- If door is occupied, new program can't use it
-- Flask uses door 5000, Sinatra uses 4567
-```
+Work through these in order. Use the app's own port in the commands.
 
-**Solution 1: Find and Stop the Other Server**
-```
-You probably have the server running in another terminal.
+1. **The learner's own server is still running.** Look for another terminal running it and press Ctrl+C there.
 
-Steps:
-1. Look for other terminal windows
-2. Find one with server running
-3. Press Ctrl+C there to stop it
-4. Try starting your server again
-```
+2. **macOS: AirPlay Receiver holds port 5000.** On macOS Monterey and later the system uses port 5000, so the error appears with no other server running. Killing that process does not help because macOS restarts it. Either turn off "AirPlay Receiver" in System Settings, or change port (step 4).
 
-**Solution 2: Kill the Process (if you closed terminal)**
+3. **A leftover process holds the port.** Follow this sequence exactly, and kill only a process confirmed to be the learner's own server:
 
-**Mac/Linux:**
-```bash
-# Find process using port 5000
-lsof -i :5000
+   **Mac/Linux:**
+   ```bash
+   lsof -i :5000        # the COMMAND column names the process
+   kill <PID>           # only if COMMAND is the learner's python or ruby
+   ```
 
-# Kill it (replace PID with actual process ID)
-kill <PID>
-```
+   **Windows:**
+   ```bash
+   netstat -ano | findstr :5000        # the last column is the PID
+   tasklist /FI "PID eq <PID>"         # shows the process name
+   taskkill /PID <PID>                 # only if it is the learner's python or ruby
+   ```
+   Add `/F` to `taskkill` only if the process does not exit. If the process is anything else, leave it and change port.
 
-**Windows:**
-```bash
-# Find process using port 5000
-netstat -ano | findstr :5000
-
-# Kill it (replace PID)
-taskkill /PID <PID> /F
-```
-
-**Solution 3: Use Different Port**
-
-**Flask:**
-```python
-if __name__ == '__main__':
-    app.run(debug=True, port=5001)  # Use port 5001 instead
-```
-
-**Sinatra:**
-```ruby
-set :port, 4568  # Use port 4568 instead
-```
+4. **Use a different port.**
+   - Flask: `flask run --port 5001`, or `app.run(debug=True, port=5001)` for an app started with `python app.py`
+   - Sinatra: `set :port, 4568`
 
 ### 6. Function/Route Errors
 
 #### Error: Nothing Returned from Route
 
 **Symptoms:**
-- Blank page in browser
-- Error about None/nil being returned
+- Flask: a 500 error page with `TypeError: The view function for 'home' did not return a valid response. The function either returned None or ended without a return statement.`
+- Sinatra: a blank page. A block that ends in `nil` sends an empty response and raises no error.
 
-**Cause:** Route function doesn't return anything
-
-**Examples:**
+**Cause:** the route function does not return anything. A route must return what the browser should receive: an HTML string, a rendered template, a redirect or JSON.
 
 **Flask - Wrong:**
 ```python
 @app.route('/')
 def home():
     notes = get_notes()
-    # Forgot to return something!
+    # No return
 ```
 
 **Flask - Right:**
@@ -460,14 +246,14 @@ def home():
 @app.route('/')
 def home():
     notes = get_notes()
-    return render_template('index.html', notes=notes)  # ✓ Returns template
+    return render_template('index.html', notes=notes)
 ```
 
 **Sinatra - Wrong:**
 ```ruby
 get '/' do
   @notes = get_notes
-  # Nothing here means it returns nil
+  # The block's last value is nil
 end
 ```
 
@@ -475,118 +261,6 @@ end
 ```ruby
 get '/' do
   @notes = get_notes
-  erb :index  # ✓ Returns template
+  erb :index
 end
-```
-
-**Explanation:**
-```
-Routes MUST return something to send to browser:
-- HTML string
-- Template rendering
-- Redirect
-- JSON data
-
-If nothing returned, Flask returns None, Sinatra returns nil.
-Browser gets empty response.
-```
-
-## Error Diagnosis Process
-
-When user reports an error:
-
-### Step 1: Get Complete Error Information
-```
-Ask for:
-1. Exact error message (full text, not summary)
-2. Which file/line number
-3. What they were trying to do
-4. Output from terminal
-```
-
-### Step 2: Identify Error Category
-```
-Look for keywords:
-- "IndentationError" → Python indentation
-- "TemplateNotFound" → File location
-- "ModuleNotFoundError" → Import/installation
-- "404" → Route/URL problem
-- "Address already in use" → Port conflict
-- "NameError" → Missing variable/constant
-```
-
-### Step 3: Guide to Solution
-```
-1. Explain what caused the error (use analogies)
-2. Show exact steps to fix
-3. Explain why fix works (learning opportunity)
-4. Have user verify fix worked
-```
-
-### Step 4: Teach Prevention
-```
-After fixing, explain:
-- How to avoid this error in future
-- What to look for
-- Best practices
-
-Example: "To prevent this, always save files before testing"
-```
-
-## Additional Resources
-
-For framework-specific errors:
-- See `resources/flask-errors.md` for Flask-specific issues
-- See `resources/sinatra-errors.md` for Sinatra-specific issues
-- See `resources/general-errors.md` for language-agnostic issues
-
-## Debugging Mindset for Beginners
-
-Teach users this process:
-
-```
-1. Read the Error
-   - Don't panic!
-   - Error messages are helpful, not scary
-   - They tell you exactly what's wrong
-
-2. Find the Location
-   - Error shows file and line number
-   - Look at that specific line
-
-3. Form a Hypothesis
-   - What might be wrong?
-   - Does code match examples?
-   - Are names spelled correctly?
-
-4. Test the Hypothesis
-   - Make one small change
-   - Test if it works
-   - If not, try something else
-
-5. Learn from It
-   - You'll remember this error
-   - You're building debugging skills
-   - Every developer goes through this!
-```
-
-## Encouragement Messages
-
-When user fixes error themselves:
-```
-"Excellent debugging! You found and fixed it yourself.
-That's a valuable skill you're building!"
-```
-
-When user struggles:
-```
-"Bugs are normal - even experienced developers deal with them daily.
-The process of finding and fixing errors makes you a better developer.
-Let's solve this together!"
-```
-
-When same error happens again:
-```
-"This error again? Perfect! Now you'll remember it even better.
-Repetition is how we learn. What was the fix last time?"
 ```

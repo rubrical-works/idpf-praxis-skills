@@ -1,11 +1,11 @@
 ---
 name: tdd-refactor-coverage-audit
-description: Audit newly added source files for paired tests during the TDD refactor phase. JSON-driven language conventions (TypeScript, JavaScript, Svelte, Vue, Python, Go, Rust, Ruby, Elixir, Java, Dart, GDScript, C#) with optional project overrides. Advisory only — never blocks the TDD gate.
+description: Audits newly added source files for paired tests during the TDD refactor phase. JSON-driven language conventions (TypeScript, JavaScript, Svelte, Vue, Python, Go, Rust, Ruby, Elixir, Java, Dart, GDScript, C#) with optional project overrides. Advisory only — never blocks the TDD gate. Use when a TDD cycle reaches the refactor phase, when checking whether new source files have tests, or when extending test pairing conventions for a language or project layout.
 type: reference
 disable-model-invocation: true
-version: "1.6.0"
+version: "1.7.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-09-13"
+lastUpdated: "2026-12-24"
 license: Complete terms in LICENSE.txt
 category: testing
 relevantTechStack: [tdd, testing]
@@ -13,54 +13,44 @@ defaultSkill: true
 copyright: "Rubrical Works (c) 2026"
 ---
 # TDD Refactor Coverage Audit
-Companion to `tdd-process` and `tdd-refactor-phase`. Audits whether source files added since a reference commit have paired tests. **Advisory only** — never blocks the TDD gate.
+Companion to `tdd-process` and `tdd-refactor-phase`: audits, via a bundled JSON conventions file, whether source files added since a reference commit have paired tests. **Advisory only**: warnings never block the TDD gate.
 ## Runtime Requirements
-Applies the **No-Runtime Fallback Pattern** (`SKILL-DEVELOPMENT-GUIDE.md`):
+**No-Runtime Fallback Pattern** (`SKILL-DEVELOPMENT-GUIDE.md` → No-Runtime Fallback Pattern); preflight chooses the path:
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node 24+ on `PATH` | Invokes `scripts/test-coverage-audit.js` — deterministic, convention-JSON-driven pairing check. |
-| **Fallback** | None (Claude inline) | Reads `resources/test-coverage-conventions.json`, runs `git diff --name-status --diff-filter=A <sha>..HEAD` via Bash, applies the same rules, emits equivalent warnings. |
-Both preserve the **advisory-output contract**. Structural fields (`newSources`, `pairedSources`, `missingTests[]`, `undetermined[]`, `undeterminedCount`, `classes`, `coverage`, `diagnostics.unrecognizedExtensions`) and advisory-only semantics are identical; only prose formatting may differ.
+| **Primary (default)** | Node 24+ on `PATH` | Runs `scripts/test-coverage-audit.js`: deterministic, sub-second pairing check driven by the conventions JSON. |
+| **Fallback** | None (Claude inline) | Claude applies the same rules by hand (`git diff` + conventions JSON), emits the same fields. |
+Both emit the same structural fields (`newSources`, `pairedSources`, `missingTests[]`, `undetermined[]`, `undeterminedCount`, `classes`, `coverage`, `diagnostics`); only formatting may differ (key order, indentation).
 ### Preflight
-1. `node --version` available?
-2. **Yes (primary):** invoke per "Invocation". Done.
-3. **No (fallback):** surface the Pattern 4 diagnostic — *"This audit pairs newly added source files with their expected test files using language conventions. The Node script is the primary path; without Node, Claude can perform the same pairing inline by reading the convention JSON + running `git diff` via the Bash tool. The result is structurally equivalent and remains advisory. Or install Node 24+ for the deterministic primary path."* Then run the **Fallback Procedure**.
+1. **Check Node:** `node --version` available?
+2. **If yes (primary path):** invoke the script per "Invocation" below. Done.
+3. **If no (fallback path):** Surface the Pattern 4 diagnostic — *"This audit pairs newly added source files with their expected test files using language conventions. The Node script is the primary path; without Node, Claude can perform the same pairing inline by reading the convention JSON + running `git diff` via the Bash tool. The result is structurally equivalent and remains advisory. Or install Node 24+ for the deterministic primary path."* Then execute the **Fallback Procedure**.
 ### Fallback Procedure
-1. **Read the convention JSON:** `Skills/tdd-refactor-coverage-audit/resources/test-coverage-conventions.json`. Defines `languages` (→ `sourceExtensions[]`, `testPatterns[]`, optional `excludePatterns`, `inlineTests`), `excludePaths[]`, `ignoredSourcePatterns[]`, `minTestCoverageRatio` (default 0).
-2. **Read the project override:** `framework-config.json` at project root. If a `testCoverageAudit` block exists, merge over the bundled convention — `additionalLanguages` added to `languages`, `ignoredSourcePatterns` unioned, `excludePaths` is concatenated, `minTestCoverageRatio` overridden when present.
-3. **Enumerate added files:** `git diff --name-status --diff-filter=A <since-commit>..HEAD` via Bash. Leading `A\t` marks added files.
-4. **For each added file:**
-   - Skip if it matches any `excludePaths` glob. If the skipped file is **test-shaped** (matches some language's test-shape globs — `testPatterns` with `{dir}` and `{stem}` opened), append `{ file, rule: "excludePaths" }` to `skippedTestFiles[]`. The only rule that skips a test file.
-   - If test-shaped, it is a test: classify it (4b, 4c) and go to the next file. `ignoredSourcePatterns` does not apply to it.
-   - Skip if it matches any `ignoredSourcePatterns` glob.
-   - Detect language by extension against `sourceExtensions`. Skip if no match.
-   - Skip if it matches the language's `excludePatterns`.
-   - Skip if the file is **itself a test**: substitute `{dir}` with its own directory and `{stem}` with `*` in each `testPatterns` entry, then glob-match the file against the results. A match means it is a test, excluded from the source set before being counted. `{stem}` must stay open — a fully expanded candidate can never match, since the stem of `foo.test.js` is `foo.test`, yielding `foo.test.test.js`.
-   - Substitute `{stem}` (filename without extension) and `{dir}` (relative directory) into each `testPatterns` entry; check whether any expanded path exists (Bash `test -f` or Read).
-   - For `inlineTests: true` (Rust), also read the source and check for an inline `#[cfg(test)]` block; if present, count as paired.
-   - If nothing pairs, choose between two findings. Search the project for any file matching the language's test-shape globs — `testPatterns` with `{dir}` replaced by any directory and `{stem}` by any filename. None anywhere → the layout is not expressible by these conventions: append to `undetermined[]` with file, language, and the candidates `checked`. Otherwise the convention is in use and this source simply lacks a test: append to `missingTests[]` with file, language, and the `expected` patterns. Search once per language, not once per file.
-4b. **Read flow declarations.** For each test file in a `classes.flow` location, read its **leading comment block only** and collect the grammar's tags — `@covers <issue-or-ac-ref>` (repeatable) and `@flow <name>`. A spec with at least one tag is declared and pairs to what it names; one with none is undeclared and is reported by path with a hint; a recognised tag carrying no value is malformed and is reported without halting.
-4c. **Read contract declarations.** For each test file in a language declaring `classes.contract`, read the same leading comment block and collect `@subject <path-or-name>` (repeatable). A test with at least one `@subject` is a contract test — this decides the class, unlike the flow tags, which only pair a spec whose location already decided it. Flow wins where both apply. A `@subject` containing a separator or ending in an extension is resolved against the project root and listed under `missingSubjects` when absent; any other value is a name and is never checked.
-5. **Emit output:** `newSources`, `pairedSources`, `missingTests[]`, `undetermined[]`, `undeterminedCount`, `classes` (`module` with `sources`/`paired`/`unpaired` and `coverage` only when `sources` is above 0; `flow` with `declared`/`undeclared`; `contract` with `declared` — the total — plus `byTag`, `byExempt`, `declarations: [{ file, subjects[] }]` and `missingSubjects: [{ file, subject }]`) — classify each test file **before** source detection, since a language's `excludePatterns` reject its own test shapes, and treat a spec in a `classes.flow` location as a flow spec pairing nothing by stem — `diagnostics.unrecognizedExtensions` (extension → count for files no language entry claimed, `"(none)"` for extensionless, `{}` when none), `diagnostics.skippedTestFiles` (`[{ file, rule }]` for test files skipped before classification, `[]` when none), `coverage` (`pairedSources / (pairedSources + missingTests.length)`, or `1.0` when that denominator is `0` — undetermined excluded), `minTestCoverageRatio`. JSON or prose; advisory only — do not halt the workflow.
+Without Node, audit inline, following the order-dependent steps as numbered.
+1. **Read the conventions:** `.claude/skills/tdd-refactor-coverage-audit/resources/test-coverage-conventions.json` (`resources/` beside this file). It defines `languages` (each with `sourceExtensions[]`, `testPatterns[]`, optional `excludePatterns`, `inlineTests`, `pairingScope`, `classes`), `excludePaths[]`, `ignoredSourcePatterns[]`, `flowAnnotation`, `contractAnnotation`, `minTestCoverageRatio` (default 0).
+2. **Merge the project override.** If `framework-config.json` at the project root has a `testCoverageAudit` block: `additionalLanguages` entries go **ahead of** bundled ones (a bundled key replaces that entry), `ignoredSourcePatterns` is unioned with the bundled list, `excludePaths` concatenated onto it, `minTestCoverageRatio` taken when present. Then the **first** entry in that order claiming a file's extension is its language. An entry whose every extension is claimed ahead of it goes in `diagnostics.unreachableLanguageEntries` as `{ name, shadowedBy }`.
+3. **List added files:** `git diff --name-status --diff-filter=A <since-commit>..HEAD`.
+4. **For each added file, in this order:**
+   1. Matches an `excludePaths` glob → skip. If **test-shaped** (matches some language's `testPatterns` with `{dir}` and `{stem}` opened to anything), add `{ file, rule: "excludePaths" }` to `diagnostics.skippedTestFiles`.
+   2. Test-shaped → a test, not a source: classify and go to next file; `ignoredSourcePatterns` does not apply.
+      - In one of its language's `classes.flow.locations` → **flow**. Read only its **leading comment block** for `@covers <ref>` (repeatable) and `@flow <name>`: at least one tag → `flow.declared` with `{ file, covers[], flow }`; none → `flow.undeclared` with `{ file, hint }`.
+      - Else leading comment block carries `@subject <path-or-name>` (repeatable) → **contract**, counted `byTag`; or matches a `classes.contract.exempt` glob → contract, counted `byExempt`. A `@subject` containing a separator or ending in an extension is a path: if absent under the project root, add `{ file, subject }` to `missingSubjects`.
+      - Else → **module**.
+      - A recognised tag with no value goes in `diagnostics.malformedAnnotations` as `{ file, text }`.
+   3. Matches an `ignoredSourcePatterns` glob → skip.
+   4. No language claims its extension → count it in `diagnostics.unrecognizedExtensions` (`"(none)"` for no extension), skip.
+   5. Matches one of its language's `excludePatterns` → skip.
+   6. **Itself a test** (matches a `testPatterns` entry with `{dir}` set to its own directory, `{stem}` to `*`) → skip. Keep `{stem}` open: the stem of `foo.test.js` is `foo.test`, so an expanded candidate would be `foo.test.test.js`.
+   7. A source: count in `newSources` and pair it.
+      - `pairingScope: directory` → paired when **any** file in its own directory matches the language's test shape.
+      - Otherwise substitute `{stem}` (filename without extension) and `{dir}` (source's relative directory) into each `testPatterns` entry; paired when a result exists. A result with `*` or `**` is a glob: match against project files (Glob tool or `git ls-files`), not `test -f`. A file in a flow location never pairs a source by stem.
+      - `inlineTests: true` (Rust) → also paired when the source contains `#[cfg(test)]` or `mod tests {`.
+      - Not paired → hold as unpaired, with candidates checked.
+5. **Settle unpaired sources, once per language, after the loop.** If no test-shaped file of that language exists anywhere in the project, **or** no source of that language paired this run, the conventions cannot express the layout: all its unpaired sources go in `undetermined[]` as `{ file, language, checked }`. Otherwise each goes in `missingTests[]` as `{ file, language, expected }`.
+6. **Emit the Output table fields** as JSON or prose: `newSources`, `pairedSources`, `missingTests[]`, `undetermined[]`, `undeterminedCount`, `classes`, `coverage` (`pairedSources / (pairedSources + missingTests.length)`, `1.0` when that denominator is `0`), `minTestCoverageRatio`, `diagnostics`. Advisory only — do not halt the workflow.
 ## When to Use
-- REFACTOR phase of a TDD cycle, after the GREEN gate
-- A deterministic check for "did this cycle add source files without tests?"
-- Extending pairing conventions for a new language without writing code
-## Self-Contained
-```
-.claude/skills/tdd-refactor-coverage-audit/
-├── SKILL.md
-├── LICENSE.txt
-├── resources/
-│   ├── test-coverage-conventions.json          # language conventions
-│   └── test-coverage-conventions-schema.json   # JSON Schema (Draft 2020-12)
-├── scripts/
-│   └── test-coverage-audit.js                  # pure Node, zero deps
-└── tests/
-    ├── fixtures/{valid,invalid}-conventions.json
-    └── test-coverage-audit.test.js
-```
-No dependency on `.claude/scripts/shared/`, `.claude/metadata/`, or any framework-hub path. Drop into any project's `.claude/skills/`.
+- After GREEN in the TDD REFACTOR phase, to check for source files added without tests
+- Extending pairing conventions for a new language without code
 ## Invocation
 ```bash
 node .claude/skills/tdd-refactor-coverage-audit/scripts/test-coverage-audit.js \
@@ -68,11 +58,13 @@ node .claude/skills/tdd-refactor-coverage-audit/scripts/test-coverage-audit.js \
 ```
 | Flag | Description |
 |------|-------------|
-| `--since-commit <sha>` | Compare against this commit (required unless `--config-only`) |
-| `--config-only` | Print resolved config and exit |
+| `--since-commit <sha>` | Comparison commit (required unless `--config-only`) |
+| `--config-only` | Print resolved config (conventions + overrides, precedence order) and exit |
 | `--project-root <path>` | Override project root (default: `git rev-parse --show-toplevel`) |
 | `-h`, `--help` | Show usage |
+Pure Node, no dependencies; reads nothing outside the skill directory and the audited project.
 ## Output
+JSON to stdout:
 ```json
 {
   "ok": true,
@@ -95,13 +87,16 @@ node .claude/skills/tdd-refactor-coverage-audit/scripts/test-coverage-audit.js \
   "undeterminedCount": 1,
   "classes": {
     "module": { "sources": 5, "paired": 3, "unpaired": 1, "coverage": 0.75 },
-    "flow": { "declared": 0, "undeclared": 2 },
-    "contract": { "declared": 1 }
+    "flow": { "declared": 1, "undeclared": 1, "declarations": [], "undeclaredSpecs": [] },
+    "contract": { "declared": 1, "byTag": 1, "byExempt": 0, "declarations": [], "missingSubjects": [] }
   },
   "coverage": 0.75,
   "minTestCoverageRatio": 0,
   "diagnostics": {
-    "unrecognizedExtensions": { ".vue": 82, "(none)": 3 }
+    "unrecognizedExtensions": { ".kt": 82, "(none)": 3 },
+    "unreachableLanguageEntries": [],
+    "malformedAnnotations": [],
+    "skippedTestFiles": []
   }
 }
 ```
@@ -109,83 +104,79 @@ node .claude/skills/tdd-refactor-coverage-audit/scripts/test-coverage-audit.js \
 |-------|---------|
 | `ok` | `true` if the audit ran cleanly; `false` only on schema/git errors. |
 | `newSources` | Newly added source files matched by some language. |
-| `pairedSources` | Count with at least one matching test file. |
+| `pairedSources` | Those with at least one matching test file. |
 | `missingTests[]` | Per-file warnings with the patterns checked. |
-| `undetermined[]` | Per-file `{ file, language, checked }` where the language was detected but no `testPatterns` entry can express the layout. **Not** a missing test. |
+| `undetermined[]` | `{ file, language, checked }` for sources whose language was detected but whose layout the conventions cannot read. **Not** a missing test. |
 | `undeterminedCount` | Length of `undetermined[]`. |
-| `coverage` | `pairedSources / (pairedSources + missingTests.length)` — 1.0 when that denominator is 0. Undetermined sources are excluded, so the ratio describes only files the audit understood. |
-| `minTestCoverageRatio` | Optional project floor (advisory). |
-| `diagnostics` | Container for what the audit could **not** account for. Always present. |
-| `diagnostics.unrecognizedExtensions` | Extension → count for changed files whose extension matched no language entry. Extensionless files count under `"(none)"`. Always present; `{}` when all recognized. |
-| `diagnostics.unreachableLanguageEntries` | `{ name, shadowedBy }` per language entry no file can reach, every extension being claimed ahead of it. Always present; `[]` when none. See **Which entry claims a file**. |
-| `diagnostics.skippedTestFiles` | `{ file, rule }` per test file skipped before classification. `rule` is always `excludePaths`, the one rule that skips a test file; skipped sources are not listed. Always present; `[]` when none. See **Skip lists and test classification**. |
-| `classes` | The three test classes, each with its **own** denominator. Always present. |
-| `classes.module` | `sources` / `paired` / `unpaired` for stem-paired tests; same numbers as the legacy top-level fields. **`coverage` appears only when `module.sources` is above 0** — a language with no module sources has nothing to divide, so no division is performed rather than reporting a misleading `0%`. |
-| `classes.flow` | `declared` / `undeclared` for specs in a `classes.flow` location. |
-| `classes.contract` | `declared` for tests matching the contract class's `exempt` globs. A contract test is never listed as an orphan. |
-**The legacy top-level fields carry the module class and are unchanged.** A consumer reading only `newSources`, `pairedSources`, `coverage` and `missingTests[]` sees exactly what it saw before — which is what makes the three-class output a minor release rather than a migration.
-> **What decides `undetermined` (#295).** Judged on **location**, not test naming. Rule: files shaped like this language's tests exist **and** no source of this language paired anywhere in the project. Both halves matter — a project pairing somewhere understands its own layout, so an unpaired source there is genuinely missing a test. Previously the check asked only whether a test-shaped file existed anywhere; `{dir}` opens to `**`, so nine of ten bundled languages yield a location-blind glob (`**/*.test.js`) and a mirror-layout project reported `coverage: 0.0` while a project with no tests reported `1.0` — each population got the other's verdict. Only `elixir`, carrying no `{dir}`, was unaffected. Known imprecision: a monorepo pairing in one package and not another reports `missingTests` for the unreachable package; sharpening needs per-subtree classification.
-> **`coverage` changed meaning (#285).** Formerly `pairedSources / newSources`. A project whose layout the bundled patterns cannot express now reports `1.0` alongside a non-empty `undetermined[]` instead of a depressed figure and impossible expected paths. Callers comparing `coverage` to a floor must also read `undeterminedCount`: a perfect score beside a non-empty `undetermined[]` means the layout was not understood, not that the project is fully tested.
-> **`unrecognizedExtensions` is the other half of reading `coverage` honestly (#299).** `undeterminedCount` guards a falsely *low* score; this guards a falsely *high* one. A file whose extension matches no language entry never enters `newSources`, `pairedSources` or the `coverage` denominator, so a Vue project with 80 untested components and 2 tested utilities reports `coverage: 1.0`. **Callers comparing `coverage` to a floor must read both** — a perfect score means "of the files I understood". It is also the language backlog ordered by evidence: `".vue": 82` says what to add next.
-> **Everything unrecognized is reported; nothing suppressed (#299 AC7).** A suppression list for known-non-source extensions (`.md`, `.json`, `.lock`, `.png`) was considered and **rejected** — it goes stale and can only hide a row someone wanted. Two skips are **not** reported, both recorded decisions rather than gaps: `ignoredSourcePatterns` matches, and files a language claims but whose `excludePatterns` reject. Reporting `src/types.d.ts` as an unrecognized `.ts` would claim the audit has no TypeScript entry.
-Never exits non-zero for missing tests. Exit `2` is reserved for schema validation failures and usage errors.
+| `coverage` | `pairedSources / (pairedSources + missingTests.length)`; 1.0 when that denominator is 0. Excludes undetermined sources. |
+| `minTestCoverageRatio` | Optional project floor (advisory, informational). |
+| `classes` | The three test classes, each with its **own** denominator. Always present. See **Test Classes**. |
+| `classes.module` | `sources` / `paired` / `unpaired` for stem-paired tests (same numbers as top level). **`coverage` appears only when `module.sources` is above 0** (no misleading `0%`). |
+| `classes.flow` | `declared` / `undeclared` counts for specs in a `classes.flow` location, listed in `declarations` and `undeclaredSpecs`. See **Flow Annotation Reader**. |
+| `classes.contract` | `declared` (total), `byTag`, `byExempt`, `declarations`, `missingSubjects`. A contract test is never listed as an orphan. See **Contract Annotation Reader**. |
+| `diagnostics` | What the audit could **not** account for. Always present. |
+| `diagnostics.unrecognizedExtensions` | Extension → count of added files matching no language; `"(none)"` if extensionless; `{}` if all recognized. |
+| `diagnostics.unreachableLanguageEntries` | `{ name, shadowedBy }` per unreachable language entry; `[]` if none. See **Which entry claims a file**. |
+| `diagnostics.malformedAnnotations` | `{ file, text }` per recognised tag with no value; `[]` if none. |
+| `diagnostics.skippedTestFiles` | `{ file, rule }` per test file skipped before classification (`rule` always `excludePaths`); `[]` if none. See **Skip lists and test classification**. |
+**Missing tests never cause a non-zero exit.** Exit `2` is reserved for schema validation failures and usage errors.
+### Reading `coverage`
+- **Read `undeterminedCount` and `diagnostics.unrecognizedExtensions` with it.** `coverage` covers only files the audit understood: 1.0 beside a non-empty `undetermined[]` means unreadable layout, not fully tested; beside `".vue": 82`, 82 files never entered the denominator.
+- **`undetermined` when:** no test-shaped file of its language exists, or some exist but no source of that language paired anywhere. A project that pairs somewhere understands its layout, so an unpaired source there is missing a test.
+- **Known imprecision:** a monorepo pairing in one package only reports `missingTests` for the unreachable one.
+- **Everything unrecognized is reported** (`.md`, `.png` too; no suppression list), except recorded decisions: `ignoredSourcePatterns` matches and `excludePatterns` rejections (`src/types.d.ts`).
 ## How It Works
-1. Loads the conventions JSON and validates it against the bundled schema.
-2. Resolves project root (`git rev-parse --show-toplevel`); optionally reads `framework-config.json` → `testCoverageAudit`, which is schema-validated and merged over the bundled conventions.
-3. Runs `git diff --name-status --diff-filter=A <sha>..HEAD`.
-4. Per new file: skips `excludePaths` (a skipped test-shaped file is listed in `diagnostics.skippedTestFiles`); classifies test files (module / flow / contract) before any source handling — see **Test Classes**; skips `ignoredSourcePatterns`, a source list applied after classification; detects language by extension and skips `excludePatterns`; skips any file **itself a test** (matched by substituting `{stem}` with `*` and glob-matching — deliberately separate from `expandTestPatterns`, which the pairing path shares); substitutes `{stem}`/`{dir}` into `testPatterns` and checks for an existing file; for `inlineTests: true` (Rust) checks for an inline `#[cfg(test)]` block. When nothing pairs, reports **undetermined** rather than missing if the project contains no file anywhere matching that language's test-shape globs — scanned once per language, not once per file.
-5. Emits the JSON above; the caller (e.g. `tdd-process`) surfaces warnings.
+The script validates `resources/test-coverage-conventions.json` and any `testCoverageAudit` override against the bundled JSON Schema, then runs **Fallback Procedure** steps 2–6 (the algorithm). Additionally:
+- The **itself a test** check is a separate glob check (`{stem}` opened to `*`), apart from `expandTestPatterns`, which pairing shares.
+- Order is contractual: `excludePaths` first, then test classification, then `ignoredSourcePatterns` (sources only).
+- The glob-candidate scan walks to depth 8, skipping `node_modules`, `.git`, `dist`, `build`, once per language.
 ## Pattern Substitution
 | Token | Meaning | Example for `src/lib/foo.ts` |
 |-------|---------|------------------------------|
 | `{stem}` | filename without extension | `foo` |
 | `{dir}` | relative directory of source file | `src/lib` |
-`{dir}/__tests__/{stem}.ts` → `src/lib/__tests__/foo.ts`.
+`{dir}/__tests__/{stem}.ts` → `src/lib/__tests__/foo.ts`. A pattern omitting `{dir}` is anchored at the repository root.
 ## Pairing Scope
-A language entry may declare `pairingScope`.
+A language entry may declare `pairingScope` to set pairing granularity.
 | Value | Meaning |
 |---|---|
-| `file` (default; also when the key is absent) | Source pairs only if a test matching its own expanded `testPatterns` exists. |
-| `directory` | Source pairs if **any** file matching the language test shape exists in the source's own directory. |
-For languages whose idiom is one test file per package. Go requires only the `_test.go` suffix, so `internal/http/handlers_test.go` conventionally exercises `routes.go` and `middleware.go`; under `file` scope both reported untested however thoroughly covered. No `testPatterns` entry expresses this — `expandTestPatterns` substitutes `{stem}` from the source, so "any test in this package" is not sayable as a glob.
-Coarser by design: one test file marks every source in its package paired. Deliberate — the audit is advisory, the prior behaviour was a false negative on *every* non-eponymous source in an idiomatic Go project, and the imprecision is bounded by the package, the unit `go test -cover` reports in. Under `directory` scope the reported `expected`/`checked` list is the directory test-shape globs, not a per-file candidate, so the output does not appear to demand one test per source.
+| `file` (default, incl. key absent) | Pairs only if a test matching its own expanded `testPatterns` exists. |
+| `directory` | Pairs if **any** file matching the language's test shape exists in its own directory. |
+`directory` serves one-test-file-per-package idioms: Go requires only the `_test.go` suffix, so `internal/http/handlers_test.go` conventionally exercises `routes.go` and `middleware.go` too, which no `testPatterns` entry can express (`{stem}` comes from the source).
+Coarser by design: one test file marks every source in its package paired, even untouched ones, bounded by the package (the `go test -cover` unit). Under `directory`, `expected`/`checked` lists the directory's test-shape globs. Only bundled `go` uses it.
 ## Excluding Paths
-`excludePaths` is a top-level glob list naming paths **not expected to have tests** — golden files, fixture trees, generated sources, scratch directories. A matching source is skipped before language detection, so it is **neither counted nor reported** as unpaired.
+`excludePaths` is a top-level glob list of paths **not expected to have tests** (golden files, fixture trees, generated sources, scratch directories): a matching source is skipped before language detection, **neither counted nor reported**.
 ```json
 "excludePaths": ["golden/**", "**/__fixtures__/**", "generated/**"]
 ```
-**Per-language pairing is untouched** — the difference that matters. Silencing an assurance-ladder tree previously meant disabling pairing for the whole language, hiding genuine gaps to suppress known non-gaps. A non-matching source in the same language still pairs, and still reports as unpaired when it has no test.
+**Per-language pairing is untouched** for non-matching sources.
 | Key | Says |
 |---|---|
 | `excludePaths` (top-level) | this **path** is not expected to be tested, whatever language claims it |
-| `excludePatterns` (per language) | this file is not a source **of that language** — a `.d.ts`, a generated `.pb.go`, a test file |
-| `ignoredSourcePatterns` (top-level) | this file is structurally untestable anywhere — a barrel `index.ts`, a migration |
-A project adds its own list through the override block; it is **concatenated** with the bundled list, not replaced, so declaring one never silently drops the shipped entries.
+| `excludePatterns` (per language) | this file is not a source **of that language**: a `.d.ts`, a generated `.pb.go`, a test file |
+| `ignoredSourcePatterns` (top-level) | this file is structurally untestable anywhere: a barrel `index.ts`, a migration |
+A project's override list is **concatenated** with the bundled one.
 ### Skip lists and test classification
-Both lists govern **sources**; they meet test files differently, deliberately (#335):
+Both govern **sources**; on test files:
 | List | Effect on a test file |
 |---|---|
-| `ignoredSourcePatterns` | None. It never stops a test file being classified: a test under `tests/**` or `**/dist/**` is still tallied as flow or contract, its `@covers` / `@flow` / `@subject` tags still read. |
-| `excludePaths` | Skips it. The only rule that skips a test file; each is listed in `diagnostics.skippedTestFiles`. |
-**Why the order matters.** Both lists used to run ahead of classification, so a test under either was never classified and its class counts read `0` — indistinguishable from no flow or contract tests. Measured in a consumer with `tests/**` in `ignoredSourcePatterns`: `contract.byTag` `0` against 153 valid `@subject` declarations.
-**Vendored and built tests are classified by default.** `**/vendor/**`, `**/node_modules/**`, `**/dist/**`, `**/build/**` ship in `ignoredSourcePatterns`: their sources are skipped, their test files classified. Only newly added files are audited and third-party tests rarely sit in a flow location or carry `@subject`, so the effect is usually nil. To skip them, add the paths to `excludePaths`, where every skipped test is reported.
-
-### Worked case: a Ruby gem entry file (#326)
-
-A gem's entry file `lib/<gemname>.rb` is pure `require` wiring — the Ruby barrel file. It is **not** bundled-excluded, deliberately: no fixed glob names it without also matching real sources, and `lib/*.rb` would silently drop every lib-root source in a non-gem project. Declare it per project:
-
+| `ignoredSourcePatterns` | None: never stops classification. A test under `tests/**` or `**/dist/**` is still tallied as flow or contract, and its `@covers` / `@flow` / `@subject` tags read. |
+| `excludePaths` | Skips it: the only rule that skips a test file; each is listed in `diagnostics.skippedTestFiles`. |
+`**/vendor/**`, `**/node_modules/**`, `**/dist/**`, `**/build/**` ship in `ignoredSourcePatterns`: their sources are skipped, test files under them classified. To skip those tests, add the paths to `excludePaths`.
+### Worked case: a Ruby gem entry file
+Gem entry file `lib/<gemname>.rb` is pure `require` wiring; bundled `ruby` does not exclude it (`lib/*.rb` would drop real lib-root sources), so declare per project:
 ```json
-"testCoverageAudit": { "excludePaths": ["lib/ruby_spriter.rb"] }
+"testCoverageAudit": {
+  "excludePaths": ["lib/ruby_spriter.rb"]
+}
 ```
-
-Its other support files need no override — `**/version.rb`, `spec/spec_helper.rb`, `spec/rails_helper.rb` sit in the bundled `ruby` entry's own `excludePatterns` (#294's per-language mechanism). Measured on `ruby-spriter` beforehand: 25 sources, 4 reported missing, three of them conventions artifacts — 0.84 reported against roughly 0.95 real.
 ## Test Classes
-A language entry may declare `classes`, naming the kinds of test it recognises and how each pairs. Stem matching is correct for unit tests and wrong for everything else: an end-to-end spec is named for the journey it walks, so no source shares its stem, and it is reported as an orphan while the source it exercises is reported as untested.
+A language entry may declare `classes`: the test kinds it recognises and how each pairs.
 | Class | `pairing` | How it pairs |
 |---|---|---|
-| `module` | `stem` | Filename-stem matching against the language's `testPatterns` — today's behaviour, unchanged. |
-| `flow` | `annotation` | The spec declares what it covers in a leading-comment tag. Filename is irrelevant; `locations` globs say where such specs live, but never pair one on their own. |
-| `contract` | `declared-subject` | The test names its subject with `@subject` in its leading comment block, or matches one of the class's `exempt` globs. |
+| `module` | `stem` | Filename-stem matching against the language's `testPatterns`. |
+| `flow` | `annotation` | Spec declares coverage in a leading-comment tag. Filename irrelevant; `locations` globs say where such specs live but never pair one alone. |
+| `contract` | `declared-subject` | Test names its subject with `@subject` in its leading comment block, or matches one of the class's `exempt` globs. |
 ```json
 "classes": {
   "module": { "pairing": "stem" },
@@ -193,96 +184,73 @@ A language entry may declare `classes`, naming the kinds of test it recognises a
   "contract": { "pairing": "declared-subject", "exempt": ["**/fixtures/**"] }
 }
 ```
-**`classes` stays optional in the schema, but every bundled language now answers the question (#326).** A language declaring no `classes` block resolves to module-only behaviour — exactly what every entry did before the key existed — so the key is additive, and a project adding its own language via `additionalLanguages` may omit it.
-
-**For a bundled entry, silence is not an acceptable answer: it is indistinguishable from a real verdict.** `classifyTestFile` reads `def.classes || {}` and falls through to `module`, so a classless language reports `flow: 0` whether it has no flows or was never asked. Measured on `gh-pmu`: 75 Go tests, a real e2e suite in `test/e2e/` matching the flow globs, all classified `module` — while identical paths with a TypeScript extension classified `flow`. The discriminator was not the path, which is what `flow.locations` exists to express, but whether the language carried the key.
-
-Each bundled entry declares `classes`, or carries a `_note` saying why not. Where an ecosystem has no convention separating end-to-end from ordinary integration tests, the entry declares `flow.locations: []` **with a `_note` naming what is undecided** — an explicit *none identified*, not an omission. `rust` is the case: its integration-test directory is also its stem-pairing location, so declaring it would unpair every test written against a source.
-
-**A flow location must be a directory reserved for end-to-end tests, never a naming convention inside the shared test tree.** Java's `*IT.java`, C#'s `*.IntegrationTests/` and Elixir's `*_integration_test.exs` are all rejected on that rule: each is also a stem-pairing location, so declaring it reclassifies a test and reports its source untested. Each entry records the rejection in a `_note`.
-
-Every `contract` declares `pairing: "declared-subject"`. The grammar and reader implementing it are #329; until they land it is a true claim not yet implemented, not a retired one.
-`pairing` is constrained by a JSON Schema `pattern` rather than an `enum` deliberately: the bundled validator in `scripts/test-coverage-audit.js` implements `pattern` and not `enum`, so an `enum` here would be decorative and admit any string.
+- `classes` is optional. A language declaring none is module-only, so an `additionalLanguages` project language may omit it.
+- Every bundled entry declares `classes`: a classless language reports `flow: 0` even if never asked.
+- Where an ecosystem has no convention separating end-to-end from integration tests, the entry declares `flow.locations: []` with a `_note` naming what is undecided (e.g. `rust`).
+**Tags are read from the leading comment block only** (both annotation grammars below). It runs from the top of the file to the first line that is neither blank nor comment, to the close of a `/* */` comment, or to a blank line once the block has started. A later tag string is prose (fixture, comment inside a test case) and never classifies or pairs anything.
 ## Flow Annotation Grammar
-The top-level `flowAnnotation` key defines the tags a flow spec uses to declare what it covers. Top-level rather than per-language because the tags are identical everywhere; only the comment syntax around them differs.
+Top-level `flowAnnotation` defines the tags a flow spec uses in its leading comment block to declare coverage (same tags in every language).
 | Tag | Value | Repeatable |
 |---|---|---|
-| `@covers` | an issue or acceptance-criterion reference | yes — a flow spec commonly covers several |
+| `@covers` | an issue or acceptance-criterion reference | yes |
 | `@flow` | a stable journey name | no |
 ```js
 /**
  * @covers #1114
+ * @covers #1115
  * @flow fork-keyboard
  */
 ```
-**Tags are read from the leading comment block only.** A `@covers` string appearing later is prose — a fixture, a comment inside a test case — and reading further would let it silently pair a spec. Declaring the boundary in the grammar makes that rule checkable rather than an implementation detail of whichever reader runs.
 ## Flow Annotation Reader
-The audit reads the tags defined by **Flow Annotation Grammar** out of each spec sitting in a `classes.flow` location, and pairs the spec to what the tags name.
-**Only the leading comment block is read.** The block runs from the top of the file to the first line that is neither blank nor a comment — or to the close of a `/* */` comment, or to a blank line once the block has started.
+Tags are read from each spec in a `classes.flow` location, pairing the spec to what they name.
 | Outcome | Where it appears |
 |---|---|
-| At least one recognised tag | `classes.flow.declared`, with `{ file, covers[], flow }` in `classes.flow.declarations`. **Every `@covers` is recorded**, not just the first. |
-| No recognised tag | `classes.flow.undeclared`, with `{ file, hint }` in `classes.flow.undeclaredSpecs` — the hint names the tags to add. |
+| At least one recognised tag | `classes.flow.declared`, `{ file, covers[], flow }` in `classes.flow.declarations`. **Every `@covers` is recorded.** |
+| No recognised tag | `classes.flow.undeclared`, `{ file, hint }` in `classes.flow.undeclaredSpecs`; hint names the tags to add. |
 | A recognised tag with no value | `diagnostics.malformedAnnotations` as `{ file, text }`. |
-**An undeclared flow spec is not a module orphan**, and is deliberately kept out of that bucket: an orphan means "this source has no test", an undeclared spec means "this test does not say what it covers". Different problems, different fixes, reported separately.
-**A malformed tag is reported, never thrown.** The audit completes and names the file and offending text; well-formed tags beside it still read. Follows the exit contract — non-zero exit is reserved for schema and usage errors, never findings. An unrecognised `@tag` is not malformed; it is prose the reader ignores.
-**Pairing here is filename-independent.** Renaming an annotated spec to match a source stem changes nothing: it remains a flow spec and adds nothing to `classes.module`. That is the property the flow class exists to provide — existing end-to-end suites pair without renaming a single file.
+- **An undeclared flow spec is not a module orphan:** orphan = "this source has no test"; undeclared = "this test does not say what it covers".
+- **A malformed tag is reported, never thrown:** the audit completes and well-formed tags beside it still read. Unrecognised `@tag`s are ignored prose.
+- **Pairing is filename-independent:** renaming an annotated spec to match a source stem keeps it a flow spec and adds nothing to `classes.module`.
 ## Contract Annotation Grammar
-
-The top-level `contractAnnotation` key defines the tag a contract test uses to declare what it asserts against. Top-level for the same reason as `flowAnnotation`: the tag is identical everywhere, only the comment syntax differs.
-
+Top-level `contractAnnotation` defines the one tag a contract test uses in its leading comment block to declare what it asserts against.
 | Tag | Value | Repeatable |
 |---|---|---|
 | `@subject` | `path-or-name` | yes |
-
-`readFrom` is `leading-comment-block`: only the leading comment block is read, and that boundary is part of the grammar — a `@subject` later in the file is prose (a fixture value, a comment inside a test case) and reading further would silently classify the file.
-
-`@subject` names what the test asserts against **when that subject is not a source file the test stem pairs with** — a schema, a metadata registry, a generated artifact, a document. Repeatable: a contract test commonly asserts against several. **Bundled-only**, deliberately: a declaration that classified in one repository and read as prose in the next would be worse than none.
-
-## Contract Annotation Reader
-
-The audit reads `@subject` from the leading comment block of every test file in a language declaring `classes.contract`; a test that declares one **is** a contract test.
-
+`@subject` names what the test asserts against **when that subject is not a source file the test stem pairs with**: schema, metadata registry, generated artifact, document. Bundled-only; a project cannot rename it.
 ```js
 /**
  * @subject .claude/metadata/review-criteria.json
  * @subject .claude/metadata/review-mode-criteria.json
  */
 ```
-
-**This differs from the flow reader in what the declaration decides.** For `flow`, location decides the class and the annotation is read afterwards over a small subset. For `contract`, the declaration is what makes a test a contract test, so the class is contingent on file contents and every module-classified test in such a language is read. The scanner stops at the first non-comment line, so the parse is cheap.
-
+## Contract Annotation Reader
+`@subject` is read from every test file in a language declaring `classes.contract`; declaring one makes it a contract test. For `flow`, location decides the class and the annotation is read afterwards; for `contract`, the declaration decides.
 | Case | Result |
 |---|---|
-| In a `classes.flow` location **and** declares a subject | **flow** — order unchanged, locations still narrow first |
-| Declares a subject **and** stem-pairs with a source | **contract** for the test; its stem-mate source **stays paired** under `module` |
-
-Classification and pairing are separate passes, so a declared test is counted under `contract` while its source stays paired — the declaration does not pull the source out of the module ratio. Releasing it would need a declaration-aware exclusion inside the pairing check, a file read per candidate, for a case where the test usually does exercise its stem-mate. Decided against; the reported declaration keeps the double count visible.
-
+| The test sits in a `classes.flow` location **and** declares a subject | **flow**: locations narrow first. |
+| The test declares a subject **and** stem-pairs with a source | **contract** for the test; its stem-mate source **stays paired** under `module`. The reported declaration keeps the double count visible. |
 | Outcome | Where it appears |
 |---|---|
-| At least one `@subject` | `classes.contract.byTag`, with `{ file, subjects[] }` in `declarations` |
+| At least one `@subject` | `classes.contract.byTag`, with `{ file, subjects[] }` in `classes.contract.declarations` |
 | Matches an `exempt` glob, no tag | `classes.contract.byExempt` |
-| Either | `classes.contract.declared` — the **total**, which is what that field always meant |
+| Either of the above | `classes.contract.declared`, the **total** |
 | A path-shaped `@subject` naming something absent | `classes.contract.missingSubjects` as `{ file, subject }` |
 | `@subject` with no value | `diagnostics.malformedAnnotations` as `{ file, text }` |
-
-**A subject is checked against the tree only when it looks like a path** — contains a separator, or ends in an extension — resolved from the project root. Anything else is a name and is never checked. That asymmetry is worth exploiting: `@covers` values are issue references and inherently unverifiable, but a path-shaped `@subject` can be checked, so a rotted declaration is detectable in a way a flow declaration never is. Advisory, never fatal.
-
+**A subject is checked against the tree only when path-shaped** (contains a separator or ends in an extension), resolved relative to the project root. Anything else is a name ("the release manifest contract"), never checked. A missing subject is reported and the run completes.
 ## Adding a Language
-Add an entry under `languages` in `resources/test-coverage-conventions.json`:
+Edit `resources/test-coverage-conventions.json` and add an entry under `languages`:
 ```json
 "kotlin": {
   "sourceExtensions": [".kt"],
   "testPatterns": [
     "{dir}/{stem}Test.kt",
-    "src/test/kotlin/**/{stem}Test.kt"
+    "**/src/test/kotlin/**/{stem}Test.kt"
   ]
 }
 ```
-Required: `sourceExtensions` (each starting with `.`) and `testPatterns` (at least one). Optional: `excludePatterns`, `inlineTests`. One PR, no script edits.
+Required: `sourceExtensions` (each starting with `.`), `testPatterns` (at least one). Optional: `excludePatterns`, `inlineTests`, `pairingScope`, `classes`. No script edit. A bundled entry also declares `classes` (see **Test Classes**) and lists its test shapes in `excludePatterns`, so tests are never counted as sources.
 ## Project Override
-Optional `testCoverageAudit` block in `framework-config.json`:
+Optional `testCoverageAudit` block in `framework-config.json` at the project root:
 ```json
 {
   "testCoverageAudit": {
@@ -299,13 +267,14 @@ Optional `testCoverageAudit` block in `framework-config.json`:
 ```
 | Field | Behavior |
 |-------|----------|
-| `additionalLanguages` | Merged into bundled `languages`. Same key overrides, **replacing wholesale** — every pattern you still want must be restated. |
-| `additionalLanguages` — extension collision | A project entry is consulted **before** any bundled entry claiming the same extension (#301). A new key declaring `.js` takes effect without touching bundled `javascript`, which keeps its other extensions. |
+| `additionalLanguages` | Merged into bundled `languages`. A bundled key **replaces that entry wholesale**: restate every wanted pattern. |
+| `additionalLanguages`, extension collision | A project entry is consulted **before** any bundled entry claiming the same extension: a new key declaring `.js` takes effect without touching bundled `javascript`. |
 | `ignoredSourcePatterns` | Concatenated with bundled patterns. |
-| `excludePaths` | Concatenated with bundled patterns. Paths not expected to have tests; a match is neither counted as a source nor reported as unpaired, and a matching test file is skipped and listed in `diagnostics.skippedTestFiles`. See **Excluding Paths**. |
-| `minTestCoverageRatio` | Reported for downstream callers; not enforced here. |
+| `excludePaths` | Concatenated with bundled patterns. See **Excluding Paths**. |
+| `minTestCoverageRatio` | Reported in output for downstream callers; not enforced by the audit. |
+The override is optional and validated leniently: no field is required.
 ### Worked example: sources under a dot-directory
-The `myDsl` case is easy — a new extension, test root derived from the source's directory. The awkward case is a **dot-directory** source root with a test root that does **not** mirror the source path (`.claude/project-scripts/` → `tests/project-scripts/`):
+A **dot-directory** source root with a test root that does **not** mirror the source path, e.g. code under `.claude/project-scripts/`, tests in `tests/project-scripts/`:
 ```json
 {
   "testCoverageAudit": {
@@ -318,48 +287,26 @@ The `myDsl` case is easy — a new extension, test root derived from the source'
   }
 }
 ```
-Two things this shows that `myDsl` does not:
-- **The test root is fixed, not derived from `{dir}`.** `.claude/project-scripts/foo.js` is expected at `tests/project-scripts/foo.test.js`. **Any pattern omitting `{dir}` is anchored at the repository root.**
-- **`{stem}` and `{dir}` substitute inside override `testPatterns` exactly as in the bundled conventions** — same tokens, same meanings. `{stem}` is the filename without extension (`foo`), `{dir}` the source's relative directory (`.claude/project-scripts`).
-It declares `.js`, which bundled `javascript` already claims. Deliberate and it works: project entries are consulted first, so `projectScripts` wins for every `.js` file. Before 1.1.0 it did not — the entry validated, merged and was never reached (#301).
-> **You may not need this example.** Since 1.1.0 bundled `javascript` carries `tests/**/{stem}.test.js` (#291), reaching `tests/project-scripts/foo.test.js` on its own. Reach for an override when your test root is somewhere the bundled patterns do not go, or to pin pairing to one root rather than anywhere under `tests/`. The example shows the mechanism, not a requirement.
+- **Test root is fixed, not derived from `{dir}`:** `.claude/project-scripts/foo.js` is expected at `tests/project-scripts/foo.test.js`.
+- `{stem}` / `{dir}` substitute in override `testPatterns` as in bundled ones (**Pattern Substitution**).
+- Bundled `javascript` already claims `.js`; project entries come first, so `projectScripts` wins every `.js` file.
+Override when the test root is where bundled patterns do not go, or to pin pairing to one root; bundled `javascript` already matches `tests/**/{stem}.test.js`.
 ### Which entry claims a file
-Entries are consulted in order; the **first** claiming the file's extension wins, so order is precedence. Override-declared entries come first, then bundled. Two consequences:
-- **You do not have to replace a bundled language to extend it.** Before #301, reaching a `.js` layout meant overriding the `javascript` key itself and restating every bundled pattern by hand — the staleness trap the table warns about. A new key declaring `.js` now works instead.
-- **An entry nothing can reach is reported, not silently ignored.** When every extension of an entry is claimed ahead of it, it appears in `diagnostics.unreachableLanguageEntries` as `{ name, shadowedBy }`. A property of **position, not origin**: it catches two project entries colliding, and a bundled entry a broad project entry has fully shadowed. An entry keeping even one unclaimed extension is still reachable and is not reported.
-> **Upgrading to 1.1.0 can change your `coverage` with nothing in your diff to explain it (#301).** A project carrying an `additionalLanguages` entry whose extension a bundled entry claimed has been running with it **inert**. This release makes it live, so `coverage` can move either direction on the first run after upgrade. Called out rather than shipped silently because the discontinuity is otherwise unattributable: run `--config-only` for the resolved language order and read `diagnostics.unreachableLanguageEntries`. Leaving precedence broken to avoid the jump preserves a state where the documented mechanism does not work at all.
-Validated against the **lenient** schema entry point (`#/$defs/override`), which shares the conventions file's property shapes but requires no fields; the conventions file uses the strict root, which still requires `languages`. Separate because `mergeConfig` reads only the three keys above — requiring `languages` on an override would mandate a field the consumer discards.
+The **first** entry claiming the file's extension wins; override entries come before bundled ones.
+- **Extending a bundled language needs no replacement:** a new key declaring the same extension works.
+- **An unreachable entry is reported:** one whose every extension is claimed ahead of it appears in `diagnostics.unreachableLanguageEntries` as `{ name, shadowedBy }`. Keeping even one unclaimed extension makes it reachable (not reported).
+- **Resolved order:** run with `--config-only`.
 ## Interpreting Warnings
-A `missingTests[]` entry is **not a failure** — it prompts a decision on whether the file is intentionally untested (config, types, glue, generated code):
-- Add a test at one of the `expected` paths.
-- Add it to `ignoredSourcePatterns` if structurally untestable (e.g. `*.config.ts`).
-- Add the directory to the project override if an entire area is excluded (e.g. legacy code).
+A `missingTests[]` entry is **not a failure**: judge whether the source is intentionally untested (config, types, glue, generated code) or a test is missing.
+- Add a test at an `expected` path.
+- Structurally untestable file (a `*.config.ts`) → add a glob to `ignoredSourcePatterns` in the project override.
+- Whole path not expected to have tests (legacy code, fixtures) → add to `excludePaths` in the project override; test files under it are skipped too.
+- An `undetermined[]` entry → the patterns cannot express the layout; add an `additionalLanguages` entry with the project's test root.
 ## Integration with `tdd-process`
-Invoked from the refactor phase as a `required[]` checklist item; warnings surface inline without blocking the gate. If absent, `tdd-process` skips the item with a one-line notice. **No code coupling** — only name and invocation path.
-## Testing
-```bash
-node .claude/skills/tdd-refactor-coverage-audit/tests/test-coverage-audit.test.js
-```
-Covers arg parsing, glob translation, language detection with excludes, `{stem}`/`{dir}` substitution, override merging, Rust inline-test detection, and schema validation against valid + invalid fixtures.
-## Recorded Convention Decisions
-Decisions about what the bundled conventions cover, recorded so intent is not inferred from the pattern list.
-| Decision | Outcome | Reason |
-|---|---|---|
-| Java `{stem}IT.java` (Failsafe) | **Added** (#292) | An integration test is evidence the source is exercised; the audit is advisory, so under-reporting a test that exists is the larger error. Unreachable in any layout before. |
-| Java `{stem}TestCase.java` (JUnit 3) | **Added** (#292) | Common in long-lived codebases; `FooTestCase.java` is unambiguously a test. |
-| `App.vue` excluded? | **No** (#300) | `**/index.ts` is excluded as a pure re-export barrel; `App.vue` carries layout, `router-view` and providers. Same answer as `cmd/**/main.go` (#294): report an entry point that sometimes holds logic. |
-| Ruby engine / multi-gem `spec/` | **Not supported, deliberately** (#297) | Root-anchored `spec/`/`test/` hit the #292 problem, but the layout is rarer in Ruby and `**/spec/**/` would widen cross-package matching for every Ruby project to serve a minority. |
-| Python generated-code globs | **Not added by #296** | Pattern-anchoring vs extension-coverage. Home now settled by #294: the `python` entry's own `excludePatterns`. |
-| `pairingScope: directory` beyond `go` | **No other language adopts it** (#293) | The trade is only justified where the toolchain *enforces* colocated tests AND the idiom is one test file per package. Go alone meets both — `_test.go` must sit beside its package, and `go test -cover` reports per package. Python/Ruby/Elixir use mirror trees where a source's directory holds no tests at all. Rust has `inlineTests`. Absence of the key is per-file. |
-| Home for generated-code globs | **Per-language `excludePatterns`** (#294) | Needed no new mechanism: `excludePatterns` is already per-language, already in the schema, and applied *in addition to* the global list. `test-coverage-audit.js` treats the two as equivalent, so neither pollutes `diagnostics.unrecognizedExtensions`. **A later language's generated-code globs belong on that language's entry** — `*_pb2.py` on `python`, `*.g.cs` on `csharp` — not in the global list, which would grow one shared list with per-language content. |
-| Go `doc.go` | **Excluded** (#294) | Carries a package comment and nothing executable. |
-| Go `cmd/**/main.go` | **NOT excluded** (#294) | Regularly carries wiring worth testing, and no convention guarantees it is inert. Advisory audit: a reported gap costs nothing, a hidden one is the risk. |
-| Go `mock_*.go`, `*_mock.go`, `*_string.go` | **Excluded, known risk** (#294) | `mockgen`/`stringer` default names, but no marker separates them from a hand-written fake. Guard is the test asserting an ordinary `.go` source is still counted. |
-| `gdscript` recognises two harnesses | **Both listed** (#309) | Incompatible file naming: **GUT** uses `test_{stem}.gd`, **gdUnit4** uses `{stem}Test.gd`. The entry cannot know which a project uses, and recognising only one reports every source in the other kind of project as untested — the all-or-nothing failure `undetermined` exists to avoid. Colocated and mirror forms are both legal in Godot; the mirror patterns carry `**` from the first commit rather than acquiring it in a later repair, following the `dart` precedent. |
-| `csharp` reviewed against Godot Mono layouts | **Extended** (#309) | Checked in the gdUnit4 repositories themselves: `ExampleProject.Test/test/CalculatorTest.cs` and `Api.Test/src/asserts/BoolAssertTest.cs` (singular, separate test project) and `Examples/.../CSharpArrayTests.cs` (plural). Plural `{stem}Tests.cs` / `{stem}.Tests.cs` were already covered; the **singular `{stem}Test.cs`** — predominant in gdUnit4Net — matched nothing and was added in both colocated and `**/` forms. The separate-test-project *location* needed no change: location-blind `**/` patterns already reach a sibling `<Project>.Test/`, which `{dir}`-anchored patterns never could. gdUnit4 documents no C# naming convention, so the entry was reviewed against observed layouts rather than a published rule. |
-| `kotlin` entry | **Deferred to #299** (#292) | Extension-coverage, not pattern-anchoring: `.kt` matches no `sourceExtensions`, so such files are skipped before being counted. #299 makes the priority evidence-based. Whenever written, the entry must carry `**/src/test/kotlin/**/` variants from the start — Gradle and Maven use the same module-relative layout #292 fixed for Java. |
+`tdd-process` invokes this skill from the refactor phase as a `required[]` checklist item, surfacing `missingTests[]` warnings inline; if not installed, it skips the item with a one-line notice. It knows only this skill's name and invocation path.
 ## Limitations
-- File-pairing only — no line, branch, or statement coverage.
-- Only **newly added** files since `<sha>`; modifications are out of scope.
-- Minimal glob support (`*`, `**`, literal) — no brace expansion or character classes.
-- `testFileExists` walks to depth 8, skipping `node_modules`, `.git`, `dist`, `build`.
+- File-pairing only: no line, branch, or statement coverage.
+- Only **newly added** files since `<sha>`; modifications to existing files are out of scope.
+- Minimal globs (`*`, `**`, literal); no brace expansion or character classes.
+## Reference Files
+- [Convention Decisions and Change History](resources/convention-decisions.md) — read when changing bundled conventions, explaining why a pattern is or is not covered (Java `IT`, Go mocks, GDScript GUT and gdUnit4 shapes, C# layouts), or when `coverage` changed across a version.

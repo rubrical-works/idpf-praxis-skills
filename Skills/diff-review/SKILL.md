@@ -5,9 +5,9 @@ type: injector
 disable-model-invocation: true
 user-invocable: false
 defaultSkill: true
-version: "1.7.0"
+version: "1.8.0"
 frameworkCompatibility: ">=0.108.0"
-lastUpdated: "2026-12-08"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [code-review, git, json-schema]
@@ -89,6 +89,7 @@ The reviewer's final message is **one JSON document and nothing else**, valid ag
 - `preExisting` / `outsideScope` — optional booleans on a finding, set when the defect predates the range or lies outside the acceptance criteria, so a consumer can file it rather than fix it. A flag never turns a defect into a `pass`: the finding keeps the criterion's severity.
 - `impact` — optional on a finding: `low`, `normal` or `high`, defined below.
 - `title` — optional on a `warn` or `fail` finding: one plain-language sentence a consumer can file the finding under as an issue title, defined below.
+- `sites` — optional on a finding: the other places the finding is about, an array of `{ file, line }` entries (repository-relative path, line in the post-change file). Fill it on a `cross-site-inconsistency` finding with every other site the finding is about, leaving out the finding's own `file` and `line`, so a consumer reads them as data rather than out of `evidence`. Absent means unspecified, and it never changes the finding's `status` or the `verdict`.
 - `verdict` — **exactly one** of `pass`, `warn`, `fail`, derived by `review-criteria.json` → `verdict`: any `fail` finding → `fail`; otherwise any `warn` finding or a non-empty `countedNotRead[]` → `warn`; otherwise `pass`.
 
 The gate acts on `verdict` and routes `findings[]` without reading prose. No recommendation text, no summary paragraph.
@@ -117,8 +118,9 @@ Example — a comment left describing the old behavior, raised under a behavior 
   "file": "src/config.js",
   "line": 12,
   "status": "warn",
-  "evidence": "The comment above loadConfig still reads \"returns null when the file is missing\"; the changed body now returns {}. Only the comment is stale: every caller in the range already handles {}.",
-  "impact": "low"
+  "evidence": "The comment above loadConfig still reads \"returns null when the file is missing\"; the changed body at src/config.js:14 now returns {}. Only the comment is stale: every caller in the range already handles {}.",
+  "impact": "low",
+  "sites": [{ "file": "src/config.js", "line": 14 }]
 }
 ```
 
@@ -141,7 +143,8 @@ Example — the `cross-site-inconsistency` finding a reviewer would otherwise le
   "line": 5,
   "status": "warn",
   "evidence": "src/config/store.js:5 now writes cfg.review.mode, but its reader loadReviewMode at src/config/store.js:12 still reads cfg.reviewMode.",
-  "title": "Saved review mode is never read back, so the default always applies (store.js)"
+  "title": "Saved review mode is never read back, so the default always applies (store.js)",
+  "sites": [{ "file": "src/config/store.js", "line": 12 }]
 }
 ```
 

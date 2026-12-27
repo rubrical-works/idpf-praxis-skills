@@ -1,7 +1,15 @@
 # Framework Examples
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Concrete examples for popular property-based testing frameworks.
+
+## Contents
+
+- Python - Hypothesis: installation, basic example, custom strategies, settings, stateful testing
+- JavaScript - fast-check: versions, basic example, custom arbitraries, async properties, model-based testing
+- Rust - proptest: dependency, basic example, custom strategies
+- Go - gopter: installation, basic example
+- Summary: Framework Comparison
 
 ## Python - Hypothesis
 
@@ -19,6 +27,10 @@ from hypothesis import given, strategies as st
 @given(st.integers(), st.integers())
 def test_addition_commutative(a, b):
     assert a + b == b + a
+
+@given(st.lists(st.integers()))
+def test_sort_preserves_length(xs):
+    assert len(sorted(xs)) == len(xs)
 
 @given(st.lists(st.integers()))
 def test_sort_idempotent(xs):
@@ -99,27 +111,40 @@ TestDatabase = DatabaseStateMachine.TestCase
 
 ## JavaScript - fast-check
 
-### Installation
+### Installation and Versions
 
 ```bash
 npm install fast-check
 ```
 
+These examples target fast-check 5.x, which ships ES modules only and needs Node.js 22.12 or later (TypeScript 5.8 or later). Jest needs Node.js 24.9 or later to `require()` it. On an older runtime, run `npm install fast-check@4`: the examples work there too, except that async predicates need `fc.asyncProperty`.
+
+In 5.x `fc.assert` always returns a Promise, so make the test `async` and `await` it.
+
 ### Basic Example
 
 ```javascript
-const fc = require('fast-check');
+import * as fc from 'fast-check';
 
-test('addition is commutative', () => {
-  fc.assert(
+test('addition is commutative', async () => {
+  await fc.assert(
     fc.property(fc.integer(), fc.integer(), (a, b) => {
       return a + b === b + a;
     })
   );
 });
 
-test('sort is idempotent', () => {
-  fc.assert(
+test('sort preserves length', async () => {
+  await fc.assert(
+    fc.property(fc.array(fc.integer()), (arr) => {
+      // Sort a copy: sort() mutates and returns the same array
+      return [...arr].sort((a, b) => a - b).length === arr.length;
+    })
+  );
+});
+
+test('sort is idempotent', async () => {
+  await fc.assert(
     fc.property(fc.array(fc.integer()), (arr) => {
       const sorted1 = [...arr].sort((a, b) => a - b);
       const sorted2 = [...sorted1].sort((a, b) => a - b);
@@ -132,26 +157,32 @@ test('sort is idempotent', () => {
 ### Custom Arbitraries
 
 ```javascript
-const fc = require('fast-check');
+import * as fc from 'fast-check';
 
-// Email arbitrary
-const emailArb = fc.tuple(
-  fc.stringOf(fc.char().filter(c => /[a-z]/.test(c)), { minLength: 1 }),
-  fc.stringOf(fc.char().filter(c => /[a-z]/.test(c)), { minLength: 1 }),
-  fc.constantFrom('com', 'org', 'net')
-).map(([user, domain, tld]) => `${user}@${domain}.${tld}`);
-
-// User arbitrary
-const userArb = fc.record({
-  name: fc.string({ minLength: 1, maxLength: 50 }),
-  age: fc.integer({ min: 0, max: 150 }),
-  email: emailArb
+const word = fc.string({
+  unit: fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz'),
+  minLength: 1
 });
 
-test('user serialization roundtrip', () => {
-  fc.assert(
+// Email arbitrary
+const emailArb = fc
+  .tuple(word, word, fc.constantFrom('com', 'org', 'net'))
+  .map(([user, domain, tld]) => `${user}@${domain}.${tld}`);
+
+// User arbitrary: map the record into the class under test.
+// A bare record has no toJSON() and may have a null prototype.
+const userArb = fc
+  .record({
+    name: fc.string({ minLength: 1, maxLength: 50 }),
+    age: fc.integer({ min: 0, max: 150 }),
+    email: emailArb
+  })
+  .map(({ name, age, email }) => new User(name, age, email));
+
+test('user serialization roundtrip', async () => {
+  await fc.assert(
     fc.property(userArb, (user) => {
-      return deepEqual(User.fromJSON(user.toJSON()), user);
+      expect(User.fromJSON(user.toJSON())).toEqual(user);
     })
   );
 });
@@ -162,7 +193,7 @@ test('user serialization roundtrip', () => {
 ```javascript
 test('async operations', async () => {
   await fc.assert(
-    fc.asyncProperty(fc.string(), async (input) => {
+    fc.property(fc.string(), async (input) => {  // fc.asyncProperty on 4.x
       const result = await asyncFunction(input);
       return result !== undefined;
     })
@@ -173,7 +204,7 @@ test('async operations', async () => {
 ### Model-Based Testing
 
 ```javascript
-const fc = require('fast-check');
+import * as fc from 'fast-check';
 
 // Commands for model-based testing
 class InsertCommand {
@@ -197,8 +228,8 @@ class DeleteCommand {
   }
 }
 
-test('database model', () => {
-  fc.assert(
+test('database model', async () => {
+  await fc.assert(
     fc.property(
       fc.commands([
         fc.tuple(fc.string(), fc.integer()).map(([k, v]) => new InsertCommand(k, v)),
@@ -214,69 +245,6 @@ test('database model', () => {
 });
 ```
 
-## Java - jqwik
-
-### Dependency (Maven)
-
-```xml
-<dependency>
-    <groupId>net.jqwik</groupId>
-    <artifactId>jqwik</artifactId>
-    <version>1.8.0</version>
-    <scope>test</scope>
-</dependency>
-```
-
-### Basic Example
-
-```java
-import net.jqwik.api.*;
-
-class MathProperties {
-    @Property
-    boolean additionCommutative(@ForAll int a, @ForAll int b) {
-        return a + b == b + a;
-    }
-
-    @Property
-    boolean sortIdempotent(@ForAll List<Integer> list) {
-        List<Integer> sorted1 = new ArrayList<>(list);
-        Collections.sort(sorted1);
-        List<Integer> sorted2 = new ArrayList<>(sorted1);
-        Collections.sort(sorted2);
-        return sorted1.equals(sorted2);
-    }
-}
-```
-
-### Custom Arbitraries
-
-```java
-import net.jqwik.api.*;
-
-class UserProperties {
-    @Provide
-    Arbitrary<String> emails() {
-        return Arbitraries.strings()
-            .alpha()
-            .ofMinLength(1)
-            .ofMaxLength(10)
-            .flatMap(user ->
-                Arbitraries.strings()
-                    .alpha()
-                    .ofMinLength(1)
-                    .ofMaxLength(10)
-                    .map(domain -> user + "@" + domain + ".com")
-            );
-    }
-
-    @Property
-    boolean emailRoundtrip(@ForAll("emails") String email) {
-        return Email.parse(email).toString().equals(email);
-    }
-}
-```
-
 ## Rust - proptest
 
 ### Dependency (Cargo.toml)
@@ -284,6 +252,8 @@ class UserProperties {
 ```toml
 [dev-dependencies]
 proptest = "1.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 ```
 
 ### Basic Example
@@ -311,8 +281,9 @@ proptest! {
 
 ```rust
 use proptest::prelude::*;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct User {
     name: String,
     age: u8,
@@ -373,13 +344,13 @@ func TestAdditionCommutative(t *testing.T) {
 
 ## Summary: Framework Comparison
 
-| Feature | Hypothesis | fast-check | jqwik | proptest |
-|---------|------------|------------|-------|----------|
-| Language | Python | JavaScript | Java | Rust |
-| Shrinking | Excellent | Good | Good | Good |
-| Stateful | Yes | Yes | Yes | Limited |
-| Async | Limited | Yes | Yes | Yes |
-| Documentation | Excellent | Good | Good | Good |
+| Feature | Hypothesis | fast-check | proptest |
+|---------|------------|------------|----------|
+| Language | Python | JavaScript | Rust |
+| Shrinking | Excellent | Good | Good |
+| Stateful | Yes | Yes | Yes (proptest-state-machine crate; sequential only) |
+| Async | Limited | Yes | No native support (`block_on` or a third-party crate) |
+| Documentation | Excellent | Good | Good |
 
 ---
 

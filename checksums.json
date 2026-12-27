@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
-  "frameworkVersion": "0.32.0",
-  "generatedAt": "2026-12-21T00:12:51.577Z",
+  "frameworkVersion": "0.33.0",
+  "generatedAt": "2026-12-27T00:03:13.525Z",
   "fileCount": 21,
   "files": [
     {
@@ -36,8 +36,8 @@
     },
     {
       "relativePath": "Skills/json-validator/scripts/validate.js",
-      "sha256": "08793f80c51232751c902f7856079f29f878e32e232f4e12667947a19fe6b674",
-      "sizeBytes": 15463
+      "sha256": "3658014ea0c568a71f2d75e439df923f0f501cf8b4aaba447fbbfd4a7a75ce8c",
+      "sizeBytes": 20199
     },
     {
       "relativePath": "Skills/playwright-explorer/lib/auto-install.js",
@@ -91,18 +91,18 @@
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/adapters/node-adapter.js",
-      "sha256": "f4ef264e1863eb3d8a5449d9449f87d4734ff8a4d945e57351da556dea98e20a",
-      "sizeBytes": 4172
+      "sha256": "f3166688ac41bc9eb9d2219b859743ec32078076c7d9a35cafdb2402334ad270",
+      "sizeBytes": 4741
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/run-harness.js",
-      "sha256": "579ad7246b03a293db0a0a3147cb397302d8e987f03ad0f8ef73ca7acbc9f728",
-      "sizeBytes": 4165
+      "sha256": "b8baa0803185e52c1a528ac1c9c96d6ad24ba8152ee0080d527a9ce28aa27644",
+      "sizeBytes": 5698
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/validate-output.js",
-      "sha256": "b2e9a5ee49689c845e72c8e8eab74b950ef2525b8f1b686137fe5da1f97d9712",
-      "sizeBytes": 5279
+      "sha256": "4ff1a6b0096c93c518f16a2e7eb039bc8bf784438cdbcf4edebab7590ebe0191",
+      "sizeBytes": 5273
     },
     {
       "relativePath": "Skills/tdd-refactor-coverage-audit/scripts/test-coverage-audit.js",

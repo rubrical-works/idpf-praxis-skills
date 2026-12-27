@@ -1,7 +1,17 @@
 # Test Doubles Guide
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 When to use each type of test double, with selection criteria and usage examples.
+
+## Contents
+
+- [Quick Selection Guide](#quick-selection-guide)
+- [Stub](#stub)
+- [Mock](#mock)
+- [Fake](#fake)
+- [Spy](#spy)
+- [Decision Matrix](#decision-matrix)
+- [Anti-Patterns](#anti-patterns)
 
 ## Quick Selection Guide
 

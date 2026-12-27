@@ -1,7 +1,17 @@
 # General Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Design and code smell patterns that apply across languages and frameworks.
+
+Size limits here (lines, methods, nesting) are signals, not verdicts: judge cohesion and readability before reporting a finding.
+
+---
+
+## Contents
+
+- [Design Anti-Patterns](#design-anti-patterns)
+- [Code Smell Patterns](#code-smell-patterns)
+- [Detection Checklist](#detection-checklist)
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "$schema": "i18n-setup.config.schema.json",
   "_description": "Volatile configuration for i18n-setup. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "supportedLibraries": {
     "i18next": {
       "installCommand": "npm install i18next i18next-browser-languagedetector i18next-http-backend",
@@ -12,7 +12,8 @@
     "react-intl": {
       "installCommand": "npm install react-intl",
       "configEntryPoint": "intl.js",
-      "_note": "react-intl is the legacy name for FormatJS's React bindings"
+      "requirements": "ESM-only (no CommonJS or UMD build); React 18 or later; TypeScript 5.4 or later when the project uses TypeScript",
+      "_note": "react-intl is the current package of FormatJS's React bindings; @formatjs/intl is the framework-agnostic core"
     },
     "formatjs": {
       "installCommand": "npm install @formatjs/intl",
@@ -36,15 +37,17 @@
     "supported": ["crowdin", "lokalise"],
     "crowdin": {
       "configFile": "crowdin.yml",
-      "ciActionUses": "crowdin/github-action@v1"
+      "ciActionUses": "crowdin/github-action@v3"
     },
     "lokalise": {
-      "configFile": ".lokalise.yml",
+      "configFile": "config.yml",
       "cliInstall": "curl -sfL https://raw.githubusercontent.com/lokalise/lokalise-cli-2-go/master/install.sh | sh"
     }
   },
   "extraction": {
+    "i18nextCliInstall": "npm install --save-dev i18next-cli",
+    "i18nextCliExtractCommand": "npx i18next-cli extract",
     "i18nextScannerInstall": "npm install -D i18next-scanner",
-    "formatjsExtractCommand": "formatjs extract 'src/**/*.{js,ts,tsx}' --out-file lang/en.json"
+    "formatjsExtractCommandTemplate": "formatjs extract '{sourceGlob}' --out-file {outFile}"
   }
 }

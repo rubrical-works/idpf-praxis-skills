@@ -4,7 +4,7 @@ Preserved prose from the original SKILL.md. The skill is mostly conceptual — t
 
 ## Three supported libraries
 
-The config records `supportedLibraries.i18next`, `react-intl`, and `formatjs` because these are the three live web/React i18n choices in 2026. `react-intl` is the legacy name for FormatJS's React bindings; both are documented separately because they appear in different framework templates.
+The config records `supportedLibraries.i18next`, `react-intl`, and `formatjs` because these are the three live web/React i18n choices in 2026. `react-intl` is the current package of FormatJS's React bindings and `@formatjs/intl` is the framework-agnostic core; both are documented separately because they appear in different framework templates. Current `react-intl` releases are ESM-only and need React 18 or later, which the config records as the entry's `requirements`.
 
 ## Locale directory pattern
 

@@ -3,6 +3,24 @@
 
 # test_app.rb - Save this file in your project folder
 
+# BEFORE YOU RUN THESE TESTS: one small change in app.rb
+#
+# These tests add and delete notes. Your app opens notes.db when app.rb
+# loads, so without this change the tests would change your REAL notes.
+#
+# In app.rb, change the line that opens the database from:
+#   DB = SQLite3::Database.new 'notes.db'
+# to:
+#   DB = SQLite3::Database.new(ENV['APP_ENV'] == 'test' ? 'test_notes.db' : 'notes.db')
+#
+# Now the app uses test_notes.db while testing and notes.db the rest of
+# the time.
+
+# Tell Sinatra we are testing. This line must come BEFORE the app loads.
+# Without it, Sinatra 4.1+ answers every test request with
+# 403 "Host not permitted" and all the tests fail.
+ENV['APP_ENV'] = 'test'
+
 require 'minitest/autorun'
 require 'rack/test'
 require_relative 'app'  # Your app.rb file
@@ -13,6 +31,13 @@ class AppTest < Minitest::Test
   # This method tells tests which app to test
   def app
     Sinatra::Application
+  end
+
+  # SETUP: This runs before each test
+  # Empty the test database so every test starts with no notes
+  # and the first note added gets id 1
+  def setup
+    DB.execute('DELETE FROM notes')
   end
 
   # TEST 1: Homepage loads
@@ -68,12 +93,16 @@ class AppTest < Minitest::Test
   end
 
   # TEST 5: Delete note works
+  # The delete route is a POST route: deleting changes data, and anything
+  # that changes data should use POST, never GET.
+  # (Your route is: post '/delete/:id' do ... end, and the page needs a
+  # small form with method="post" instead of a plain link.)
   def test_delete_note
-    # Add a note first
+    # Add a note first (setup emptied the table, so it gets id 1)
     post '/add', note: 'Note to delete'
 
-    # Delete it (get note ID somehow, assuming first note is ID 1)
-    get '/delete/1'
+    # Delete it with POST
+    post '/delete/1'
 
     # Should redirect
     assert last_response.redirect?
@@ -88,15 +117,18 @@ end
 
 # HOW TO RUN THESE TESTS:
 #
-# 1. Make sure rack-test is installed:
-#    Add to Gemfile: gem 'rack-test'
-#    Run: bundle install
+# 1. Add the test gems to your Gemfile:
+#    gem 'rack-test'
+#    gem 'minitest'
 #
-# 2. Run tests:
-#    ruby test_app.rb
+# 2. Install them:
+#    bundle install
 #
-# 3. Or with more details:
-#    ruby test_app.rb --verbose
+# 3. Run tests:
+#    bundle exec ruby test_app.rb
+#
+# 4. Or with more details:
+#    bundle exec ruby test_app.rb --verbose
 
 # WHAT YOU'LL SEE:
 #

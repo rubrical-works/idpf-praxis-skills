@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "skills": {
     "anti-pattern-analysis": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "injector",
       "category": "code-quality",
       "path": "Skills/anti-pattern-analysis"
@@ -15,7 +15,7 @@
       "path": "Skills/api-versioning"
     },
     "astro-development": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "reference",
       "category": "platform",
       "path": "Skills/astro-development"
@@ -27,13 +27,13 @@
       "path": "Skills/bdd-writing"
     },
     "beginner-testing": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "educational",
       "category": "testing",
       "path": "Skills/beginner-testing"
     },
     "ci-cd-pipeline-design": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "reference",
       "category": "devops",
       "path": "Skills/ci-cd-pipeline-design"
@@ -45,7 +45,7 @@
       "path": "Skills/code-path-discovery"
     },
     "codebase-analysis": {
-      "version": "1.1.0",
+      "version": "1.2.0",
       "type": "reference",
       "category": "code-quality",
       "path": "Skills/codebase-analysis"
@@ -57,7 +57,7 @@
       "path": "Skills/command-spec-audit"
     },
     "common-errors": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "educational",
       "category": "code-quality",
       "path": "Skills/common-errors"
@@ -68,17 +68,29 @@
       "category": "analysis",
       "path": "Skills/debate-prism"
     },
+    "desktop-app-sandbox-e2e": {
+      "version": "1.1.0",
+      "type": "reference",
+      "category": "testing",
+      "path": "Skills/desktop-app-sandbox-e2e"
+    },
     "diff-review": {
-      "version": "1.7.0",
+      "version": "1.8.0",
       "type": "injector",
       "category": "code-quality",
       "path": "Skills/diff-review"
     },
     "digitalocean-app-setup": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/digitalocean-app-setup"
+    },
+    "docker-development": {
+      "version": "1.0.0",
+      "type": "reference",
+      "category": "platform",
+      "path": "Skills/docker-development"
     },
     "drawio-generation": {
       "version": "1.0.0",
@@ -87,7 +99,7 @@
       "path": "Skills/drawio-generation"
     },
     "electron-cross-build": {
-      "version": "1.1.0",
+      "version": "1.2.0",
       "type": "reference",
       "category": "platform",
       "path": "Skills/electron-cross-build"
@@ -129,7 +141,7 @@
       "path": "Skills/engage-crucible"
     },
     "engage-exocortex": {
-      "version": "2.0.2",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "analysis",
       "path": "Skills/engage-exocortex"
@@ -147,19 +159,19 @@
       "path": "Skills/engage-lexicon"
     },
     "engage-prism": {
-      "version": "1.0.2",
+      "version": "2.0.0",
       "type": "invokable",
       "category": "analysis",
       "path": "Skills/engage-prism"
     },
     "error-handling-patterns": {
-      "version": "1.0.0",
+      "version": "2.0.0",
       "type": "injector",
       "category": "code-quality",
       "path": "Skills/error-handling-patterns"
     },
     "flask-setup": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/flask-setup"
@@ -206,13 +218,13 @@
       }
     },
     "i18n-setup": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/i18n-setup"
     },
     "install-go": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "type": "invokable",
       "category": "devops",
       "path": "Skills/install-go"
@@ -230,7 +242,7 @@
       "path": "Skills/install-rust"
     },
     "json-validator": {
-      "version": "1.0.1",
+      "version": "1.1.1",
       "type": "invokable",
       "category": "analysis",
       "path": "Skills/json-validator"
@@ -242,7 +254,7 @@
       "path": "Skills/mermaid-cli-setup"
     },
     "mermaid-uml": {
-      "version": "1.1.0",
+      "version": "1.2.0",
       "type": "invokable",
       "category": "documentation",
       "path": "Skills/mermaid-uml"
@@ -311,13 +323,13 @@
       "path": "Skills/playwright-explorer"
     },
     "playwright-setup": {
-      "version": "2.0.0",
+      "version": "3.0.0",
       "type": "invokable",
       "category": "testing",
       "path": "Skills/playwright-setup"
     },
     "postgresql-integration": {
-      "version": "2.0.0",
+      "version": "3.0.0",
       "type": "invokable",
       "category": "database",
       "path": "Skills/postgresql-integration"
@@ -329,13 +341,13 @@
       "path": "Skills/privacy-compliance"
     },
     "property-based-testing": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "educational",
       "category": "testing",
       "path": "Skills/property-based-testing"
     },
     "railway-project-setup": {
-      "version": "2.0.0",
+      "version": "3.0.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/railway-project-setup"
@@ -380,7 +392,7 @@
       }
     },
     "render-project-setup": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/render-project-setup"
@@ -404,19 +416,19 @@
       "path": "Skills/seo-optimization"
     },
     "sinatra-setup": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/sinatra-setup"
     },
     "spar-exocortex": {
-      "version": "1.0.1",
+      "version": "1.1.0",
       "type": "invokable",
       "category": "analysis",
       "path": "Skills/spar-exocortex"
     },
     "sqlite-integration": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "type": "invokable",
       "category": "database",
       "path": "Skills/sqlite-integration"
@@ -446,7 +458,7 @@
       "path": "Skills/tdd-red-phase"
     },
     "tdd-refactor-coverage-audit": {
-      "version": "1.6.0",
+      "version": "1.7.0",
       "type": "reference",
       "category": "testing",
       "path": "Skills/tdd-refactor-coverage-audit"
@@ -464,7 +476,7 @@
       "path": "Skills/test-scaffold"
     },
     "test-writing-patterns": {
-      "version": "1.0.0",
+      "version": "2.0.0",
       "type": "educational",
       "category": "testing",
       "path": "Skills/test-writing-patterns"

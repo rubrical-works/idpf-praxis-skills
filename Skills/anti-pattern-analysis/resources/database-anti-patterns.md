@@ -1,7 +1,33 @@
 # Database Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 SQL, ORM, and data access issues that affect performance and maintainability.
+
+---
+
+## Contents
+
+- [Changing Existing Data](#changing-existing-data)
+- [N+1 Query Problem](#n1-query-problem)
+- [SELECT * Anti-Pattern](#select--anti-pattern)
+- [Implicit Column Insert](#implicit-column-insert)
+- [Missing Indexes](#missing-indexes)
+- [Entity-Attribute-Value (EAV)](#entity-attribute-value-eav)
+- [Soft Deletes Everywhere](#soft-deletes-everywhere)
+- [God Table](#god-table)
+- [String Concatenation for SQL](#string-concatenation-for-sql)
+- [No Transaction Management](#no-transaction-management)
+- [Storing Lists as Comma-Separated Values](#storing-lists-as-comma-separated-values)
+- [Over-Normalization](#over-normalization)
+- [Naive Database Polling Queue](#naive-database-polling-queue)
+- [CRUD Stored Procedures for Everything](#crud-stored-procedures-for-everything)
+- [Detection Checklist](#detection-checklist)
+
+---
+
+## Changing Existing Data
+
+The refactorings below show the end state. On a live database, go in this order: back up, create the new structure, backfill, verify row counts, switch reads and writes, then drop the old structure.
 
 ---
 
@@ -46,8 +72,10 @@ for user in users:
 ```
 
 ```python
-# SQLAlchemy - eager loading
-users = session.query(User).options(joinedload(User.orders)).all()
+# SQLAlchemy 2.0 - eager load the collection
+users = session.scalars(
+    select(User).options(selectinload(User.orders))
+).all()
 ```
 
 **Severity:** Critical
@@ -211,7 +239,8 @@ CREATE TABLE users (
     age INT
 );
 
--- For truly dynamic attributes, use JSON columns (PostgreSQL/MySQL 5.7+)
+-- For truly dynamic attributes, use a JSON column: jsonb on PostgreSQL,
+-- JSON on MySQL 8.4 LTS or later. This example is PostgreSQL.
 CREATE TABLE users (
     id INT PRIMARY KEY,
     first_name VARCHAR(100),
@@ -263,10 +292,16 @@ class User(Model):
     all_objects = Manager()  # When you need to see deleted
 
 # Option 2: Archive to separate table
+from django.db import transaction
+
 def delete_user(user_id):
-    user = User.objects.get(id=user_id)
-    ArchivedUser.objects.create(**user.__dict__)
-    user.delete()  # Actually delete
+    with transaction.atomic():
+        user = User.objects.get(id=user_id)
+        # Copy model fields only: user.__dict__ also holds Django's _state
+        fields = {f.attname: getattr(user, f.attname)
+                  for f in user._meta.concrete_fields}
+        ArchivedUser.objects.create(**fields)
+        user.delete()  # Actually delete
 
 # Option 3: Use soft deletes only where required (compliance, audit)
 # and hard deletes everywhere else
@@ -383,9 +418,9 @@ def get_user(email):
 def get_user(email):
     return User.objects.get(email=email)
 
-# SQLAlchemy
+# SQLAlchemy 2.0
 def get_user(email):
-    return session.query(User).filter(User.email == email).first()
+    return session.scalars(select(User).where(User.email == email)).first()
 ```
 
 **Severity:** Critical
@@ -544,9 +579,9 @@ CREATE TABLE addresses (
 
 ---
 
-## Database as Message Queue
+## Naive Database Polling Queue
 
-**Description:** Using database tables for job queues and messaging.
+**Description:** A hand-rolled job table that workers poll without safe locking or cleanup. A database-backed queue is not itself an anti-pattern: libraries built on `FOR UPDATE SKIP LOCKED`, such as Solid Queue (the Rails default since 8.0), are a normal choice.
 
 **Symptoms:**
 - Polling table for new "jobs"
@@ -570,8 +605,8 @@ UPDATE job_queue SET status = 'processing' WHERE id = ?;
 ```
 
 **Refactoring:**
-- Use proper message queue (Redis, RabbitMQ, SQS)
-- If must use database, use SKIP LOCKED (PostgreSQL)
+- Use a maintained queue library, database-backed (such as Solid Queue) or broker-backed (Redis, RabbitMQ, SQS)
+- If you write the queue yourself, claim rows with `FOR UPDATE SKIP LOCKED`
 - Consider pg_notify for PostgreSQL
 - Implement proper cleanup of processed jobs
 
@@ -643,7 +678,7 @@ END;
 - [ ] Multiple DB operations without transaction
 - [ ] Comma-separated values in columns
 - [ ] 5+ JOINs for simple data (Over-Normalization)
-- [ ] Polling tables for job queues
+- [ ] Hand-rolled job polling without SKIP LOCKED or cleanup
 
 ---
 

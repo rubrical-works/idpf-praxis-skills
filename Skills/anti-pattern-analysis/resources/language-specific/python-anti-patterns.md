@@ -1,7 +1,25 @@
 # Python Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Common anti-patterns specific to Python development.
+
+---
+
+## Contents
+
+- [Mutable Default Arguments](#mutable-default-arguments)
+- [Bare Except Clause](#bare-except-clause)
+- [Not Using Context Managers](#not-using-context-managers)
+- [Type Checking with type()](#type-checking-with-type)
+- [String Concatenation in Loops](#string-concatenation-in-loops)
+- [Using range(len()) for Iteration](#using-rangelen-for-iteration)
+- [Not Using Comprehensions](#not-using-comprehensions)
+- [Circular Imports](#circular-imports)
+- [Using *args/**kwargs Incorrectly](#using-argskwargs-incorrectly)
+- [Global Variables](#global-variables)
+- [Not Using Dataclasses](#not-using-dataclasses)
+- [Print Statement Debugging](#print-statement-debugging)
+- [Detection Checklist](#detection-checklist)
 
 ---
 
@@ -39,15 +57,8 @@ def add_item(item, items=None):
     items.append(item)
     return items
 
-# Or with walrus operator (Python 3.8+)
-def add_item(item, items=None):
-    (items := items or []).append(item)
-    return items
-
 # Type hints make intent clear
-from typing import Optional, List
-
-def add_item(item: str, items: Optional[List[str]] = None) -> List[str]:
+def add_item(item: str, items: list[str] | None = None) -> list[str]:
     if items is None:
         items = []
     items.append(item)
@@ -157,11 +168,15 @@ with open('data.txt', 'r') as f:
 with open('input.txt') as infile, open('output.txt', 'w') as outfile:
     outfile.write(infile.read())
 
-# Database with context manager
-with get_connection() as conn:
-    with conn.cursor() as cursor:
-        cursor.execute(query)
-        results = cursor.fetchall()
+# Database connections: a connection's own `with` block may only end the
+# transaction (sqlite3, psycopg2), so close the connection explicitly
+from contextlib import closing
+
+with closing(get_connection()) as conn:
+    with conn:  # Commits or rolls back
+        with closing(conn.cursor()) as cursor:
+            cursor.execute(query)
+            results = cursor.fetchall()
 
 # Custom context manager
 from contextlib import contextmanager
@@ -221,7 +236,7 @@ def validate(obj):
         raise ValueError("Object must have length")
 
 # Best: type hints + duck typing
-from typing import Sized
+from collections.abc import Sized
 
 def validate(obj: Sized) -> int:
     return len(obj)
@@ -395,7 +410,7 @@ result = [
 
 ## Circular Imports
 
-**Description:** Modules importing each other, causing import errors.
+The general pattern and its restructuring fixes are under [Circular Dependency](../general-anti-patterns.md#circular-dependency). This section covers what is specific to Python.
 
 **Symptoms:**
 - `ImportError: cannot import name`
@@ -427,13 +442,7 @@ class User:
         from models.order import Order  # Local import
         return Order.query.filter_by(user_id=self.id)
 
-# Option 2: Restructure to avoid circular dependency
-# models/base.py - shared base
-# models/user.py - imports from base
-# models/order.py - imports from base
-# services/user_orders.py - imports both, contains cross-references
-
-# Option 3: Use TYPE_CHECKING for type hints only
+# Option 2: Use TYPE_CHECKING for type hints only
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from models.order import Order  # Only used by type checker
@@ -480,7 +489,7 @@ def calculate(*args):
 **Refactoring:**
 ```python
 # Explicit parameters with defaults
-def create_user(name: str, email: str, age: int = None, role: str = 'user'):
+def create_user(name: str, email: str, age: int | None = None, role: str = 'user'):
     pass
 
 # Document when kwargs are necessary
@@ -558,7 +567,7 @@ class UserRepository:
         return self.db.query(...)
 
 # Module-level singletons with proper initialization
-_config: Optional[Config] = None
+_config: Config | None = None
 
 def get_config() -> Config:
     global _config

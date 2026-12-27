@@ -5,7 +5,7 @@
   "fileNaming": {
     "extension": ".db",
     "alternativeExtensions": [".sqlite", ".sqlite3"],
-    "defaultDbFile": "app.db",
+    "defaultDbFile": "notes.db",
     "_note": "Use .db by default; .sqlite/.sqlite3 are accepted alternatives."
   },
   "drivers": {
@@ -36,17 +36,17 @@
         "_note": "Synchronous, fast, no async overhead — preferred for most Node use cases."
       },
       "alternatives": [
-        { "name": "sqlite3", "installCommand": "npm install sqlite3", "_note": "Async/callback-style; older API" }
+        { "name": "node:sqlite", "installCommand": null, "_note": "Built into Node.js (no flag needed from 22.13 / 23.4) — no install. Release candidate (stability 1.2) since 25.7, not yet stable." }
       ]
     }
   },
   "schemaConventions": {
-    "primaryKey": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "timestampColumn": "TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
-    "_note": "Beginner-friendly defaults. Production schemas often replace AUTOINCREMENT with ROWID."
+    "primaryKey": "INTEGER PRIMARY KEY",
+    "timestampColumn": "TEXT DEFAULT CURRENT_TIMESTAMP",
+    "_note": "INTEGER PRIMARY KEY is the ROWID alias, so ids are assigned automatically; add AUTOINCREMENT only when a deleted id must never be reused. SQLite has no date type: CURRENT_TIMESTAMP stores UTC as ISO-8601 text, read with its date functions."
   },
   "starterTable": {
     "name": "notes",
-    "createSql": "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+    "createSql": "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
   }
 }

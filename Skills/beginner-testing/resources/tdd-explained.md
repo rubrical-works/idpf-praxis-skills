@@ -1,5 +1,16 @@
 # TDD Explained for Beginners
-**Version:** v0.32.0
+**Version:** v0.33.0
+
+## Contents
+
+- [The TDD Cycle in Detail](#the-tdd-cycle-in-detail)
+- [Why This Order?](#why-this-order)
+- [Real Example: Building a Notes App with TDD](#real-example-building-a-notes-app-with-tdd)
+- [Benefits You'll Notice](#benefits-youll-notice)
+- [Common TDD Patterns](#common-tdd-patterns)
+- [When Tests Are Hard](#when-tests-are-hard)
+- [TDD Workflow Tips](#tdd-workflow-tips)
+- [Resources for Learning More](#resources-for-learning-more)
 
 ## The TDD Cycle in Detail
 
@@ -31,12 +42,13 @@ def test_edit_note():
 
 **Step 3: Run the test**
 ```
-✗ FAILED - 404 Not Found
+FAILED test_app.py::test_edit_note - assert 404 == 302
+1 failed in 0.05s
 ```
 
 It fails! That's expected - we haven't written the feature yet.
 
-This is RED ✗
+This is RED
 
 ### Phase 2: GREEN (Make Test Pass)
 
@@ -54,12 +66,12 @@ def edit_note(note_id):
 
 **Step 2: Run test again**
 ```
-✓ PASSED
+1 passed in 0.05s
 ```
 
 Test passes! Feature works!
 
-This is GREEN ✓
+This is GREEN
 
 ### Phase 3: REFACTOR (Clean Up)
 
@@ -83,7 +95,7 @@ def edit_note(note_id):
 
 **Step 2: Run tests again**
 ```
-✓ PASSED
+1 passed in 0.05s
 ```
 
 Still passes! Code is cleaner AND working.
@@ -116,7 +128,7 @@ def test_homepage_exists():
     response = client.get('/')
     assert response.status_code == 200
 ```
-Run: ✗ FAIL (route doesn't exist)
+Run: fails (route doesn't exist)
 
 **GREEN - Make it pass:**
 ```python
@@ -124,7 +136,7 @@ Run: ✗ FAIL (route doesn't exist)
 def home():
     return "Notes App"
 ```
-Run: ✓ PASS
+Run: passes
 
 **REFACTOR:**
 ```python
@@ -132,7 +144,7 @@ Run: ✓ PASS
 def home():
     return render_template('index.html')
 ```
-Run: ✓ PASS (still works, now uses template)
+Run: passes (still works, now uses template)
 
 ### Iteration 2: Add Note
 
@@ -142,7 +154,7 @@ def test_add_note():
     response = client.post('/add', data={'note': 'Test'})
     assert response.status_code == 302  # Redirect
 ```
-Run: ✗ FAIL (route doesn't exist)
+Run: fails (route doesn't exist)
 
 **GREEN - Make it pass:**
 ```python
@@ -153,7 +165,7 @@ def add_note():
     notes.append(request.form['note'])
     return redirect('/')
 ```
-Run: ✓ PASS
+Run: passes
 
 **REFACTOR:** (Not needed yet, code is simple)
 
@@ -166,7 +178,7 @@ def test_notes_display():
     response = client.get('/')
     assert b'My note' in response.data
 ```
-Run: ✗ FAIL (template doesn't show notes)
+Run: fails (template doesn't show notes)
 
 **GREEN - Make it pass:**
 ```python
@@ -174,15 +186,17 @@ Run: ✗ FAIL (template doesn't show notes)
 def home():
     return render_template('index.html', notes=notes)
 ```
-Run: ✓ PASS
+Run: passes
 
 ### All Tests Still Pass!
 
-After each iteration, run ALL tests:
+After each iteration, run ALL tests (`pytest -v`):
 ```
-test_homepage_exists ✓
-test_add_note ✓
-test_notes_display ✓
+test_app.py::test_homepage_exists PASSED                 [ 33%]
+test_app.py::test_add_note PASSED                        [ 66%]
+test_app.py::test_notes_display PASSED                   [100%]
+
+3 passed in 0.12s
 ```
 
 Nothing broke! Safe to continue.
@@ -223,9 +237,9 @@ def test_something():
     assert response.status_code == 302
 ```
 
-### Pattern 2: One Assert Per Test
+### Pattern 2: One Behavior Per Test
 
-**Bad (multiple things):**
+**Bad (several behaviors in one test):**
 ```python
 def test_everything():
     assert homepage_loads()
@@ -233,7 +247,7 @@ def test_everything():
     assert can_delete_note()
 ```
 
-**Good (one thing):**
+**Good (one behavior each):**
 ```python
 def test_homepage_loads():
     assert homepage_loads()
@@ -246,6 +260,8 @@ def test_can_delete_note():
 ```
 
 Why? When test fails, you know exactly what broke.
+
+Several asserts in one test are fine when they all check the same behavior, like `test_edit_note` above: the new text appears AND the old text is gone.
 
 ### Pattern 3: Test Names Describe Behavior
 

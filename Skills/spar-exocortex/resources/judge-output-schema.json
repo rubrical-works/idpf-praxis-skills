@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "judge-output-schema.json",
   "title": "spar-exocortex judge output envelope",
-  "description": "Output of Step 5 — Judge pass. The judge reads baseline + attacker output + challenger report + execution results and produces this decision envelope. Round-two demand is forbidden on the last permitted round (orchestration validator rejects it).",
+  "description": "Output of Step 5 — Judge pass. The judge reads baseline + attacker output + challenger report + execution results and produces this decision envelope. Round-two demand is forbidden on the last permitted round; this schema does not check that, so the orchestrating agent does.",
   "type": "object",
   "required": ["decision", "decisiveResult"],
   "properties": {

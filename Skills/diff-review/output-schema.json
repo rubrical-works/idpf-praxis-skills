@@ -65,6 +65,19 @@
           "criterion": { "type": "string", "minLength": 1, "description": "A criterion id from review-criteria.json, or an extension's criterionPrefix followed by the checklist item" },
           "file": { "type": ["string", "null"], "description": "Path the finding is anchored to; null when not line-anchored" },
           "line": { "type": ["integer", "null"], "minimum": 1, "description": "Line in the post-change file; null when not line-anchored" },
+          "sites": {
+            "type": "array",
+            "description": "Optional. The other places the finding is about, leaving out its own file and line. A cross-site-inconsistency finding lists every one of them. Absent means unspecified. Never changes status or the verdict.",
+            "items": {
+              "type": "object",
+              "required": ["file", "line"],
+              "additionalProperties": false,
+              "properties": {
+                "file": { "type": "string", "minLength": 1, "description": "Repository-relative path of the other site" },
+                "line": { "type": "integer", "minimum": 1, "description": "Line in the post-change file" }
+              }
+            }
+          },
           "status": { "type": "string", "enum": ["pass", "warn", "fail"] },
           "evidence": { "type": "string", "minLength": 1, "description": "What was seen: a quoted line, a commit subject, or the AC a hunk maps to" },
           "preExisting": { "type": "boolean", "description": "Optional. The defect was already present before the range, so a consumer may file it rather than fix it. Never turns a defect into a pass." },

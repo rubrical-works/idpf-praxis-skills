@@ -90,7 +90,7 @@
     {
       "id": "audit-pointer",
       "heading": "## Audit",
-      "content": "Raw subagent envelopes, full citation lists, per-dimension scoring matrix, attemptedCalls[] records, and signal-matching tables are written alongside this proposal to PRISM-{question-slug}.audit.json. The audit file is machine-readable JSON conforming to the report-schema.json shape for each path plus a synthesis block. Keep the main proposal decision-focused; consult the audit JSON for verification."
+      "content": "Raw subagent envelopes, full citation lists, per-dimension scoring matrix, attemptedCalls[] records, and signal-matching tables are written alongside this proposal to PRISM-{question-slug}.audit.json. The audit file is machine-readable JSON conforming to the report-schema.json shape for each path plus a synthesis block. Top-level keys: { question, researchPlan, signalAnalysis[], paths[{ brief, report }], synthesis{ scoringMatrix, convergent, bearPathTriggered, fabricationRisk } }. Keep the main proposal decision-focused; consult the audit JSON for verification."
     }
   ]
 }

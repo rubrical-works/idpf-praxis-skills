@@ -1,7 +1,15 @@
 # AAA Pattern Template
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Template and examples for the Arrange-Act-Assert test structure pattern.
+
+## Contents
+
+- [Basic AAA Template](#basic-aaa-template)
+- [Detailed AAA Sections](#detailed-aaa-sections)
+- [AAA Pattern Examples](#aaa-pattern-examples)
+- [AAA Pattern Variations](#aaa-pattern-variations)
+- [Common AAA Mistakes](#common-aaa-mistakes)
 
 ## Basic AAA Template
 
@@ -286,25 +294,6 @@ result3 = do_thing_three()
 - One test per action
 - Split into three separate tests
 - Each tests one behavior
-
----
-
-## AAA Quick Reference
-
-**ARRANGE:**
-- What: Set up test conditions
-- Goal: Prepare everything needed
-- Keep: Minimal and clear
-
-**ACT:**
-- What: Execute behavior being tested
-- Goal: One clear action
-- Keep: Simple and obvious
-
-**ASSERT:**
-- What: Verify expected outcome
-- Goal: Prove behavior correct
-- Keep: Specific and meaningful
 
 ---
 

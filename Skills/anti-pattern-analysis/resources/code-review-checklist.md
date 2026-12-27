@@ -1,7 +1,24 @@
 # Code Review Checklist
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Structured checklist for systematic anti-pattern detection during code reviews.
+
+---
+
+## Contents
+
+- [How to Use This Checklist](#how-to-use-this-checklist)
+- [Quick Scan (All Reviews)](#quick-scan-all-reviews)
+- [Design Review Checklist](#design-review-checklist)
+- [Code Quality Checklist](#code-quality-checklist)
+- [Database Checklist](#database-checklist)
+- [Testing Checklist](#testing-checklist)
+- [Security Checklist](#security-checklist)
+- [API Checklist](#api-checklist)
+- [Performance Checklist](#performance-checklist)
+- [Review Severity Guide](#review-severity-guide)
+- [Review Comment Templates](#review-comment-templates)
+- [Post-Review Actions](#post-review-actions)
 
 ---
 
@@ -11,6 +28,8 @@ Structured checklist for systematic anti-pattern detection during code reviews.
 2. **During Review**: Work through relevant sections
 3. **Document Findings**: Note severity and location
 4. **Suggest Fixes**: Provide specific refactoring guidance
+
+Size limits below are signals, not verdicts: judge cohesion and readability before reporting a finding. Severities and actions are defaults; change one when the context calls for it, and say why.
 
 ---
 
@@ -53,6 +72,8 @@ For architectural changes, new modules, or significant refactoring:
 
 ### Dependencies
 - [ ] No circular dependencies between modules
+- [ ] No Singleton abuse (prefer dependency injection)
+- [ ] Reasonable inheritance depth (<4 levels)
 - [ ] Dependencies flow in one direction
 - [ ] Abstractions don't depend on details
 - [ ] External dependencies isolated (can mock/swap)
@@ -196,6 +217,12 @@ For changes with user input, authentication, or data handling:
 - [ ] Output properly encoded/escaped
 - [ ] CORS configured correctly
 
+### Supply Chain & Monitoring
+- [ ] New dependencies are needed, maintained and pinned by a lockfile
+- [ ] No known-vulnerable dependencies (run the ecosystem's audit tool)
+- [ ] Errors in security checks deny access (no fail-open)
+- [ ] Authentication and access failures are logged and alerted on
+
 ---
 
 ## API Checklist
@@ -248,12 +275,7 @@ For performance-sensitive changes:
 
 ## Review Severity Guide
 
-| Severity | Examples | Action |
-|----------|----------|--------|
-| **Critical** | Security vulnerability, data loss risk, production crash | Block merge, fix immediately |
-| **High** | N+1 queries, God object, missing transactions | Should fix before merge |
-| **Medium** | Long method, magic numbers, missing edge case tests | Create follow-up issue |
-| **Low** | Naming improvement, minor optimization | Optional, comment for awareness |
+Severity levels and the action for each are in [SKILL.md](../SKILL.md#severity-levels).
 
 ---
 
@@ -283,10 +305,8 @@ I want to make sure I understand the intent here. Could you explain...
 
 ## Post-Review Actions
 
-1. **Critical/High issues**: Must be addressed before merge
-2. **Medium issues**: Create tracking issue if not fixed
-3. **Patterns noticed**: Consider adding to team guidelines
-4. **Good practices**: Call out what's done well
+1. **Patterns noticed**: Consider adding to team guidelines
+2. **Good practices**: Call out what's done well
 
 ---
 

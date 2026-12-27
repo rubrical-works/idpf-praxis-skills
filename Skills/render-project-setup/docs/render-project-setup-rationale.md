@@ -4,7 +4,7 @@ Preserved prose from the original SKILL.md. SKILL.md now references `resources/r
 
 ## Why CLI is optional
 
-Render's primary deploy path is GitHub-native: connect a repo through the Render dashboard, push to deploy. The CLI (`@render-cli/cli`) exists for users who prefer scripted control or who want to query service state from CI. The config marks `cli._optional: true` so Step 0's validator doesn't complain when CLI is absent — only the API path is required for automation.
+Render's primary deploy path is GitHub-native: connect a repo through the Render dashboard, push to deploy. The CLI (`render`, from the render-oss/cli repository; installed with Homebrew, WinGet or a release download) exists for users who prefer scripted control or who want to query service state from CI. The config marks `cli._optional: true` so Step 0's validator doesn't complain when CLI is absent — only the API path is required for automation.
 
 ## Why the deploy trigger is a `curl` command, not a GitHub Action
 

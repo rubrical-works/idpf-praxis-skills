@@ -1,110 +1,70 @@
 ---
 name: render-project-setup
-description: Configure automated preview, staging, and production deployments with Render
+description: Configure automated preview, staging, and production deployments with Render. Use when setting up, changing or troubleshooting Render deployments for a GitHub repository.
 type: invokable
-version: "2.0.0"
+version: "2.1.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-04-25"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [render, docker, node, python, deployment]
 copyright: "Rubrical Works (c) 2026"
 ---
 # Skill: render-project-setup
-**Purpose:** Guide developers through setting up Render deployments with GitHub integration
-**Audience:** Developers deploying web applications, APIs, and static sites to Render
-**Related Skills:** `ci-cd-pipeline-design`
+**Related Skills:** `ci-cd-pipeline-design` — for broader CI/CD pipeline architecture
 ## Step 0 — Re-read Config (MANDATORY)
-Read `resources/render-project-setup.config.json` from disk and validate against `resources/render-project-setup.config.schema.json` at start of every invocation. Config is source of truth for (optional) CLI install command, deploy-trigger API endpoint and curl template, required secrets, default HTTP port, preview URL pattern. SKILL.md must not duplicate values.
-## Overview
-Render uses IaC via `render.yaml` blueprints, supports automatic preview environments for PRs, offers native GitHub integration with zero-configuration deploys.
-## Initial Setup
+Read `resources/render-project-setup.config.json` from disk at the start of every invocation and validate it against `resources/render-project-setup.config.schema.json`: it parses as JSON and every schema-`required` key is present with the declared type (use the `json-validator` skill where installed). If the config is missing, unparseable or invalid, stop, report the error and change nothing.
+The config is the source of truth for: CLI name and per-platform install commands, deploy-trigger API endpoint and curl template, required secret and variable names, default HTTP port, free-tier and build limits, preview URL pattern. SKILL.md does not repeat those values; steps name the config fields.
 ## Responsibility Acknowledgement Gate
-Implements pattern in **`responsibility-gate`** skill. See `Skills/responsibility-gate/SKILL.md`.
-- **When this fires:** before running `npm install -g @render-cli/cli` or creating/connecting a Render service and adding a `render.yaml` blueprint to the project.
-- **What is asked:** acceptance of responsibility for change to global npm environment, Render account (new services, GitHub integration), and project's `render.yaml` configuration.
-- **On decline:** exit cleanly; report "Declined — no changes made."; no system changes.
-- **Persistence:** per-invocation; never persisted.
-Use `AskUserQuestion` with two required options (`"I accept responsibility — proceed"` and `"Decline — exit without changes"`).
-### Prerequisites
-- Render account (free tier available)
-- GitHub repository connected to Render
-- Render CLI (optional) — install via `cli.installCommand` from config when CLI workflows needed
-### Connecting GitHub
-Dashboard flow skill cannot script. Ask user what they see in Render dashboard rather than describing a navigation path — dashboard layout unstable. Minimum: sign in with GitHub, grant repository access, create Web Service pointing at target repo and branch.
-### Blueprint (Infrastructure as Code)
-Render uses `render.yaml` to define services declaratively. See `resources/render.yaml`. Example: `services: - type: web, name: my-app, runtime: node, buildCommand: npm install && npm run build, startCommand: npm start`.
-## Environment Configuration
-### Environment Variables
-Configure in Render Dashboard (Service > Environment tab) or via `render.yaml`:
-| Variable | Scope | Description |
-|----------|-------|-------------|
-| `RENDER_API_KEY` | GitHub Actions | API key for deploy triggers |
-| `DATABASE_URL` | Service | Database connection (auto-set for Render databases) |
-| `PORT` | Auto-injected | Render assigns port 10000 by default |
+Implements the **`responsibility-gate`** skill pattern; full contract: `Skills/responsibility-gate/SKILL.md`.
+- **When this fires:** as step 1 of the Setup Workflow, before running a `cli.installCommands` entry, creating or connecting a Render service, or adding a file to the project.
+- **What is asked:** acceptance of responsibility for this skill's changes to this machine (the Render CLI, when the user wants it), the Render account (new services, GitHub integration), the GitHub repository's secrets and variables, and the project's `render.yaml` and workflow file.
+- **On decline:** exit cleanly; report "Declined — no changes made."; make no system changes.
+- **Persistence:** per-invocation. Re-fires on every later invocation that proposes an execution path; acceptance is never persisted across runs.
+Use `AskUserQuestion` with the two required options (`"I accept responsibility — proceed"` and `"Decline — exit without changes"`). See `responsibility-gate` for allowed additional options.
+## Setup Workflow
+Run the steps in order (each depends on the last). Render and GitHub dashboard steps cannot be scripted and layouts are unstable, so never describe a navigation path. State the required outcome, ask what they see, wait for confirmation.
+1. **Gate.** Pass the Responsibility Acknowledgement Gate above.
+2. **Connect GitHub.** Outcome: user signed in to Render with GitHub, Render has repository access, a Web Service points at the target repository and branch. Check: the user confirms the service exists and gives its service ID.
+3. **Blueprint.** Copy `resources/render.yaml` (`specFiles.blueprint`) to the project root and adapt the service name, runtime, build and start commands, plans and `healthCheckPath`, which must match the app's real health route. Check: the file is committed and the user confirms Render synced it without an error.
+4. **Choose how deploys start.** Ask the user to pick one, then confirm the service's auto-deploy setting matches:
+   - **On Commit** (Render's default): every push to the linked branch deploys. No workflow file.
+   - **After CI Checks Pass**: Render deploys only once the repository's CI checks pass. No workflow file.
+   - **Workflow-triggered**: auto-deploy **Off**; steps 5 and 6 add a GitHub Actions workflow that starts each deploy. Left on, every push deploys twice.
+5. **Secrets and variables** (workflow-triggered only). Follow `resources/env-setup.md` (`specFiles.envSetupGuide`). Check: the user confirms the repository holds every name in `secrets.required` and `secrets.vars`, plus `RENDER_PRODUCTION_URL`.
+6. **Workflow file** (workflow-triggered only). Copy `resources/deploy.yml` (`specFiles.deployWorkflow`) to `.github/workflows/` verbatim, then adapt only the branch name and the health check path. Build any ad hoc deploy call from `api.deployTriggerCommand`, never from memory.
+7. **Verify the first deploy.** Start a deploy by the chosen route. Check: the user confirms the deploy is live with clean build and runtime logs, and the health route answers at the production URL.
+**Render CLI (optional).** Only if the user wants CLI workflows: run the `cli.installCommands` entry for their platform (`cli.installCommand` is the default entry).
+## Options
+### Staging
+A second Web Service on the same repository, on a staging branch (e.g., `develop`), with its own environment variables. Set it up as in step 2 and confirm with the user.
 ### Environment Groups
-Render supports shared environment groups across services:
-1. Dashboard > Environment Groups > New
-2. Add variables shared across services
-3. Reference in `render.yaml`: `envVarGroups: [{ name: shared-config }]`
-See `resources/env-setup.md`.
-## GitHub Integration
-### Auto-Deploy on Push
-Render auto-deploys when commits land on configured branch. Enable in Service > Settings > Build & Deploy.
-### Preview Environments
-Render creates preview instances for pull requests automatically:
-1. Service > Settings > Preview Environments > Enable
-2. Each PR gets unique URL: `https://my-app-pr-{number}.onrender.com`
-3. Preview environments use same build/start commands as production
-4. Destroyed automatically when PR closed
-### GitHub Actions Deployment
-See `resources/deploy.yml`. Step: `run: curl -X POST "https://api.render.com/v1/services/${{ vars.RENDER_SERVICE_ID }}/deploys" -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}"`.
-## Deployment Strategies
-### Production via Branch Deploy
-Render auto-deploys from configured production branch:
+Define a group once, in root-level `envVarGroups` of `render.yaml` or the dashboard; a service takes its variables via a `fromGroup` entry in its `envVars`:
+```yaml
+    envVars:
+      - fromGroup: shared-config
 ```
-main branch → Production service (automatic)
-```
-### Staging via Separate Service
-Create second service pointing to staging branch:
-1. Dashboard > New > Web Service
-2. Select same repo, different branch (e.g., `develop`)
-3. Configure staging-specific environment variables
-### Blue-Green Deployments
-Render performs zero-downtime deployments by default: new version built alongside running version; health check passes → traffic switches; old version terminated.
-### Manual Deploy and Rollback
-Via Dashboard: Service > Deploys > select previous deploy > Rollback. Via API: `curl -X POST "https://api.render.com/v1/services/{service-id}/deploys" -H "Authorization: Bearer $RENDER_API_KEY"`.
-## Monitoring and Debugging
-### Logs
-Access in Render Dashboard (Service > Logs) or via API:
-- Build logs show full build process
-- Runtime logs stream application output
-- Log filtering by time range and search
-### Metrics
-Render provides built-in metrics for: CPU and memory usage; HTTP request rate and latency; bandwidth consumption.
-### Health Checks
-Configure health check path in `render.yaml` (`services: - type: web, healthCheckPath: /api/health`) or Dashboard. Render checks endpoint after deployment and rolls back if it fails.
+### Pull Request Previews
+Two separate features, neither on by default:
+- **Service previews** copy one service, set per service to Manual or Automatic. Manual creates a preview only for a pull request with the `render-preview` label or `[render preview]` in its title. A preview copies the base service's settings, database connection variables included.
+- **Preview environments** copy the whole Blueprint: services, datastores and environment groups. Enable them with `previews.generation` (`manual` or `automatic`) in `render.yaml`; they need a Pro workspace plan or higher. Datastore copies start empty, and a variable is overridden for previews with `previewValue`.
+Preview URL: the pull request's Render deployment link, or `RENDER_EXTERNAL_URL` inside the preview. Config's `previewUrlPattern` is an observed, undocumented convention; do not build a URL from it without checking.
+### Manual Deploy
+Run `api.deployTriggerCommand` from the config, substituting `{baseUrl}`, `{deployTriggerEndpoint}`, `{serviceId}` and the API key variable.
+### Rollback
+Rollback is a user dashboard action; triggering a deploy does not roll back. Agree the target deploy with the user, ask them to roll the service back to it, wait for them to confirm, then check the health route.
+## Health Checks
+During a deploy, Render checks the new instance's `healthCheckPath` before sending it traffic; if it does not pass, the deploy is cancelled and the previous version keeps serving. A running instance that keeps failing its checks is restarted.
 ## Common Pitfalls and Troubleshooting
 ### Build Issues
-- **Build timeout**: Default 30-minute limit. Optimize build steps or use build caching
-- **Node.js version**: Specify in `engines` field in `package.json` or use `RENDER_NODE_VERSION` env var
-- **Missing native dependencies**: Use `render.yaml` `preDeployCommand` to install system packages
+- **Build timeout**: `defaults.buildTimeoutMinutes` limit (from config); trim build steps or use build caching
+- **Node.js version**: set the `NODE_VERSION` environment variable; without it Render reads `.node-version`, then `.nvmrc`, then `engines` in `package.json`
+- **Missing system packages**: deploy with `runtime: docker` and install them in the Dockerfile. `preDeployCommand` is for migrations: it is paid-only and its filesystem changes do not reach the deployed service
 ### Deployment Issues
-- **Port binding**: Render expects your app on `defaults.httpPort` (from config) or `PORT` env var. Always use `process.env.PORT`
-- **Cold starts on free tier**: Free instances spin down after `defaults.freeTierIdleMinutes` of inactivity (from config). Upgrade for always-on
-- **Static site routing**: For SPAs, set rewrite rules to redirect all routes to `index.html`
-### Preview Environment Issues
-- **Database sharing**: Preview environments share production database by default. Use separate databases for isolation
-- **Environment variable conflicts**: Preview environments inherit from main service. Override specific variables in preview settings
-- **Cost awareness**: Each preview environment is a separate service instance. Monitor usage on team plans
-## Related Skills
-- **`ci-cd-pipeline-design`** — Architecture patterns for CI/CD pipelines
-## Resources
-| File | Purpose |
-|------|---------|
-| `resources/render-project-setup.config.json` | Volatile knobs (CLI install, API templates, secrets, default port, preview URL pattern). Re-read at every invocation. |
-| `resources/render-project-setup.config.schema.json` | JSON Schema validating the config. |
-| `resources/render.yaml` | Reference Render blueprint configuration. |
-| `resources/deploy.yml` | GitHub Actions workflow for Render deployment. |
-| `resources/env-setup.md` | Environment variable setup guide. |
-| `docs/render-project-setup-rationale.md` | Original prose rationale preserved during refurbishment. |
+- **Port binding**: Render expects the app on the `PORT` environment variable, `defaults.httpPort` unless set. Always read `process.env.PORT`
+- **Cold starts on free tier**: Free instances spin down after `defaults.freeTierIdleMinutes` of inactivity. Upgrade for always-on
+- **Free Postgres expiry**: a free-plan database expires `defaults.freePostgresExpiryDays` days after creation, has no backups, and only one may be active per workspace. Use a paid plan for any database to be kept
+- **Static site routing**: SPAs: rewrite all routes to `index.html`
+### Preview Issues
+- **Database sharing**: a service preview copies the base service's connection variables and so uses its database. Point it at a separate database, or use preview environments, whose datastores start empty
+- **Cost**: each preview is a separate service instance; monitor usage on team plans

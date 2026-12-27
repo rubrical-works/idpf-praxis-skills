@@ -2,7 +2,8 @@
 """
 python-adapter.py — Python execution adapter for spar-exocortex
 
-Runs a candidate implementation against a single test case. The candidate is
+Runs a candidate implementation against a single test case with exec(). This is
+not a sandbox: the candidate runs with the caller's privileges. The candidate is
 expected to define a `solve` function. The test case provides `input` (any
 JSON) and `expected` (any JSON). Outcome is determined by structural equality
 after json round-trip.
@@ -52,8 +53,8 @@ def main():
     namespace = {}
     start = time.time()
 
-    # POSIX-only timeout via SIGALRM. On Windows, SIGALRM isn't available;
-    # the timeout-ms is best-effort and slow candidates will run to completion.
+    # POSIX-only timeout via SIGALRM. Windows has no SIGALRM; there run-harness.js
+    # kills the process and records the timeout.
     timeout_enabled = hasattr(signal, 'SIGALRM')
     if timeout_enabled:
         def _timeout_handler(signum, frame):

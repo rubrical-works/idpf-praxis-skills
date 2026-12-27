@@ -4,11 +4,11 @@ Preserved prose from the original SKILL.md. SKILL.md now references `resources/r
 
 ## CLI is the primary path
 
-Unlike Render where the CLI is optional, Railway's `railway` CLI is required for the `railway up`-from-CI flow this skill recommends. The CLI commands (`up`, `logs`, `rollback`, etc.) are the substantive volatile surface — they ship in the config so a Railway CLI subcommand rename is a JSON edit.
+Unlike Render where the CLI is optional, Railway's `railway` CLI is required for the `railway up`-from-CI flow this skill recommends. The CLI commands (`up`, `logs`, `redeploy`, etc.) are the substantive volatile surface — they ship in the config so a Railway CLI subcommand rename is a JSON edit.
 
 ## Auto-injected environment variables
 
-Railway injects `PORT`, `RAILWAY_ENVIRONMENT`, and `RAILWAY_SERVICE_NAME` into running services. The config records this list (`autoInjectedEnv`) so the skill can warn when a user shadows one of them in their own env config — a common source of confusion.
+Railway injects `PORT`, `RAILWAY_ENVIRONMENT_NAME`, `RAILWAY_ENVIRONMENT_ID` and `RAILWAY_SERVICE_NAME` into running services. The config records this list (`autoInjectedEnv`) so the skill can warn when a user shadows one of them in their own env config — a common source of confusion.
 
 ## Why no GitHub Action reference
 
@@ -16,7 +16,7 @@ Railway does not maintain an official GitHub Action; the recommended path is `ra
 
 ## PR environment isolation
 
-Railway's PR environments share project resource limits and may clone databases (which costs money on large datasets). These behaviors are documented in SKILL.md prose since they are policy/design observations, not volatile knobs.
+Railway's PR environments share project resource limits, and their databases start with empty volumes. These behaviors are documented in SKILL.md prose since they are policy/design observations, not volatile knobs.
 
 ## Wizard prose removal
 

@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "cli": {
     "name": "railway",
-    "installCommand": "npm install -g @railway/cli",
+    "installCommand": "npm install -g --allow-scripts=@railway/cli @railway/cli",
     "loginCommand": "railway login",
     "linkCommand": "railway link",
     "initCommand": "railway init"
@@ -12,17 +12,27 @@
   "deployCommands": {
     "up": "railway up --service {service}",
     "upWithEnv": "railway up --service {service} --environment {environment}",
+    "upCi": "railway up --service {service} --ci",
+    "redeploy": "railway redeploy --service {service}",
     "logs": "railway logs --service {service}",
-    "logsForDeployment": "railway logs --deployment-id {deploymentId}",
-    "listDeployments": "railway deployments",
-    "rollback": "railway rollback"
+    "logsForDeployment": "railway logs {deploymentId}",
+    "listDeployments": "railway deployment list --service {service}"
+  },
+  "iac": {
+    "installSdk": "npm install railway",
+    "init": "railway config init",
+    "pull": "railway config pull",
+    "plan": "railway config plan",
+    "apply": "railway config apply",
+    "migrate": "railway config migrate --apply",
+    "cutover": "railway config migrate cutover"
   },
   "secrets": {
     "required": [
       {
         "name": "RAILWAY_TOKEN",
-        "source": "Railway account → tokens",
-        "description": "API authentication token; scope to the target project"
+        "source": "Railway Project Settings → Tokens (project token)",
+        "description": "Project token scoped to one environment. Account and workspace tokens use RAILWAY_API_TOKEN instead."
       }
     ],
     "vars": [
@@ -32,9 +42,9 @@
       }
     ]
   },
-  "autoInjectedEnv": ["PORT", "RAILWAY_ENVIRONMENT", "RAILWAY_SERVICE_NAME"],
+  "autoInjectedEnv": ["PORT", "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT_ID", "RAILWAY_SERVICE_NAME"],
   "specFiles": {
-    "config": "resources/railway.toml",
+    "config": "resources/railway.ts",
     "deployWorkflow": "resources/deploy.yml",
     "envSetupGuide": "resources/env-setup.md"
   }

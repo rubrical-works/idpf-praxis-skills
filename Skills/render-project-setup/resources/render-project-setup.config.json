@@ -1,12 +1,17 @@
 {
   "$schema": "render-project-setup.config.schema.json",
   "_description": "Volatile configuration for render-project-setup. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "cli": {
-    "name": "render-cli",
-    "installCommand": "npm install -g @render-cli/cli",
+    "name": "render",
+    "installCommand": "brew install render",
+    "installCommands": {
+      "homebrew": "brew install render",
+      "winget": "winget install render.cli",
+      "linux": "Download the executable for your architecture from https://github.com/render-oss/cli/releases/"
+    },
     "_optional": true,
-    "_note": "Render's primary path is GitHub-native auto-deploy + REST API; CLI is optional."
+    "_note": "Render's primary path is GitHub-native auto-deploy + REST API; CLI is optional. installCommand is the default entry of installCommands; pick the entry for the user's platform."
   },
   "api": {
     "baseUrl": "https://api.render.com/v1",
@@ -17,8 +22,8 @@
     "required": [
       {
         "name": "RENDER_API_KEY",
-        "source": "Render account → API keys",
-        "description": "API key used by GitHub Actions for deploy triggers"
+        "source": "Render Account Settings → Create API key",
+        "description": "API key used by GitHub Actions for deploy triggers. Create it limited to the target workspace with only the Deploys: Run permission. A per-service deploy hook URL is a narrower alternative that needs no API key."
       }
     ],
     "vars": [
@@ -30,9 +35,12 @@
   },
   "defaults": {
     "httpPort": 10000,
-    "freeTierIdleMinutes": 15
+    "freeTierIdleMinutes": 15,
+    "buildTimeoutMinutes": 120,
+    "freePostgresExpiryDays": 30
   },
   "previewUrlPattern": "https://{service}-pr-{number}.onrender.com",
+  "_previewUrlPatternNote": "Observed convention only: Render documents no naming pattern for preview URLs. Take the real URL from the pull request's Render deployment link or from RENDER_EXTERNAL_URL inside the preview.",
   "specFiles": {
     "blueprint": "resources/render.yaml",
     "deployWorkflow": "resources/deploy.yml",

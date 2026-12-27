@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "proposal-template-schema.json",
   "title": "spar-exocortex proposal template envelope",
-  "description": "Final proposal document written to Proposal/SPAR-{problem-slug}.md. Schema validates the structured fields a proposal must contain; markdown rendering is template-driven from the matching proposal-template.json.",
+  "description": "Final proposal document written to Proposal/SPAR-{problem-slug}.md. Schema validates the structured fields a proposal must contain; the markdown sections are listed in SKILL.md Step 7.",
   "type": "object",
   "required": [
     "problem",

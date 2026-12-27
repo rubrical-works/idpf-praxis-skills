@@ -336,7 +336,7 @@ A setting whose writer moved to a new key while its reader, further down the sam
   "range": "main..work/209",
   "budget": { "filesListed": 1, "filesReadInFull": 1, "diffLinesListed": 2, "diffLinesRead": 5, "countedNotRead": [], "binaryFiles": [], "lineCountBasis": "function-context" },
   "findings": [
-    { "criterion": "cross-site-inconsistency", "file": "src/config/store.js", "line": 5, "status": "warn", "evidence": "src/config/store.js:5 now writes cfg.review.mode, but its reader loadReviewMode at src/config/store.js:12, found by the same-file caller search, still reads cfg.reviewMode. The saved mode is never read back, so the default always applies." }
+    { "criterion": "cross-site-inconsistency", "file": "src/config/store.js", "line": 5, "status": "warn", "evidence": "src/config/store.js:5 now writes cfg.review.mode, but its reader loadReviewMode at src/config/store.js:12, found by the same-file caller search, still reads cfg.reviewMode. The saved mode is never read back, so the default always applies.", "sites": [{ "file": "src/config/store.js", "line": 12 }] }
   ],
   "verdict": "warn"
 }

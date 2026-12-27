@@ -1,7 +1,18 @@
 # Property Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
-Additional property patterns for common testing scenarios.
+Additional property patterns for common testing scenarios. The basic types (roundtrip, idempotence, commutativity, associativity, identity, invariant, reference) are in SKILL.md.
+
+## Contents
+
+- Data Structure Properties: lists, maps, sets
+- Numeric Properties: arithmetic, comparison
+- String Properties
+- Encoding/Serialization Properties
+- State Machine Properties
+- API/Protocol Properties
+- Fuzzing-Oriented Properties: parsers, sanitization
+- Test Oracle Patterns
 
 ## Data Structure Properties
 
@@ -82,9 +93,6 @@ diff(a, a) == empty
 
 **Addition:**
 ```
-a + b == b + a  # commutative
-(a + b) + c == a + (b + c)  # associative
-a + 0 == a  # identity
 a + (-a) == 0  # inverse
 ```
 
@@ -141,7 +149,7 @@ s in (t + s)
 ```
 lower(lower(s)) == lower(s)  # idempotent
 upper(upper(s)) == upper(s)  # idempotent
-len(lower(s)) == len(s)
+len(lower(s)) == len(s)  # ASCII input only: full Unicode mappings can change length
 ```
 
 **Split and join:**
@@ -153,11 +161,8 @@ join(sep, split(sep, s)) == s  # for simple cases
 
 ### Roundtrip
 
-**Basic roundtrip:**
+**Keyed roundtrip:**
 ```
-decode(encode(x)) == x
-deserialize(serialize(x)) == x
-decompress(compress(x)) == x
 decrypt(encrypt(x, key), key) == x
 ```
 
@@ -172,7 +177,7 @@ fromJSON(toJSON(x)) structurally equals x
 **Length bounds:**
 ```
 len(compress(x)) <= len(x) + overhead
-len(base64encode(x)) == ceiling(len(x) * 4 / 3)
+len(base64encode(x)) == 4 * ceiling(len(x) / 3)  # padded base64
 ```
 
 ## State Machine Properties
@@ -245,11 +250,6 @@ for all input: parse(input) returns result or error, never crashes
 **Deterministic:**
 ```
 parse(input) == parse(input)  # same result every time
-```
-
-**Error consistency:**
-```
-parse(input) == Error implies parse(input) == Error  # consistent errors
 ```
 
 ### Sanitization

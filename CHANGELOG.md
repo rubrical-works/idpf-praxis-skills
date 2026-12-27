@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.33.0] - 2026-12-26
+
+New `docker-development` and `desktop-app-sandbox-e2e` skills cover writing Dockerfiles and Compose files, and testing a desktop app end to end against its real packaged binary. The platform, database, testing and analysis skills listed below were audited against current releases and practice, so they drop removed commands, retired runtimes and outdated advice. `diff-review` findings can now list every other place a problem occurs, and `json-validator` handles the newer JSON Schema drafts and checks `format` constraints.
+
+**Upgrade notes:**
+- **`docker-development` 1.0.0 and `desktop-app-sandbox-e2e` 1.1.0 are new.** Import them to use them.
+- **Re-import every skill you use from the lists below;** all changed with a new version.
+- **Major versions, so read the new `SKILL.md` before relying on old habits:** `engage-prism` 2.0.0, `error-handling-patterns` 2.0.0, `test-writing-patterns` 2.0.0, `playwright-setup` 3.0.0, `postgresql-integration` 3.0.0 and `railway-project-setup` 3.0.0.
+- **`engage-prism` no longer defaults its subagents to `opus`.** With no `--model`, they follow Claude Code's own subagent model order; pass `--model opus` for the old behavior.
+- **`json-validator` 1.1.1 installs with `npm install ajv@^8 ajv-formats` and states Node 24+.**
+- **`railway-project-setup` moves from Nixpacks and `railway.toml` to Railpack and `.railway/railway.ts`.**
+- **`postgresql-integration` recommends psycopg 3 over psycopg2 and changed keys in its config file.**
+
+### Added
+- **`docker-development` skill (#586).** Base-image and tag choice, multi-stage layout, BuildKit cache and secret mounts, development versus production Compose files, and DevContainer wiring.
+- **`desktop-app-sandbox-e2e` skill (#591, #592).** A test-mode data directory, a launch helper, fixture factories, fakes for external CLIs and user-perspective test rules.
+- **`diff-review` 1.8.0: `sites` on a finding (#603, #605).** An optional array of the other `{file, line}` places the same problem occurs.
+
+### Changed
+- **Platform setup skills:** `digitalocean-app-setup` 2.1.0, `railway-project-setup` 3.0.0, `render-project-setup` 2.1.0, `ci-cd-pipeline-design` 1.1.0, `electron-cross-build` 1.2.0 (#358, #361, #362, #367, #604).
+- **Web, data and database skills:** `astro-development` 1.1.0, `flask-setup` 2.1.0, `sinatra-setup` 2.1.0, `i18n-setup` 2.1.0, `mermaid-uml` 1.2.0, `postgresql-integration` 3.0.0, `sqlite-integration` 2.1.0 (#356, #365, #368, #370, #599, #600, #602).
+- **Testing and quality skills:** `anti-pattern-analysis` 1.1.0, `beginner-testing` 1.1.0, `common-errors` 1.1.0, `error-handling-patterns` 2.0.0, `playwright-setup` 3.0.0, `property-based-testing` 1.1.0, `tdd-refactor-coverage-audit` 1.7.0, `test-writing-patterns` 2.0.0 (#355, #357, #360, #366, #593, #596, #597, #598).
+- **Analysis skills:** `codebase-analysis` 1.2.0, `engage-exocortex` 2.1.0, `engage-prism` 2.0.0, `spar-exocortex` 1.1.0, `json-validator` 1.1.1 (#359, #364, #369, #594, #595).
+- **`/fw-add-skill` (#587).** Interviews for the skill's content, writes it before shipping and files a reviewable tracking issue.
+
+### Fixed
+- **`install-go` 1.0.1 (#585).** The golangci-lint install works and the PATH line is correct, because `go env GOPATH` now runs only once `go` can be found.
+- **`json-validator` with a `~` in the schema path (#590).** A local `$ref` resolves instead of returning ERROR.
+- **New-skill placeholder test (#588, #589)** no longer passes over an unfilled placeholder.
+- **`/fw-update-skill` and `/fw-add-skill` (#582, #583).** An audit issue with no review hash no longer stops at the review gate, and both commands link their issue to the branch tracker.
+- **`/minimize-files` (#584).** Its size-limit table matches what the validator enforces.
+
+### Repository
+- **The `fw-` skill commands follow the workflow rules (#601).**
+- **The `provider-cli-invocation` audit pattern no longer matches ordinary prose (#279).**
+- **The branch diff review was skipped for this release** (`--skip-review`).
+
 ## [0.32.0] - 2026-12-20
 
 A new `install-rust` skill installs the Rust toolchain through rustup the same guided, dry-run-first way `install-node` installs Node, and `install-node` itself can now switch an existing install to a supported version and set up a version manager on every platform. The three mobile setup skills validate the tool-root path before their first check and show detected folders beside the question. `json-validator` no longer reports a pass for work it did not do, and `playwright-explorer`'s error recovery and connection handling are hardened. Skills now state the Node minimum their CI actually runs.

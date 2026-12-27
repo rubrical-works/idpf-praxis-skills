@@ -100,7 +100,7 @@ async function main() {
     if (e.code === 'MODULE_NOT_FOUND') {
       // Pattern 4 (#216): ajv-missing on Node-present hosts is a hard-fail
       // with the diagnostic that names both remediation paths.
-      fail('ajv module not found. Install with `npm install ajv` (in this skill directory or globally) to enable schema validation, or use the orchestration fallback path documented in SKILL.md (Pattern 4 Layer 1 fallback).', 2);
+      fail('ajv module not found. Install with `npm install --prefix <skill directory> "ajv@^8"` to enable schema validation, or use the orchestration fallback path documented in SKILL.md (Pattern 4 Layer 1 fallback).', 2);
     }
     throw e;
   }

@@ -25,8 +25,8 @@
       "subfields": [
         { "field": "performed", "label": "Performed", "type": "boolean", "required": true, "description": "Was WebFetch/WebSearch actually used?" },
         { "field": "reason", "label": "Reason", "type": "string", "required": false, "description": "If performed=false, why not (sandbox, --no-web, unavailable tool)." },
-        { "field": "fetchCount", "label": "Fetch count", "type": "integer", "required": true, "description": "Number of WebFetch/WebSearch calls made. Must be 0 if performed=false." },
-        { "field": "attemptedCalls", "label": "Attempted calls", "type": "array", "required": true, "description": "Evidence that at least one fetch was attempted. REQUIRED (minItems: 1) when performed=false — bare claims of tool unavailability without an attempted-call record are rejected and re-dispatched. Each entry: { method: 'WebFetch'|'WebSearch', targetUrl?, query?, errorMessage, httpStatus?, attemptedAt (ISO-8601) }. May be empty when performed=true (fetchCount alone documents success)." }
+        { "field": "fetchCount", "label": "Fetch count", "type": "integer", "required": true, "description": "Number of WebFetch/WebSearch calls made, counting pages fetched through the web-fetch agent. Must be 0 if performed=false." },
+        { "field": "attemptedCalls", "label": "Attempted calls", "type": "array", "required": true, "description": "Evidence that at least one fetch was attempted. REQUIRED (minItems: 1) when performed=false — bare claims of tool unavailability without an attempted-call record are rejected and re-dispatched. Each entry: { method: 'WebFetch'|'WebSearch'|'web-fetch', targetUrl?, query?, errorMessage, httpStatus?, attemptedAt (ISO-8601) }. May be empty when performed=true (fetchCount alone documents success)." }
       ]
     },
     {

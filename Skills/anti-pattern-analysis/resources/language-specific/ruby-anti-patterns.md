@@ -1,7 +1,18 @@
 # Ruby Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Common anti-patterns specific to Ruby development.
+
+---
+
+## Contents
+
+- [Monkey Patching Core Classes](#monkey-patching-core-classes)
+- [N+1 Queries in ActiveRecord](#n1-queries-in-activerecord)
+- [Rescue Exception](#rescue-exception)
+- [God Object / Fat Model](#god-object--fat-model)
+- [Using `eval` / `send` for Dynamic Dispatch](#using-eval--send-for-dynamic-dispatch)
+- [Resources](#resources)
 
 ---
 
@@ -44,32 +55,19 @@ BooleanParser.parse("true")
 
 ## N+1 Queries in ActiveRecord
 
-**Description:** Lazy loading associations in loops, generating one query per iteration.
+The general pattern is under [N+1 Query Problem](../database-anti-patterns.md#n1-query-problem). In ActiveRecord:
 
-**Symptoms:**
-- Slow page loads
-- Database connection exhaustion
-- Log full of similar SELECT statements
-- Performance degrades with data growth
-
-**Example (Bad):**
 ```ruby
-# Controller
-@users = User.all
+# Bad: one SELECT per user
+User.all.each { |user| user.posts.count }
 
-# View
-@users.each do |user|
-  user.posts.count  # SELECT for each user!
-end
-```
+# Good: preload, then use size. count queries again even when preloaded
+User.includes(:posts).each { |user| user.posts.size }
 
-**Example (Good):**
-```ruby
-@users = User.includes(:posts).all
-# Or for counts specifically:
-@users = User.left_joins(:posts)
-             .select('users.*, COUNT(posts.id) AS posts_count')
-             .group('users.id')
+# Or compute the counts in one query
+User.left_joins(:posts)
+    .select('users.*, COUNT(posts.id) AS posts_count')
+    .group('users.id')
 ```
 
 **Detection:** ActiveRecord queries inside `.each` blocks. Use `bullet` gem for automated detection.
@@ -117,24 +115,8 @@ end
 
 ## God Object / Fat Model
 
-**Description:** ActiveRecord models with hundreds of methods and mixed concerns.
+The general pattern and its size signals are under [God Object](../general-anti-patterns.md#god-object--god-class). In Rails, split a fat model into concerns:
 
-**Symptoms:**
-- Model file >500 lines
-- Callbacks trigger unrelated side effects
-- Hard to test in isolation
-- Changes in one area break another
-
-**Example (Bad):**
-```ruby
-class User < ApplicationRecord
-  # Authentication, profile, billing, notifications,
-  # reporting, admin, search... all in one class
-  # 800+ lines
-end
-```
-
-**Example (Good):**
 ```ruby
 class User < ApplicationRecord
   include Authentication
@@ -144,7 +126,7 @@ class User < ApplicationRecord
 end
 ```
 
-**Detection:** Model files >300 lines, models with >15 public methods, callbacks with cross-cutting effects.
+**Detection:** Callbacks with cross-cutting effects, and unrelated concerns in one model.
 
 ---
 
@@ -186,7 +168,7 @@ end
 ## Resources
 
 - [Ruby Style Guide](https://rubystyle.guide/) - Community style conventions
-- [Rails Best Practices](https://rails-bestpractices.com/) - Common Rails anti-patterns
+- [Rails Style Guide](https://rails.rubystyle.guide/) - Community Rails conventions and common mistakes
 
 ---
 

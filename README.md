@@ -93,7 +93,7 @@ Interactive guided workflows. Install and use as slash commands.
 | [sqlite-integration](Skills/sqlite-integration/) | Database | SQLite database integration with beginner-friendly code examples |
 | [vercel-project-setup](Skills/vercel-project-setup/) | Platforms & Frameworks | Automated preview/staging/production deployments with Vercel |
 
-### Reference Skills (19)
+### Reference Skills (21)
 
 Domain knowledge loaded on demand during relevant work.
 
@@ -118,6 +118,8 @@ Domain knowledge loaded on demand during relevant work.
 | [codebase-analysis](Skills/codebase-analysis/) | Analysis | Codebase detection mappings |
 | [command-spec-audit](Skills/command-spec-audit/) | Framework | Command spec audit criteria |
 | [responsibility-gate](Skills/responsibility-gate/) | Shared Pattern | Reusable responsibility-acknowledgement gate contract for install-capable skills |
+| [docker-development](Skills/docker-development/) | DevOps | Dockerfile, Compose and DevContainer decision patterns |
+| [desktop-app-sandbox-e2e](Skills/desktop-app-sandbox-e2e/) | Testing | End-to-end testing of a desktop app against its packaged binary |
 
 ### Educational Skills (7)
 

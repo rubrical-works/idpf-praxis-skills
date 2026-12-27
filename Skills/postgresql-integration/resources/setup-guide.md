@@ -1,19 +1,10 @@
 # PostgreSQL Setup Guide
-**Version:** v0.32.0
+**Version:** v0.33.0
 ## Environment Setup
 ### 1. Install PostgreSQL Client Library
-**Python:**
-```bash
-pip install psycopg2-binary
-# or for async
-pip install asyncpg
-```
-**Node.js:**
-```bash
-npm install pg
-# or for pooling
-npm install pg-pool
-```
+**Python and Node.js:** use the install commands in the `clientLibraries` block of [postgresql-integration.config.json](postgresql-integration.config.json).
+- `psycopg2` is the legacy Python driver: still maintained, but without new features. Its `psycopg2-binary` wheel is for development and testing, not production.
+- node-postgres has pooling built in, with no separate install: `import { Pool } from "pg"`.
 **Ruby:**
 ```bash
 gem install pg
@@ -25,7 +16,10 @@ go get github.com/lib/pq
 go get github.com/jackc/pgx/v5
 ```
 ### 2. Configure Environment Variables
-Create a `.env` file (add to `.gitignore`):
+Follow this order so credentials are never committed:
+1. Add `.env` to `.gitignore`.
+2. Run `git check-ignore .env`. It must print `.env`; if it prints nothing, the file is not ignored or is already tracked, so stop and fix that first.
+3. Only then write `.env`. If one exists, add the missing keys; do not overwrite it.
 ```
 DATABASE_URL=postgresql://user:password@localhost:5432/dbname
 PGUSER=myuser
@@ -38,79 +32,24 @@ PGDATABASE=mydb
 ```bash
 psql -h localhost -U myuser -d mydb -c "SELECT 1"
 ```
-Expected output:
-```
- ?column?
-----------
-        1
-(1 row)
-```
-## Connection Configuration Options
-### Basic Parameters
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| host | Server hostname | localhost |
-| port | Server port | 5432 |
-| database | Database name | (required) |
-| user | Username | (required) |
-| password | Password | (required) |
-### Advanced Parameters
-| Parameter | Description | Recommended |
-|-----------|-------------|-------------|
-| connect_timeout | Connection timeout (seconds) | 10 |
-| application_name | Identifier in pg_stat_activity | Your app name |
-| options | Server options | - |
-| sslmode | SSL mode | require (production) |
+In production use `sslmode=verify-full` and set `connect_timeout` (e.g., 10 seconds). Without `-h` or `PGHOST`, `psql` uses a Unix-domain socket on Unix.
 ## Production Configuration
 ### SSL Certificate Setup
-1. Obtain SSL certificates from your hosting provider
-2. Configure paths:
+Use `sslmode=verify-full`. `require` encrypts but does not protect against a man-in-the-middle.
+1. Publicly signed server certificate (libpq 16+ clients such as `psql` and `psycopg`):
 ```
-?sslmode=verify-full&sslrootcert=/path/to/ca.crt&sslcert=/path/to/client.crt&sslkey=/path/to/client.key
+?sslmode=verify-full&sslrootcert=system
 ```
-### Connection Pooling Setup
-Recommended pool settings:
+2. Private CA: get the CA certificate from your hosting provider and give its path:
 ```
-min_connections: 2
-max_connections: 10
-idle_timeout: 30000
-connection_timeout: 5000
+?sslmode=verify-full&sslrootcert=/path/to/ca.crt
 ```
-Calculate max connections:
+3. Only if the server requires client certificates, add `&sslcert=/path/to/client.crt&sslkey=/path/to/client.key`.
+node-postgres has no `sslrootcert=system`: omit `sslrootcert` to use Node's trust store.
+### Pool Size per Instance
 ```
 Available connections = PostgreSQL max_connections - reserved_connections
 Per-instance pool = Available connections / number_of_app_instances
 ```
-### Health Check Query
-```sql
-SELECT 1
--- Or thorough validation:
-SELECT current_database(), current_user, version()
-```
-## Troubleshooting Connection Issues
-### Cannot Connect
-1. Check PostgreSQL is running:
-```bash
-# Linux
-sudo systemctl status postgresql
-# macOS
-brew services list | grep postgresql
-```
-2. Verify `pg_hba.conf` allows your connection:
-```bash
-sudo cat /etc/postgresql/*/main/pg_hba.conf
-```
-3. Check firewall (port 5432):
-```bash
-telnet localhost 5432
-```
-### Authentication Failed
-1. Verify username and password
-2. Check user exists: `\du` in psql
-3. Verify database exists: `\l` in psql
-4. Check pg_hba.conf authentication method
-### Connection Timeout
-1. Increase `connect_timeout` parameter
-2. Check network connectivity
-3. Verify server is not overloaded
-4. Check for firewall blocking
+## Troubleshooting
+See [common-errors.md](common-errors.md).

@@ -1,19 +1,11 @@
 # Test Parsing Guide
-**Version:** v0.32.0
+**Version:** v0.33.0
 **Purpose:** Detailed rules for extracting requirements from test files
 ## Python (pytest)
 ### File Patterns
 - `test_*.py`, `*_test.py`, `tests/*.py`
-### Function Naming Convention
-```python
-def test_<feature>_<action>_<condition>():
-    """<Description of expected behavior>"""
-```
-**Extraction:**
-- Feature: First segment after `test_`
-- Action: Middle segments
-- Condition: Final segment (often indicates edge case)
-- Description: Docstring content
+### Reading Test Names
+Test names follow no fixed grammar, so do not parse them by position. Read the name, the docstring and the assertions together, and group tests into features by subject. The name is a hint: a feature may span several words (`test_user_registration_with_valid_email` is about user registration), and a trailing condition often marks an edge case. The docstring, when present, is the description.
 ### Example Extraction
 ```python
 def test_user_registration_with_valid_email():
@@ -26,6 +18,7 @@ def test_user_registration_with_valid_email():
 ```
 Feature: User Registration
 Behavior: Registration with valid email
+Description: User should be able to register with a valid email address
 Acceptance Criteria:
   - User ID is assigned after registration
   - Email is stored correctly
@@ -38,7 +31,7 @@ def authenticated_user():
     return create_user_and_login()
 
 def test_profile_update_requires_authentication(authenticated_user):
-    # -> Implies: Feature requires authentication
+    # → Implies: Feature requires authentication
 ```
 ### Parametrized Tests
 ```python
@@ -48,17 +41,23 @@ def test_profile_update_requires_authentication(authenticated_user):
     ("", False),
 ])
 def test_email_validation(email, valid):
-    # -> AC: Multiple email formats tested
-    # -> Edge cases: empty, invalid format
+    # → AC: Multiple email formats tested
+    # → Edge cases: empty, invalid format
 ```
 ## JavaScript/TypeScript (Jest)
 ### File Patterns
-- `*.test.js`, `*.test.ts`, `*.spec.js`, `*.spec.ts`, `__tests__/*.js`
+- `*.test.js`, `*.test.ts`
+- `*.spec.js`, `*.spec.ts`
+- `__tests__/*.js`
 ### Block Structure
 ```javascript
 describe('Feature Name', () => {
   describe('sub-feature or context', () => {
     it('should [behavior]', () => {
+      // test implementation
+    });
+
+    it('should [another behavior]', () => {
       // test implementation
     });
   });
@@ -67,7 +66,7 @@ describe('Feature Name', () => {
 **Extraction:**
 - Outer `describe`: Feature name
 - Inner `describe`: Context/scenario
-- `it`/`test`: Specific behaviors -> Acceptance Criteria
+- `it`/`test`: Specific behaviors → Acceptance Criteria
 ### Example Extraction
 ```javascript
 describe('Shopping Cart', () => {
@@ -77,10 +76,17 @@ describe('Shopping Cart', () => {
       cart.add(product);
       expect(cart.items).toHaveLength(1);
     });
+
     it('should update quantity for existing item', () => {
       const cart = new Cart([product]);
       cart.add(product);
       expect(cart.items[0].quantity).toBe(2);
+    });
+  });
+
+  describe('removing items', () => {
+    it('should remove item from cart', () => {
+      // ...
     });
   });
 });
@@ -88,9 +94,13 @@ describe('Shopping Cart', () => {
 **Extracted:**
 ```
 Feature: Shopping Cart
+
 Sub-feature: Adding Items
   AC-1: Add item to empty cart
   AC-2: Update quantity for existing item
+
+Sub-feature: Removing Items
+  AC-1: Remove item from cart
 ```
 ### Async Tests
 ```javascript
@@ -98,22 +108,27 @@ it('should fetch user profile from API', async () => {
   const profile = await api.getProfile(userId);
   expect(profile).toBeDefined();
 });
-// -> Indicates async operation, likely API integration
+// → Indicates async operation, likely API integration
 ```
-## Java (JUnit 5)
+## Java (JUnit Jupiter: JUnit 5 and 6)
 ### File Patterns
 - `*Test.java`, `*Tests.java`, `src/test/java/**/*.java`
 ### Annotation Patterns
 ```java
 @DisplayName("User Registration")
 class UserRegistrationTest {
+
     @Test
     @DisplayName("should register user with valid email")
-    void registerWithValidEmail() { }
+    void registerWithValidEmail() {
+        // test
+    }
 
     @Test
     @DisplayName("should reject duplicate email")
-    void rejectDuplicateEmail() { }
+    void rejectDuplicateEmail() {
+        // test
+    }
 }
 ```
 **Extraction:**
@@ -125,9 +140,14 @@ class UserRegistrationTest {
 @Nested
 @DisplayName("when user is authenticated")
 class WhenAuthenticated {
+
     @Test
     @DisplayName("can update profile")
     void canUpdateProfile() { }
+
+    @Test
+    @DisplayName("can change password")
+    void canChangePassword() { }
 }
 ```
 **Extracted:**
@@ -135,13 +155,14 @@ class WhenAuthenticated {
 Feature: [Parent class name]
 Context: When user is authenticated
   AC-1: Can update profile
+  AC-2: Can change password
 ```
 ### Tags for Categorization
 ```java
 @Tag("security")
 @Test
 void passwordMustBeHashed() { }
-// -> Categorize as Security requirement
+// → Categorize as Security requirement
 ```
 ## Ruby (RSpec)
 ### File Patterns
@@ -154,10 +175,12 @@ RSpec.describe UserRegistration do
       it 'creates a new user' do
         # test
       end
+
       it 'sends confirmation email' do
         # test
       end
     end
+
     context 'with invalid email' do
       it 'returns validation error' do
         # test
@@ -178,10 +201,18 @@ RSpec.shared_examples 'requires authentication' do
     # ...
   end
 end
+
 RSpec.describe AdminController do
   include_examples 'requires authentication'
 end
-# -> AdminController requires authentication
+# → AdminController requires authentication
+```
+### Metadata Tags
+```ruby
+it 'processes payment', :slow, :integration do
+  # → Tagged as slow, integration test
+  # → Indicates external dependency
+end
 ```
 ## Go (testing)
 ### File Patterns
@@ -191,8 +222,10 @@ end
 func TestUserRegistration(t *testing.T) {
     // Feature: User Registration
 }
+
 func TestUserRegistration_WithValidEmail(t *testing.T) {
-    // Feature: User Registration, Context: With valid email
+    // Feature: User Registration
+    // Context: With valid email
 }
 ```
 ### Table-Driven Tests
@@ -207,14 +240,18 @@ func TestEmailValidation(t *testing.T) {
         {"missing @", "userexample.com", false},
         {"empty", "", false},
     }
-    // -> Multiple scenarios extracted
+    // → Multiple scenarios extracted
 }
 ```
 ### Subtests
 ```go
 func TestCart(t *testing.T) {
-    t.Run("add item", func(t *testing.T) { })
-    t.Run("remove item", func(t *testing.T) { })
+    t.Run("add item", func(t *testing.T) {
+        // AC: Add item
+    })
+    t.Run("remove item", func(t *testing.T) {
+        // AC: Remove item
+    })
 }
 ```
 ## C# (xUnit/NUnit)
@@ -223,12 +260,18 @@ func TestCart(t *testing.T) {
 public class UserRegistrationTests
 {
     [Fact]
-    public void Should_Register_User_With_Valid_Email() { }
+    public void Should_Register_User_With_Valid_Email()
+    {
+        // test
+    }
 
     [Theory]
     [InlineData("valid@email.com", true)]
     [InlineData("invalid", false)]
-    public void Should_Validate_Email_Format(string email, bool expected) { }
+    public void Should_Validate_Email_Format(string email, bool expected)
+    {
+        // test
+    }
 }
 ```
 ### NUnit Patterns
@@ -237,11 +280,17 @@ public class UserRegistrationTests
 public class UserRegistrationTests
 {
     [Test]
-    public void RegisterUser_WithValidEmail_CreatesUser() { }
+    public void RegisterUser_WithValidEmail_CreatesUser()
+    {
+        // test
+    }
 
     [TestCase("valid@email.com", ExpectedResult = true)]
     [TestCase("invalid", ExpectedResult = false)]
-    public bool ValidateEmail_ReturnsCorrectResult(string email) { }
+    public bool ValidateEmail_ReturnsCorrectResult(string email)
+    {
+        // test
+    }
 }
 ```
 ## Extraction Priority

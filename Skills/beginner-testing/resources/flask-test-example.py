@@ -3,27 +3,45 @@
 
 # test_app.py - Save this file in your project folder
 
-import pytest
-from app import app, get_db, init_db
 import os
+import tempfile
+
+import pytest
+
+import app as notes_app       # the app.py file itself (a "module")
+from app import app, init_db  # the Flask app and its setup function inside it
 
 # SETUP: This runs before each test
 @pytest.fixture
-def client():
+def client(monkeypatch):
     """
     Create a test client for our Flask app.
     This is like a fake browser that can visit routes.
+
+    Every test gets its own empty, temporary database, so tests
+    never touch your real notes.db and never depend on each other.
     """
-    # Use test database (not real one!)
-    app.config['TESTING'] = True
+    # Make an empty temporary file to hold the test database
+    db_fd, db_path = tempfile.mkstemp()
+
+    # Point the app at that file instead of notes.db.
+    # TESTING = True does NOT do this for you!
+    # monkeypatch changes a value for one test and puts it back afterwards.
+    monkeypatch.setattr(notes_app, 'DATABASE', db_path)  # app.py has: DATABASE = 'notes.db'
+    app.config['DATABASE'] = db_path  # for apps that read app.config['DATABASE'] instead
+    app.config['TESTING'] = True      # test mode: errors show up in the test
+
+    # Create the notes table in the temporary database
+    with app.app_context():
+        init_db()
 
     # Create test client
     with app.test_client() as client:
-        # Initialize test database
-        with app.app_context():
-            init_db()
         yield client  # Tests run here
-        # Cleanup happens after yield
+
+    # Cleanup happens after yield: close and delete the temporary file
+    os.close(db_fd)
+    os.unlink(db_path)
 
 # TEST 1: Homepage loads
 def test_homepage_loads(client):
@@ -102,19 +120,25 @@ def test_multiple_notes(client):
 def test_delete_note(client):
     """
     Test: Can we delete a note?
+
+    The delete route is a POST route: deleting changes data, and
+    anything that changes data should use POST, never GET.
+    (Your route needs methods=['POST'], and the page needs a small
+    form with method="post" instead of a plain link.)
     """
-    # Add a note first
+    # Add a note first. The database starts empty for every test,
+    # so this note gets id 1.
     client.post('/add', data={'note': 'Note to delete'})
 
-    # Delete it (assuming you have /delete/<id> route)
-    response = client.get('/delete/1', follow_redirects=True)
+    # Delete it with POST (assuming you have /delete/<id> route)
+    response = client.post('/delete/1', follow_redirects=True)
 
     # Check it's gone
     assert b'Note to delete' not in response.data
 
 # HOW TO RUN THESE TESTS:
 #
-# 1. Install pytest:
+# 1. Install pytest (with your virtual environment activated):
 #    pip install pytest
 #
 # 2. Run all tests:
@@ -131,22 +155,27 @@ def test_delete_note(client):
 
 # WHAT YOU'LL SEE:
 #
-# If all pass:
-# test_app.py::test_homepage_loads ✓
-# test_app.py::test_add_note ✓
-# test_app.py::test_add_empty_note ✓
-# test_app.py::test_multiple_notes ✓
-# test_app.py::test_delete_note ✓
+# If all pass (pytest):
+# test_app.py .....                                        [100%]
 #
 # 5 passed in 0.25s
 #
-# If one fails:
-# test_app.py::test_homepage_loads ✓
-# test_app.py::test_add_note ✗
+# Each dot is one passing test. With more details (pytest -v):
+# test_app.py::test_homepage_loads PASSED                  [ 20%]
+# test_app.py::test_add_note PASSED                        [ 40%]
+# test_app.py::test_add_empty_note PASSED                  [ 60%]
+# test_app.py::test_multiple_notes PASSED                  [ 80%]
+# test_app.py::test_delete_note PASSED                     [100%]
 #
-# FAILED test_app.py::test_add_note
-# AssertionError: assert 404 == 200
-# [Shows where and why it failed]
+# 5 passed in 0.25s
+#
+# If one fails (pytest):
+# test_app.py .F...                                        [100%]
+#
+# [Shows the test's code, with an arrow at the line that failed]
+#
+# FAILED test_app.py::test_add_note - assert 404 == 200
+# 1 failed, 4 passed in 0.25s
 
 # COMMON PATTERNS:
 #

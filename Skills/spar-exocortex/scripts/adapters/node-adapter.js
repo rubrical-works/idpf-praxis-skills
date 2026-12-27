@@ -2,13 +2,19 @@
 /**
  * node-adapter.js — JS/TS execution adapter for spar-exocortex
  *
- * Runs a candidate implementation against a single test case in an isolated
- * subprocess via vm. The candidate is expected to export (or define) a
- * `solve` function; the test case provides `input` (any JSON) and `expected`
- * (any JSON). Outcome is determined by structural equality.
+ * Runs a candidate implementation against a single test case via vm, in its own
+ * process so no state is shared between cases. vm is not a sandbox: the
+ * candidate runs with the caller's privileges. The candidate is expected to
+ * export (or define) a `solve` function; the test case provides `input` (any
+ * JSON) and `expected` (any JSON). Outcome is determined by structural equality.
+ *
+ * TypeScript (`--language ts`, or a .ts/.mts/.cts candidate) has its types
+ * stripped first. Only erasable syntax is supported: no enum, runtime
+ * namespace or parameter property.
  *
  * Usage:
- *   node node-adapter.js --case <case.json> --candidate <impl.js> [--timeout-ms N]
+ *   node node-adapter.js --case <case.json> --candidate <impl.js|impl.ts>
+ *                        [--language ts] [--timeout-ms N]
  *
  * Output JSON conforms to execution-result-schema.json.
  *
@@ -25,7 +31,7 @@ function emit(obj) {
 }
 
 function parseArgs(argv) {
-  const args = { caseFile: null, candidateFile: null, timeoutMs: 5000, candidateName: 'baseline', caseName: null };
+  const args = { caseFile: null, candidateFile: null, timeoutMs: 5000, candidateName: 'baseline', caseName: null, language: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--case') args.caseFile = argv[++i];
@@ -33,6 +39,7 @@ function parseArgs(argv) {
     else if (a === '--timeout-ms') args.timeoutMs = parseInt(argv[++i], 10) || 5000;
     else if (a === '--candidate-name') args.candidateName = argv[++i];
     else if (a === '--case-name') args.caseName = argv[++i];
+    else if (a === '--language') args.language = argv[++i];
   }
   return args;
 }
@@ -62,7 +69,7 @@ function main() {
     process.exit(2);
   }
 
-  const candidateSrc = fs.readFileSync(args.candidateFile, 'utf8');
+  let candidateSrc = fs.readFileSync(args.candidateFile, 'utf8');
   const tc = JSON.parse(fs.readFileSync(args.caseFile, 'utf8'));
   const caseName = args.caseName || tc.name || path.basename(args.caseFile, '.json');
 
@@ -72,6 +79,9 @@ function main() {
 
   let solve;
   try {
+    if (args.language === 'ts' || /\.[cm]?ts$/.test(args.candidateFile)) {
+      candidateSrc = require('module').stripTypeScriptTypes(candidateSrc);
+    }
     vm.runInContext(candidateSrc, ctx, { timeout: args.timeoutMs });
     solve = sandbox.module.exports.solve || sandbox.solve;
     if (typeof solve !== 'function') {

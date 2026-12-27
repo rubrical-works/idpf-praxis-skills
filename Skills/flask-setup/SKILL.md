@@ -1,153 +1,77 @@
 ---
 name: flask-setup
-description: Set up Python Flask development environment for beginners with step-by-step guidance, virtual environment creation, and troubleshooting
+description: Sets up a Python Flask development environment for beginners, with virtual environment creation, verification and troubleshooting. Use when starting a Flask web app or API, or when a beginner asks how to set up Flask or start a Flask project.
 type: invokable
-version: "2.0.0"
+version: "2.1.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-04-25"
+lastUpdated: "2026-12-26"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [flask, python, virtualenv, pip]
 copyright: "Rubrical Works (c) 2026"
 ---
 # Flask Setup for Beginners
-Guides complete beginners through setting up a Flask development environment with detailed explanations and verification steps.
 ## Step 0 — Re-read Config (MANDATORY)
-Read `resources/flask-setup.config.json` from disk and validate against `resources/flask-setup.config.schema.json` at start of every invocation. Config is source of truth for Python version floor, virtualenv create + activate commands per platform, starter package list, verification command templates. SKILL.md must not duplicate values — prose references config fields by name (e.g., `envManagement.activateCommands.macos`) so updating Python/Flask versions or per-platform commands is a JSON edit.
-## When to Use This Skill
-Invoke when:
-- User wants to build a Flask web application
-- User is beginner and needs Flask environment setup
-- User asks "How do I set up Flask?" or "How do I start a Flask project?"
-- Project type is web application using Flask
-- Building a Python web API or Python web server
-- Flask tutorial or learning resources needed
+Read `resources/flask-setup.config.json` from disk at the start of every invocation and validate it against `resources/flask-setup.config.schema.json`: use the `json-validator` skill when it is installed; otherwise read both files and confirm that every field the schema lists under `required` is present with the type the schema gives.
+If the config file is missing, is not valid JSON or fails validation, stop: report the error and change nothing.
+The config is the source of truth for the Python version floor and fallback, per-platform virtual environment create and activate commands, starter packages and verification commands. SKILL.md does not repeat those values; steps name the config fields.
 ## Instructions for ASSISTANT
-**CRITICAL OUTPUT FORMAT:** ASSISTANT must format ALL technical instructions as **Claude Code copy/paste blocks**.
-**DO NOT provide manual instructions like:** "Open File Explorer", "Navigate to folder", "Right-click", "Type in terminal"
-**ALWAYS format as:**
-```
-TASK: Set up Flask project
-
-STEP 1: Copy this entire code block (including this line)
-STEP 2: Open Claude Code
-STEP 3: Paste into Claude Code
-STEP 4: Claude Code will execute and report results
-STEP 5: Report back: What did Claude Code say?
-
----
-
-[Instructions for Claude Code to execute:]
-
-Navigate to project directory:
-cd [project-location]
-
-Create project folder:
-mkdir [project-name]
-cd [project-name]
-
-Check Python installed:
-python --version
-
-Create virtual environment:
-python -m venv venv
-
-[continue with commands...]
-
-Report:
-- What results did you see?
-```
-## Setup Knowledge
-### Create Project and Verify Python
-**What this does:** Opens a command line interface in your project directory
-**Verify:** You should see your project folder path in the terminal
-### Responsibility Acknowledgement Gate
-Implements pattern in **`responsibility-gate`** skill. See `Skills/responsibility-gate/SKILL.md`.
+Run the steps yourself, in order (each depends on the last); the STEP 2 gate precedes the first installing command.
+- **Yours to judge:** how each step is presented. Explain it in plain language before running it, at the depth this learner needs.
+- **Fixed:** the order of the steps, the position of the gate, and the commands. Take every command from the config field the step names.
+- Check each result before going on. On a failure, see Troubleshooting.
+- Do the work with commands and file writes, not manual file-manager or editor instructions. Installing Python is the learner's to do.
+## Steps
+### STEP 1: Create Project and Verify Python
+1. Run `verify.languageVersion`; when the command is not found, run `verify.languageVersionFallback`, and use `envManagement.createCommandFallback` in STEP 3. This only reads.
+2. Compare the version printed with `language.minimumVersion`; its major version must be listed in `language.supportedMajors`.
+3. If Python is missing or older than the minimum, stop. Give the learner the install guidance in the checklist's "python: command not found" item, recommending `language.fallbackVersion`. They repeat this step in a new terminal once Python is installed.
+4. Ask the learner for a project name and where to put it, then create the folder, or enter it when it exists. Every later command runs from this folder. An empty folder created here stays if the learner declines at STEP 2: say so.
+### STEP 2: Responsibility Acknowledgement Gate
+Implements the **`responsibility-gate`** skill pattern; full contract: `Skills/responsibility-gate/SKILL.md`.
 - **When this fires:** before creating a Python virtualenv and running `pip install flask` in the user's project directory.
-- **What is asked:** acceptance of responsibility for change to Python environment, project directory, installed packages, and virtualenv folder.
-- **On decline:** exit cleanly; report "Declined — no changes made."; no system changes.
-- **Persistence:** per-invocation; never persisted.
-Use `AskUserQuestion` with two required options (`"I accept responsibility — proceed"` and `"Decline — exit without changes"`).
+- **What is asked:** acceptance of responsibility for this skill's changes to the Python environment, the project directory, installed packages, and the virtualenv folder.
+- **On decline:** exit cleanly; report "Declined — no changes made."; make no system changes.
+- **Persistence:** per-invocation. Re-fires on every later invocation that proposes an execution path; acceptance is never persisted across runs.
+Use `AskUserQuestion` with the two required options (`"I accept responsibility — proceed"` and `"Decline — exit without changes"`). See `responsibility-gate` for allowed additional options.
 ### STEP 3: Create Virtual Environment
-**Command:** `python -m venv venv`
-**What this does:** Creates a special Python environment for this project; installs packages separately from system Python; prevents conflicts between projects.
-**Why:** Keeps project dependencies isolated; different projects can use different versions; makes project portable and reproducible.
-**Wait time:** 10-30 seconds. **Verify:** New `venv` folder in project directory.
-**Common issues:**
-- "python: command not found" → Python not installed or not in PATH; install from python.org; on Windows check "Add Python to PATH"
-- "python3" instead of "python" → Try `python3 -m venv venv`
+Run `envManagement.createCommand`. It takes 10 to 30 seconds and creates the virtual environment folder inside the project.
+A virtual environment is a copy of Python for this project alone: packages install into it, not the system Python, so projects can use different versions of a package and this one can be rebuilt on another machine.
 ### STEP 4: Activate Virtual Environment
-**Windows PowerShell:** `venv\Scripts\Activate.ps1`
-**Windows Command Prompt:** `venv\Scripts\activate.bat`
-**Mac/Linux:** `source venv/bin/activate`
-**What this does:** Switches terminal to use virtual environment's Python; packages installed go into this environment only.
-**Success indicator:** `(venv)` appears at start of terminal prompt.
-**Example:** Before: `C:\Projects\my-app>` / After: `(venv) C:\Projects\my-app>`
-**Common issues:**
-- "Execution policy error" (Windows) → Run PowerShell as Administrator: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`
-- Nothing happens → Make sure you're in project directory
-- `(venv)` doesn't appear → Try closing and reopening terminal
+Choose the activation command from `envManagement.activateCommands` by the platform and the shell the commands run in:
+| Platform and shell | Field |
+|---|---|
+| Windows, PowerShell | `windowsPowerShell` |
+| Windows, Command Prompt | `windowsCmd` |
+| macOS | `macos` |
+| Linux | `linux` |
+Activation points the shell at the virtual environment's Python; success: the prompt starts with `envManagement.promptIndicator`.
+Activation lasts only for the shell it ran in. Where each command runs in a new shell, as with Claude Code's Bash tool, run the activation command and the command that follows it in the same invocation, in STEP 5 and STEP 7.
+Never run `envManagement.executionPolicyFix` without the learner's explicit confirmation: it changes a PowerShell setting for their user account that persists after this project, outside what the gate in STEP 2 covered. The checklist's "ExecutionPolicy error" item gives the alternative that changes nothing.
 ### STEP 5: Install Flask
-**Command:** `pip install flask`
-**What this does:** Downloads Flask from PyPI; installs Flask and dependencies into virtual environment.
-**Wait time:** 30-60 seconds. **You'll see:** Progress messages; "Successfully installed flask-X.X.X" at end.
-**What gets installed:** Flask, Werkzeug (web server utilities), Jinja2 (template engine), Click (CLI), other dependencies.
-**Common issues:**
-- "pip: command not found" → Virtual environment not activated (see Step 4)
-- Slow installation → Normal if internet is slow
-- Permission errors → Make sure virtual environment activated
-### STEP 6: Create app.py File
-1. Open text editor (VS Code, Sublime, PyCharm, Notepad++)
-2. Create new file
-3. Save as `app.py` in project folder (same level as `venv` folder)
-**Recommended editors:** VS Code (free, powerful, Python support); PyCharm Community (free, Python-focused); Sublime Text; Notepad++ (Windows).
-**File location:**
+1. Run `verify.pipLocation`. The path it prints must be inside the project's virtual environment folder. If it is not, activation did not take effect: go back to STEP 4 and do not install, because Flask would go into the system Python.
+2. Run `starterPackages.installCommand` with `{package}` replaced by each entry of `starterPackages.primary`.
+This downloads Flask from PyPI into the virtual environment, plus its dependencies (`starterPackages._autoInstalled`). It takes 30 to 60 seconds, ending with a "Successfully installed" line.
+### STEP 6: Create app.py
+Write `app.py` in the project root, beside the virtual environment folder and never inside it, containing:
+```python
+from flask import Flask
+
+app = Flask(__name__)
 ```
-my-project/
-├── venv/           ← Virtual environment folder
-└── app.py          ← Your main Flask file (create this)
-```
-**Don't create app.py inside the venv folder!**
+The first route goes here next.
 ### STEP 7: Verify Installation
-**Command 1:** `python --version` → Expected: `Python 3.8.x` or higher
-**Command 2:** `pip list` → Expected: Flask (and dependencies) in list:
-```
-Package      Version
------------- -------
-click        X.X.X
-Flask        X.X.X
-Jinja2       X.X.X
-Werkzeug     X.X.X
-```
-**Command 3:** `python -c "import flask; print(flask.__version__)"` → Expected: Flask version number (e.g., `3.0.0`)
-**All checks pass?** Ready to start coding!
-### STEP 8: Report Completion
-Report: "Setup complete! I see (venv) in my terminal and Flask is installed" or "I got stuck at step X with error: [exact error message]"
+Run `verify.languageVersion`, `verify.listPackages` and `verify.importTest`.
+- The Python version is at least `language.minimumVersion`.
+- The package list includes each entry of `starterPackages.primary` and of `starterPackages._autoInstalled`.
+- The import test prints the installed Flask version.
+### STEP 8: Report
+Summarise the verification results to the learner: what was installed and where the project is, or which step failed with the exact error message.
 ## What Happens Next
-After successful setup:
-1. ASSISTANT guides through creating first Flask route
-2. Write "Hello World" application
-3. Start Flask development server
-4. See first web page in browser
+Add a "Hello World" route to `app.py`, start Flask's development server and open the page in a browser. Each new terminal needs the virtual environment activated again.
+## Troubleshooting
+See [resources/verification-checklist.md](resources/verification-checklist.md).
 ## Resources
-| File | Purpose |
-|------|---------|
-| `resources/flask-setup.config.json` | Volatile knobs (Python version floor, venv commands, activate commands per platform, install + verify command templates). Re-read at every invocation. |
-| `resources/flask-setup.config.schema.json` | JSON Schema validating the config. |
-| `resources/verification-checklist.md` | Detailed troubleshooting steps. |
-| `docs/flask-setup-rationale.md` | Original prose rationale preserved during refurbishment. |
-## Troubleshooting Quick Reference
-See `resources/verification-checklist.md` for detailed steps.
-**Most common issues:**
-1. **Forgot to activate virtual environment** → See Step 4
-2. **Python not in PATH** → Reinstall Python with "Add to PATH" checked
-3. **Wrong directory** → Use `cd` to navigate to project folder
-4. **Permission errors** → Virtual environment not activated
-5. **Port/firewall issues** → Will address when running server
-## Next Steps
-- Create first Flask route
-- Learn about Flask's development server
-- Understand request/response cycle
-- Build first web page
----
-**Remember:** Keep terminal window with `(venv)` open while developing!
+- `resources/flask-setup.config.json`: volatile knobs, re-read at every invocation
+- `resources/flask-setup.config.schema.json`: config JSON Schema
+- `resources/verification-checklist.md`: verification checks and setup problems with solutions

@@ -1,7 +1,23 @@
 # Testing Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Issues in test code that reduce test effectiveness and maintainability.
+
+---
+
+## Contents
+
+- [Flaky Tests](#flaky-tests)
+- [Test Interdependence](#test-interdependence)
+- [Over-Mocking](#over-mocking)
+- [Testing Implementation Details](#testing-implementation-details)
+- [Slow Test Suite](#slow-test-suite)
+- [Test Pollution](#test-pollution)
+- [Happy Path Only](#happy-path-only)
+- [Ice Cream Cone](#ice-cream-cone)
+- [Excessive Setup](#excessive-setup)
+- [Testing Trivial Code](#testing-trivial-code)
+- [Detection Checklist](#detection-checklist)
 
 ---
 
@@ -215,17 +231,16 @@ test('created user can be retrieved', () => {
 
 **Causes:**
 - Too many E2E tests
-- Real database for every test
+- Database rebuilt from scratch for every test
 - No parallelization
 - Unnecessary waits/sleeps
 - Starting servers for unit tests
 
 **Refactoring:**
 - Follow test pyramid (more unit, fewer E2E)
-- Use in-memory database for tests
+- Run database tests against the production engine (for example in test containers), isolated by transaction or reset; an in-memory substitute behaves differently, so treat it as a last resort
 - Parallelize test execution
 - Mock external services
-- Use test containers
 
 **Severity:** Medium
 

@@ -168,7 +168,7 @@ frontmatter and the in-body Options table drift apart.
 | `--paths N` | Use N paths (2–4); default 3 |
 | `--no-proposal` | Skip writing the proposal document |
 | `--no-web` | Suppress web research; each report must record `webResearch.performed = false` |
-| `--model <model>` | Override subagent model (opus / sonnet / haiku) |
+| `--model <model>` | Override subagent model (opus / sonnet / haiku / fable); without it no model is passed and subagents usually run on the session's model |
 | `--confirm-keywords` | Opt-in: re-enable the Step 1 `AskUserQuestion` confirmation gate (default: off) |
 | `--structured-routing` | Opt-in: route path selection through `match-signals.js` and the paradigm/structure/strategy catalog (default: off) |
 

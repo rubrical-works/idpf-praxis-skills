@@ -1,5 +1,5 @@
 # BDD Tool Comparison
-**Version:** v0.32.0
+**Version:** v0.33.0
 ## Quick Reference
 | Tool | Language | Gherkin | Best For |
 |------|----------|---------|----------|

@@ -20,7 +20,10 @@
  * Output: JSON array of per-case results (one per candidate × case).
  * The adapter is selected from --language:
  *   js, ts → node-adapter.js
- *   python → python-adapter.py
+ *   python → python-adapter.py (run by the first of python3, python, py -3
+ *            that reports 3.11 or later)
+ *
+ * Candidates run with the caller's privileges. This is not a sandbox.
  *
  * Refs #216
  */
@@ -45,19 +48,38 @@ function parseArgs(argv) {
   return args;
 }
 
-function adapterCommand(language) {
-  if (language === 'js' || language === 'ts') {
-    return { cmd: 'node', script: path.join(ADAPTERS_DIR, 'node-adapter.js') };
-  }
-  if (language === 'python') {
-    return { cmd: 'python3', script: path.join(ADAPTERS_DIR, 'python-adapter.py') };
+const PYTHON_COMMANDS = [['python3'], ['python'], ['py', '-3']];
+const PYTHON_MIN_MINOR = 11;
+
+/**
+ * First Python command that reports 3.11 or later, or null. Windows installs
+ * often provide `python` or `py` and no usable `python3`.
+ */
+function resolvePython(probe = spawnSync) {
+  for (const [cmd, ...pre] of PYTHON_COMMANDS) {
+    const r = probe(cmd, [...pre, '--version'], { encoding: 'utf8', timeout: 5000 });
+    const m = /Python 3\.(\d+)/.exec(`${r.stdout || ''}${r.stderr || ''}`);
+    if (r.status === 0 && m && Number(m[1]) >= PYTHON_MIN_MINOR) return { cmd, pre };
   }
   return null;
 }
 
-function runOne(adapter, candidateName, candidateFile, caseFile, caseName, timeoutMs) {
+function adapterCommand(language) {
+  if (language === 'js' || language === 'ts') {
+    return { cmd: 'node', pre: [], script: path.join(ADAPTERS_DIR, 'node-adapter.js') };
+  }
+  if (language === 'python') {
+    const python = resolvePython();
+    return { ...python, script: path.join(ADAPTERS_DIR, 'python-adapter.py') };
+  }
+  return null;
+}
+
+function runOne(adapter, language, candidateName, candidateFile, caseFile, caseName, timeoutMs) {
   const r = spawnSync(adapter.cmd, [
+    ...adapter.pre,
     adapter.script,
+    ...(language === 'ts' ? ['--language', 'ts'] : []),
     '--case', caseFile,
     '--candidate', candidateFile,
     '--candidate-name', candidateName,
@@ -65,6 +87,11 @@ function runOne(adapter, candidateName, candidateFile, caseFile, caseName, timeo
     '--timeout-ms', String(timeoutMs)
   ], { encoding: 'utf8', timeout: timeoutMs + 2000 });
 
+  // The adapters' own limits do not cover every hang (a looping solve() in the
+  // Node adapter, any Python candidate on Windows), so the kill is a timeout.
+  if (r.error && r.error.code === 'ETIMEDOUT') {
+    return { candidate: candidateName, case: caseName, outcome: 'timeout', errorMessage: `timed out: no result within ${timeoutMs}ms, killed by the harness` };
+  }
   if (r.error) {
     return { candidate: candidateName, case: caseName, outcome: 'error', errorMessage: `adapter spawn failed: ${r.error.message}` };
   }
@@ -87,6 +114,10 @@ function main() {
     process.stdout.write(JSON.stringify({ ok: false, error: `Unsupported language "${args.language}". Supported: js, ts, python.` }));
     process.exit(2);
   }
+  if (!adapter.cmd) {
+    process.stdout.write(JSON.stringify({ ok: false, error: 'No Python 3.11 or later found (tried python3, python, py -3).' }));
+    process.exit(2);
+  }
   if (!fs.existsSync(adapter.script)) {
     process.stdout.write(JSON.stringify({ ok: false, error: `Adapter script not found: ${adapter.script}` }));
     process.exit(2);
@@ -100,9 +131,9 @@ function main() {
     for (const tc of cases) {
       const caseFile = path.join(tmpDir, `case-${tc.name.replace(/[^a-z0-9]/gi, '_')}.json`);
       fs.writeFileSync(caseFile, JSON.stringify(tc));
-      results.push(runOne(adapter, 'baseline', args.baseline, caseFile, tc.name, args.timeoutMs));
+      results.push(runOne(adapter, args.language, 'baseline', args.baseline, caseFile, tc.name, args.timeoutMs));
       if (args.challenger) {
-        results.push(runOne(adapter, 'challenger', args.challenger, caseFile, tc.name, args.timeoutMs));
+        results.push(runOne(adapter, args.language, 'challenger', args.challenger, caseFile, tc.name, args.timeoutMs));
       }
     }
   } finally {
@@ -112,4 +143,6 @@ function main() {
   process.stdout.write(JSON.stringify(results, null, 2));
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { resolvePython };

@@ -1,7 +1,18 @@
 # Shrinking Guide
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Understanding how property-based testing frameworks minimize failing inputs.
+
+## Contents
+
+- What is Shrinking?
+- Why Shrinking Matters
+- Shrinking Strategies: integers, strings, lists, composites
+- Framework-Specific Shrinking: Hypothesis, fast-check, QuickCheck
+- Custom Shrinking
+- Red Flags in Counterexamples
+- Shrinking Best Practices
+- Common Shrinking Issues
 
 ## What is Shrinking?
 
@@ -116,7 +127,7 @@ User(name="a", age=0, active=False)    # simplify all
 from hypothesis import given, strategies as st, settings
 
 @given(st.lists(st.integers()))
-@settings(max_examples=1000)  # More examples = better shrinking
+@settings(max_examples=1000)  # More examples = more chances to find a failure
 def test_my_property(xs):
     assert my_function(xs)
 
@@ -124,33 +135,32 @@ def test_my_property(xs):
 # Output shows minimal counterexample
 ```
 
-**Shrinking settings:**
+`max_examples` bounds the search for a failure, not the shrinking of one. Hypothesis stops shrinking on its own (500 shrinks or 5 minutes). To skip shrinking altogether, leave `Phase.shrink` out:
+
 ```python
-@settings(
-    database=None,  # Don't save examples
-    suppress_health_check=[HealthCheck.too_slow]
-)
+from hypothesis import Phase, settings
+
+@settings(phases=[Phase.explicit, Phase.reuse, Phase.generate])
 ```
 
 ### fast-check (JavaScript)
 
 ```javascript
-fc.assert(
-  fc.property(
-    fc.array(fc.integer()),
-    (arr) => myFunction(arr)
-  ),
-  { numRuns: 1000 }  // More runs for better shrinking
-);
+test('my property', async () => {
+  await fc.assert(
+    fc.property(fc.array(fc.integer()), (arr) => myFunction(arr)),
+    { numRuns: 1000 }  // More runs = more chances to find a failure
+  );
+});
 ```
 
-**Custom shrinker:**
+**Mapped values** shrink automatically: fast-check shrinks the source value and applies the mapper again. There is no option for passing a shrink function to `.map`.
+
 ```javascript
-const customArbitrary = fc.integer().map(
-  (n) => createMyObject(n),
-  { shrink: (obj) => shrinkMyObject(obj) }
-);
+const customArbitrary = fc.integer().map((n) => createMyObject(n));
 ```
+
+For bespoke shrinking, extend `fc.Arbitrary` and implement `generate`, `canShrinkWithoutContext` and `shrink`.
 
 ### QuickCheck (Haskell)
 
@@ -163,73 +173,19 @@ instance Arbitrary MyType where
 
 ## Custom Shrinking
 
-### When to Customize
+Writing a shrink function applies to QuickCheck (`shrink`) and fast-check (an `fc.Arbitrary` subclass). Consider it for domain-specific constraints, complex composite types, slow shrinking or unhelpful minimal examples.
 
-- Domain-specific constraints
-- Complex composite types
-- Performance optimization
-- Better minimal examples
-
-### Custom Shrink Function Pattern
+Hypothesis has no shrink function to write: shrinking follows from how the strategy is built. Build valid values directly, so that every shrunk value is valid too, and prefer `builds`, `composite` and `map` over `filter`:
 
 ```python
-def shrink_my_type(value):
-    """Generate smaller versions of value."""
-    # Yield simpler versions
-    if value.size > 0:
-        yield value.with_size(value.size - 1)
-    if value.name != "":
-        yield value.with_name("")
-    if value.count > 0:
-        yield value.with_count(0)
+valid_users = st.builds(
+    User,
+    name=st.text(min_size=1),
+    age=st.integers(min_value=0, max_value=150),
+)
 ```
 
-### Maintaining Invariants
-
-Ensure shrunk values are still valid:
-
-```python
-def shrink_valid_user(user):
-    """Only shrink to valid users."""
-    for candidate in default_shrink(user):
-        if is_valid_user(candidate):
-            yield candidate
-```
-
-## Analyzing Shrunk Counterexamples
-
-### Step-by-Step Process
-
-1. **Read the counterexample carefully**
-   ```
-   Counterexample: [0, -1]
-   ```
-
-2. **Understand what it represents**
-   ```
-   A list with zero and negative one
-   ```
-
-3. **Identify the failure pattern**
-   ```
-   Test: all elements should be positive
-   Bug: Zero is not positive
-   ```
-
-4. **Verify understanding**
-   ```python
-   # Reproduce manually
-   result = my_function([0, -1])
-   assert result  # Fails!
-   ```
-
-5. **Fix the code**
-   ```python
-   # Before: return all(x > 0 for x in xs)
-   # After: return all(x >= 0 for x in xs)  # or fix the test
-   ```
-
-### Red Flags in Counterexamples
+## Red Flags in Counterexamples
 
 **Suspiciously simple:**
 ```
@@ -255,42 +211,24 @@ Counterexample: -2147483648 (MIN_INT)
 
 ## Shrinking Best Practices
 
-### 1. Don't Fight the Shrinker
+### 1. Pin Good Counterexamples
+
+The Hypothesis example database is a cache, not a regression record: entries can be dropped on an upgrade or a test change. When CI is detected the built-in `ci` profile also turns the database off (`database=None`, with `derandomize=True` and `deadline=None`). Keep a counterexample in the code:
 
 ```python
-# Bad: Constraining too much prevents good shrinking
-@given(st.integers(min_value=100, max_value=200))
+from hypothesis import example, given, strategies as st
 
-# Better: Let it find edge cases
-@given(st.integers())
+@given(st.lists(st.integers()))
+@example([0, -1])  # Counterexample from a property test run
+def test_issue_42(xs):
+    ...
 ```
 
-### 2. Save Good Counterexamples
+### 2. Debug Shrinking
 
 ```python
-# Hypothesis database keeps failing examples
-@settings(database=DirectoryBasedExampleDatabase(".hypothesis"))
-
-# Or manually save as regression test
-def test_regression_issue_42():
-    # Counterexample from property test
-    assert my_function([0, -1]) == expected
-```
-
-### 3. Improve Shrinking Speed
-
-```python
-# Limit shrink time
-@settings(
-    suppress_health_check=[HealthCheck.too_slow],
-    deadline=None  # No deadline for complex shrinking
-)
-```
-
-### 4. Debug Shrinking
-
-```python
-# Verbose mode shows shrinking process
+# Verbose mode shows the shrinking process
+@given(st.lists(st.integers()))
 @settings(verbosity=Verbosity.verbose)
 def test_with_shrink_details(xs):
     ...
@@ -300,30 +238,29 @@ def test_with_shrink_details(xs):
 
 ### Issue: Shrinking Takes Too Long
 
-**Cause:** Complex types with many shrink paths
+**Cause:** Complex types with many shrink paths, or a slow test body
 
 **Solution:**
-- Limit shrink iterations
 - Use simpler generators
-- Implement efficient custom shrinking
+- Make the test body faster
+- QuickCheck or fast-check: implement more efficient custom shrinking
 
 ### Issue: Counterexample Not Minimal
 
 **Cause:** Shrinking stops at local minimum
 
 **Solution:**
-- Run more examples
+- Build the value from simpler strategies
 - Use different seed
-- Implement better shrink function
+- QuickCheck or fast-check: implement a better shrink function
 
 ### Issue: Invalid Shrunk Values
 
 **Cause:** Shrinker produces values that violate constraints
 
 **Solution:**
-- Filter invalid values in shrink function
-- Use constrained generators
-- Validate in shrink output
+- Use constrained generators that only build valid values
+- In a custom shrink function, filter out invalid values
 
 ---
 

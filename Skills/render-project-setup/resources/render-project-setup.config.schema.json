@@ -14,7 +14,11 @@
       "additionalProperties": true,
       "properties": {
         "name": { "type": "string" },
-        "installCommand": { "type": "string" }
+        "installCommand": { "type": "string" },
+        "installCommands": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
       }
     },
     "api": {
@@ -45,9 +49,15 @@
     "defaults": {
       "type": "object",
       "additionalProperties": true,
-      "properties": { "httpPort": { "type": "integer" } }
+      "properties": {
+        "httpPort": { "type": "integer" },
+        "freeTierIdleMinutes": { "type": "integer" },
+        "buildTimeoutMinutes": { "type": "integer" },
+        "freePostgresExpiryDays": { "type": "integer" }
+      }
     },
     "previewUrlPattern": { "type": "string" },
+    "_previewUrlPatternNote": { "type": "string" },
     "specFiles": {
       "type": "object",
       "required": ["blueprint"],

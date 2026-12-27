@@ -6,10 +6,12 @@ This example walks through a complete `/spar-exocortex` invocation on a represen
 
 ## Problem
 
-> "Implement an LRU cache with per-key TTL (time-to-live). Operations: `get(key)`, `set(key, value, ttlMs)`. `get` returns the value if present and not expired, else null. Expired entries are removed on access. The cache has a capacity limit; when full, evict the least recently used entry."
+> "Implement an LRU cache with per-key TTL (time-to-live). `get(key)` returns the value if present and not expired, else null. The capacity limit counts live entries: when a new key arrives at a full cache, drop an expired entry if one is held, and evict the least recently used entry only if every entry is still live."
 
 **Target language:** JavaScript.
 **Domain detection:** algorithmic (no architectural / system-design signals).
+
+**Harness shape:** `solve({ capacity, ops })` replays the operations and returns the result of each `get`. Each operation is `[op, key, atMs, value, ttlMs]`; passing the time in keeps runs deterministic.
 
 ---
 
@@ -17,11 +19,33 @@ This example walks through a complete `/spar-exocortex` invocation on a represen
 
 ```json
 {
-  "algorithmSketch": "Map + doubly-linked list for O(1) get/set/eviction order. Each entry stores value, expiry-timestamp, and prev/next pointers. On get/set, check expiry first; if expired, remove and return null (or set new value). Move accessed entries to the head of the list.",
-  "targetComplexity": "O(1)",
-  "invariantChoice": "Linked list maintained on every access; TTL checked lazily on access only",
+  "algorithmSketch": "A Map in recency order. TTL is checked lazily: get checks the entry it reads, and a set on a full cache looks through the entries for an expired one before evicting the least recently used.",
+  "targetComplexity": "O(1) get, O(n) insert when full",
+  "invariantChoice": "Recency order only; expiry is found lazily, by looking",
   "targetLanguage": "js",
-  "implementation": "function makeCache(capacity) { /* Map + DLL implementation */ const map = new Map(); /* ... */ return { get, set }; }"
+  "implementation": "<the function below, as a string>"
+}
+```
+
+```js
+function solve({ capacity, ops }) {
+  const cache = new Map(); // insertion order = recency, oldest first
+  const out = [];
+  for (const [op, key, at, value, ttlMs] of ops) {
+    const entry = cache.get(key);
+    if (op === 'get') {
+      cache.delete(key);
+      if (entry && at < entry.expiry) { cache.set(key, entry); out.push(entry.value); } else out.push(null);
+      continue;
+    }
+    if (!cache.delete(key) && cache.size >= capacity) {
+      let victim = cache.keys().next().value;
+      for (const [k, e] of cache) if (at >= e.expiry) { victim = k; break; }
+      cache.delete(victim);
+    }
+    cache.set(key, { value, expiry: at + ttlMs });
+  }
+  return out;
 }
 ```
 
@@ -32,12 +56,12 @@ This example walks through a complete `/spar-exocortex` invocation on a represen
 ```json
 {
   "inputType": "complexity-blow-up",
-  "failingInput": "[{ \"op\": \"set\", \"key\": \"k\" + i, \"value\": i, \"ttlMs\": 1 } for i in 1..N=10000] followed by a long pause, then [{ \"op\": \"get\", \"key\": \"newkey\" }]",
+  "failingInput": "capacity 10000; 20000 sets of distinct keys k0..k19999, each with a very long ttlMs; then get k0 and get k19999",
   "expectedVsActual": {
-    "expected": "O(1) per operation",
-    "actual": "Lazy expiry-on-access means the final get does no cleanup work, BUT the next set after the pause triggers eviction which scans the linked list looking for least-recently-used. If all 10000 entries are expired, the eviction scan touches every expired entry to evict one — O(N) on a single operation."
+    "expected": "Insert cost independent of cache size",
+    "actual": "Each of the last 10000 inserts looks at all 10000 entries for an expired one, finds none, and only then evicts the least recently used."
   },
-  "argumentWhyBreaks": "The baseline's lazy TTL invariant — 'TTL checked only on access' — interacts pathologically with capacity eviction: expired entries clutter the LRU list, and eviction scans linearly through expired entries until it finds one to remove. A wave of short-TTL inserts followed by a single later operation triggers an O(N) hit."
+  "argumentWhyBreaks": "The baseline keeps no record of which entry expires next, so on a full cache of live entries every insert scans the whole cache: O(n) per insert, about 10^8 entry checks for this input."
 }
 ```
 
@@ -47,12 +71,63 @@ This example walks through a complete `/spar-exocortex` invocation on a represen
 
 ```json
 {
-  "targetComplexity": "O(1) amortized",
-  "invariantChoice": "Eager TTL — a min-heap of (expiry-timestamp, key) is maintained alongside the LRU list; expired entries are removed at every operation (heap-pop while top.expiry < now), bounding the cleanup work per call",
+  "targetComplexity": "O(log n) insert, amortized",
+  "invariantChoice": "Eager expiry index: a min-heap of (expiry, key) kept beside the recency Map, so the next entry to expire is always at the top",
   "targetLanguage": "js",
-  "implementation": "function makeCache(capacity) { /* Map + DLL + min-heap of expirations */ /* on every get/set: while (heap.peek().expiry < now) { evict heap.pop(); } */ return { get, set }; }",
-  "argumentWhyResists": "By eagerly cleaning expired entries via the min-heap at every call, the eviction path never encounters a wall of expired entries — they were already removed. The min-heap pops amortize: a 10000-insert wave gets cleaned across 10000 subsequent operations, each amortized O(1).",
+  "implementation": "<the function below, as a string>",
+  "argumentWhyResists": "On a full cache the challenger looks only at the top of the heap. If that has not expired, nothing has, and it evicts the least recently used entry without visiting the others.",
   "addressesAttack": true
+}
+```
+
+```js
+function solve({ capacity, ops }) {
+  const cache = new Map(); // insertion order = recency, oldest first
+  const heap = []; // [expiry, key], soonest first; stale records are skipped
+  const swap = (i, j) => { [heap[i], heap[j]] = [heap[j], heap[i]]; };
+  const push = (rec) => {
+    heap.push(rec);
+    for (let i = heap.length - 1; i > 0;) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= heap[i][0]) break;
+      swap(i, p); i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        let m = i;
+        for (const c of [2 * i + 1, 2 * i + 2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c;
+        if (m === i) break;
+        swap(i, m); i = m;
+      }
+    }
+    return top;
+  };
+  const dropOneExpired = (at) => {
+    while (heap.length && heap[0][0] <= at) {
+      const [expiry, key] = pop();
+      if (cache.get(key)?.expiry === expiry) return cache.delete(key);
+    }
+    return false;
+  };
+  const out = [];
+  for (const [op, key, at, value, ttlMs] of ops) {
+    const entry = cache.get(key);
+    if (op === 'get') {
+      cache.delete(key);
+      if (entry && at < entry.expiry) { cache.set(key, entry); out.push(entry.value); } else out.push(null);
+      continue;
+    }
+    if (!cache.delete(key) && cache.size >= capacity && !dropOneExpired(at)) {
+      cache.delete(cache.keys().next().value);
+    }
+    cache.set(key, { value, expiry: at + ttlMs });
+    push([at + ttlMs, key]);
+  }
+  return out;
 }
 ```
 
@@ -61,26 +136,28 @@ This example walks through a complete `/spar-exocortex` invocation on a represen
 ## Step 4 — Execution
 
 The harness runs both implementations against:
-- **standard:0–4**: typical get/set sequences
-- **attacker**: the 10000 short-TTL inserts followed by single get
-- **edge: empty-cache get**, **edge: get after TTL expiry**, **edge: capacity-1 cache**
+- **standard**: a get/set sequence and an LRU eviction
+- **attacker**: the 20000 inserts
+- **edge**: get after TTL expiry, an expired entry held while a live one is older, capacity 1
 
-Sample results table:
+Results (Node 26; your timings will differ):
 
 | Candidate | Case | Outcome | wallClockMs |
 |---|---|---|---|
-| baseline | standard:0 | pass | 1 |
-| baseline | standard:1 | pass | 1 |
-| baseline | standard:2 | pass | 2 |
-| baseline | attacker | pass | 312 |
+| baseline | standard:get-set | pass | 1 |
+| baseline | standard:lru-eviction | pass | 1 |
+| baseline | attacker | pass | 1118 |
 | baseline | edge:expired-get | pass | 1 |
-| challenger | standard:0 | pass | 2 |
-| challenger | standard:1 | pass | 2 |
-| challenger | standard:2 | pass | 3 |
-| challenger | attacker | pass | 18 |
+| baseline | edge:expired-before-live | pass | 1 |
+| baseline | edge:capacity-1 | pass | 1 |
+| challenger | standard:get-set | pass | 1 |
+| challenger | standard:lru-eviction | pass | 1 |
+| challenger | attacker | pass | 48 |
 | challenger | edge:expired-get | pass | 1 |
+| challenger | edge:expired-before-live | pass | 1 |
+| challenger | edge:capacity-1 | pass | 1 |
 
-Both pass correctness; baseline's `attacker` case takes ~17× longer than challenger's (the complexity-blow-up the attacker predicted).
+Both are correct on every case. The baseline's `attacker` case takes about 23× longer, the complexity blow-up the attacker predicted.
 
 ---
 
@@ -89,13 +166,13 @@ Both pass correctness; baseline's `attacker` case takes ~17× longer than challe
 ```json
 {
   "decision": "endorse-challenger",
-  "decisiveResult": "challenger's wallClockMs on 'attacker' case (18ms) vs baseline's (312ms) is a 17x ratio; the gap is a direct consequence of the lazy-vs-eager TTL invariant and would widen further with longer wave inputs. Both pass correctness; the operational difference is decisive.",
+  "decisiveResult": "challenger wallClockMs on 'attacker' (48ms) against baseline's (1118ms). Both pass every case; the gap comes from scanning on each insert and widens with capacity.",
   "operationalGraft": {
     "applicable": true,
     "wins": ["simplicity", "transparency"],
     "grafts": [
-      "Baseline's lazy-only-on-access TTL is simpler to read and explain — graft the lazy fallback into challenger as a safety check when the heap and map diverge (defensive — should not happen, but cheap to keep).",
-      "Baseline's no-heap design is more transparent in worst-case-bound discussion — graft challenger's documentation to explicitly call out the amortization argument so future readers don't assume O(1) strict-worst-case."
+      "The baseline is short enough to trust by reading: keep it in the test suite as an oracle and compare the challenger's outputs against it on random operation sequences.",
+      "The baseline's memory is bounded by capacity, while the challenger's heap keeps records for overwritten and evicted keys until they expire: rebuild the heap from the Map when it passes twice the capacity."
     ]
   }
 }
@@ -105,13 +182,13 @@ Both pass correctness; baseline's `attacker` case takes ~17× longer than challe
 
 ## Decision
 
-**Challenger wins.** The decisive evidence is the wall-clock measurement on the attacker's input; the operational-graft recognizes that baseline's simpler invariant has documentation and defensive-coding value worth preserving in the challenger's design.
+**Challenger wins.** The decisive evidence is the wall-clock measurement on the attacker's input. The operational graft matters here: as written, the challenger trades the baseline's bounded memory for speed.
 
 ---
 
 ## What this example demonstrates
 
-- **Concrete attacker input** (a specific sequence with named counts) is what makes the test executable. A verbal "this might blow up on long TTL waves" would have failed validation.
-- **Anti-overlap via invariantChoice** (lazy vs eager TTL) is the load-bearing diversity, not paradigm labels.
-- **Execution-backed decision** — the judge has wallClockMs in hand and points at a specific ratio. No re-reasoning required.
-- **Operational-graft hybridization** catches the "winner-on-architecture but loser-on-{simplicity,transparency}" case: challenger wins, but baseline's invariant has docs / defensive-coding value.
+- **Concrete attacker input** (a specific sequence with named counts) is what makes the test executable. A verbal "this might be slow with many keys" would have been rejected.
+- **Anti-overlap via invariantChoice** (lazy discovery of expiry against an eager expiry index) is the load-bearing diversity, not paradigm labels.
+- **Execution-backed decision** — the judge has wallClockMs in hand and points at a specific result.
+- **Operational-graft hybridization** catches the "winner-on-architecture but loser-on-{simplicity,transparency}" case.

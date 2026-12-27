@@ -3,6 +3,13 @@
 
 require 'sinatra'
 require 'sqlite3'
+require 'erubi'
+
+# Sinatra does NOT escape <%= %> output unless you turn it on.
+# Without this line, a note containing <script> would run in the browser.
+# If you have views/layout.erb, write <%== yield %> there (two = signs),
+# or the page shows up as raw HTML text.
+set :erb, escape_html: true
 
 # STEP 1: Create Database Connection
 # This opens (or creates) the notes.db file
@@ -18,25 +25,32 @@ DB.results_as_hash = true
 # <<-SQL is a "heredoc" - multi-line string in Ruby
 DB.execute <<-SQL
   CREATE TABLE IF NOT EXISTS notes (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY,
     text TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )
 SQL
 
 # Explanation of table structure:
-# - id: Unique number for each note (auto-increments: 1, 2, 3...)
+# - id: Unique number for each note (INTEGER PRIMARY KEY fills it in)
 # - text: The actual note content (TEXT type, NOT NULL means required)
-# - created_at: When note was created (auto-fills with current time)
+# - created_at: When note was created (auto-fills with the current UTC
+#   time; SQLite has no date type, so it is stored as TEXT)
 
 # STEP 3: Routes Using Database
 
 # Homepage - Show all notes
 get '/' do
   # SQL: Get all notes, sorted by newest first
+  # datetime(created_at, 'localtime') turns the stored UTC time into
+  # the local time of the computer running the app
   # DESC = descending (newest first)
   # ASC would be ascending (oldest first)
-  @notes = DB.execute('SELECT * FROM notes ORDER BY created_at DESC')
+  @notes = DB.execute(<<-SQL)
+    SELECT id, text, datetime(created_at, 'localtime') AS created_at
+    FROM notes
+    ORDER BY notes.created_at DESC
+  SQL
 
   # @notes is now an array of hashes
   # Each hash has: note['id'], note['text'], note['created_at']
@@ -54,8 +68,9 @@ post '/add' do
 
   # SQL: Insert new note into database
   # ? is a placeholder - safer than putting text directly
+  # The values for the placeholders always go in an array: [ ]
   # This prevents SQL injection (security!)
-  DB.execute('INSERT INTO notes (text) VALUES (?)', note_text)
+  DB.execute('INSERT INTO notes (text) VALUES (?)', [note_text])
 
   # Redirect back to homepage
   # The browser will load '/' again, showing the new note
@@ -63,12 +78,15 @@ post '/add' do
 end
 
 # Delete note (optional - demonstrates DELETE)
-get '/delete/:id' do
+# This is a POST route, not GET: links get followed automatically and can
+# be triggered from other websites, so changing data should use POST.
+# A real public app also needs CSRF protection.
+post '/delete/:id' do
   # :id in the route becomes params['id']
   note_id = params['id']
 
   # SQL: Delete the note with matching id
-  DB.execute('DELETE FROM notes WHERE id = ?', note_id)
+  DB.execute('DELETE FROM notes WHERE id = ?', [note_id])
 
   redirect '/'
 end
@@ -86,7 +104,9 @@ end
 #   <div class="note">
 #     <%= note['text'] %>
 #     <small><%= note['created_at'] %></small>
-#     <a href="/delete/<%= note['id'] %>">Delete</a>
+#     <form action="/delete/<%= note['id'] %>" method="post">
+#       <button type="submit">Delete</button>
+#     </form>
 #   </div>
 # <% end %>
 #
@@ -94,36 +114,41 @@ end
 # - note is now a hash, not a string
 # - Access text with note['text']
 # - Can also access note['id'] and note['created_at']
+# - Delete is a small form (POST), not a link
 
 # HOW SQL INJECTION PREVENTION WORKS:
 #
 # WRONG (unsafe):
-# DB.execute("INSERT INTO notes (text) VALUES ('#{note_text}')")
-# If user types: '); DROP TABLE notes; --
-# It would delete your entire table!
+# DB.execute("DELETE FROM notes WHERE id = #{params['id']}")
+# If someone sends the id: 0 OR 1=1
+# the WHERE clause matches EVERY row, and all your notes are deleted!
 #
 # RIGHT (safe):
-# DB.execute('INSERT INTO notes (text) VALUES (?)', note_text)
-# The ? placeholder safely escapes any dangerous characters
-# User input is treated as data, not code
+# DB.execute('DELETE FROM notes WHERE id = ?', [params['id']])
+# The ? placeholder sends the value separately from the SQL,
+# so it is treated as data, never as code
 
 # TO RUN:
 # 1. Save this as app.rb
-# 2. Make sure sqlite3 gem is installed:
-#    Add to Gemfile: gem 'sqlite3'
-#    Run: bundle install
-# 3. Run: ruby app.rb
-#    Or: bundle exec ruby app.rb
-# 4. Open browser to: http://localhost:4567
-# 5. Add some notes
-# 6. Stop server (Ctrl+C)
-# 7. Restart server
-# 8. Notes are still there! (saved in notes.db)
+# 2. Create a file named Gemfile containing:
+#      source 'https://rubygems.org'
+#      gem 'sinatra'
+#      gem 'rackup'    # Sinatra 4 needs this to start the server
+#      gem 'puma'      # the web server
+#      gem 'erubi'     # escapes text in your templates
+#      gem 'sqlite3'
+# 3. Run: bundle install
+# 4. Run: bundle exec ruby app.rb
+# 5. Open browser to: http://localhost:4567
+# 6. Add some notes
+# 7. Stop server (Ctrl+C)
+# 8. Restart server
+# 9. Notes are still there! (saved in notes.db)
 
 # WHAT FILES YOU'LL HAVE:
 # my-project/
 # ├── app.rb (this file)
-# ├── Gemfile (with gem 'sqlite3')
+# ├── Gemfile (the gems listed above)
 # ├── notes.db (created automatically when app runs)
 # └── views/
 #     └── index.erb (your template, needs small changes)
@@ -140,16 +165,16 @@ end
 # notes = DB.execute('SELECT * FROM notes')
 #
 # Get one specific note:
-# note = DB.execute('SELECT * FROM notes WHERE id = ?', note_id).first
+# note = DB.execute('SELECT * FROM notes WHERE id = ?', [note_id]).first
 #
 # Update a note:
-# DB.execute('UPDATE notes SET text = ? WHERE id = ?', new_text, note_id)
+# DB.execute('UPDATE notes SET text = ? WHERE id = ?', [new_text, note_id])
 #
 # Delete a note:
-# DB.execute('DELETE FROM notes WHERE id = ?', note_id)
+# DB.execute('DELETE FROM notes WHERE id = ?', [note_id])
 #
 # Count notes:
 # count = DB.execute('SELECT COUNT(*) FROM notes').first['COUNT(*)']
 #
 # Search notes:
-# results = DB.execute("SELECT * FROM notes WHERE text LIKE ?", "%#{search_term}%")
+# results = DB.execute('SELECT * FROM notes WHERE text LIKE ?', ["%#{search_term}%"])

@@ -1,76 +1,56 @@
 ---
 name: json-validator
-description: Validate JSON files against companion JSON Schema definitions
+description: Validates JSON files against the JSON Schema each one names in its $schema field. Use when checking JSON or config files against a schema, or when the user mentions JSON Schema validation.
 type: invokable
 argument-hint: "[file.json] [--all] [--dir path] [--inline]"
 allowed-tools: Read, Grep, Glob, Bash
-version: "1.0.1"
+version: "1.1.1"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-05-15"
+lastUpdated: "2026-12-24"
 license: Complete terms in LICENSE.txt
 category: analysis
 relevantTechStack: [json, json-schema, ajv, validation]
 copyright: "Rubrical Works (c) 2026"
 ---
 # JSON Validator
-Validate JSON files against their `$schema` references.
 ## Runtime Requirements
-Applies the **No-Runtime Fallback Pattern** (`SKILL-DEVELOPMENT-GUIDE.md` → No-Runtime Fallback Pattern) with a *scoped fallback*. Two paths, chosen by preflight:
 | Path | Requires | What it does |
 |---|---|---|
-| **Primary (default)** | Node 24+ AND `ajv` installed | Full JSON Schema validation via `ajv` — Draft 7 / 2020-12 features, `$ref` resolution, format validators, all constraint checking. |
-| **Scoped fallback (`--inline`)** | None (runs in Claude inline) | Parse-only structural check: valid JSON syntax + top-level `type` matches `$schema`-declared type if trivially derivable. **No constraint checking, no `$ref` resolution, no format validators.** |
-The fallback is deliberately narrower: JSON Schema is too large to approximate inline. It gives hosts without `ajv` some validation (malformed JSON, top-level type mismatches) rather than none.
+| **Primary (default)** | Node 24+, `ajv` 8+, and `ajv-formats` for `format` checks | JSON Schema validation: draft-07, 2019-09 or 2020-12, `$ref` to local schema files, all constraint keywords. |
+| **Scoped fallback (`--inline`)** | Node 24+ (without Node, see [Without Node](#without-node)) | Parse-only structural check: valid JSON syntax and top-level `type`. **No constraint checking, no `$ref` resolution, no format validators.** |
+Install for the primary path: `npm install ajv@^8 ajv-formats`
+The schema's own `$schema` selects the draft; any other or missing value is read as draft-07. Referenced schema files are read with the root schema's draft.
 ## Arguments
 | Argument | Description |
 |----------|-------------|
 | `[file.json]` | Validate a single JSON file |
-| `--all` | Scan project and subdirectories for all JSON files with `$schema` references |
+| `--all` | Scan the current directory and subdirectories for JSON files with `$schema` references |
 | `--dir path` | Scan a specific directory and subdirectories |
-| `--inline` | Force the scoped fallback path (parse-only structural check, no `ajv` required). Use when Node + `ajv` are unavailable, or for a parse sanity check only. |
-No arguments → prompt the user to choose a mode.
+| `--inline` | Run the scoped fallback (no `ajv` required) |
+If no arguments are provided, prompt the user to choose a mode.
 ## Workflow
-### Step 0: Preflight (Pattern 4)
-1. **`--inline` passed:** skip to Step 1; the script runs the scoped fallback.
-2. **Otherwise (primary path):** invoke the script normally. If `ajv` is missing the script exits with a Pattern 4 diagnostic (deliverable → fallback → install path); surface it verbatim and offer to re-invoke with `--inline`.
-Diagnostic shape:
-- **what the skill would have done:** "Validate JSON files against JSON Schema using `ajv` (Draft 7 / 2020-12, `$ref` resolution, format validators)."
-- **fallback:** "Re-invoke with `--inline` for parse-only structural checks. The fallback does NOT perform schema validation."
-- **install path:** "Or install Node 24+ and run: `npm install ajv`"
-### Step 1: Discover Files
-- **Single file:** verify the path exists; if not, report error and STOP.
-- **`--all`:** Glob `**/*.json` from project root, excluding `node_modules/`, `.git/`, `package-lock.json` and other generated files.
-- **`--dir path`:** Glob `**/*.json` under the directory.
-### Step 2: Check for Schema References
-For each file: read it; check for a root-level `$schema`; present → add to validation queue; absent → skip.
+### Step 1: Run the Script
+Run from the project root, adding `--inline` when the user passed it:
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/validate.js" <file.json>
+node "${CLAUDE_SKILL_DIR}/scripts/validate.js" --all
+node "${CLAUDE_SKILL_DIR}/scripts/validate.js" --dir <path>
 ```
-Found {N} JSON files, {M} with $schema references.
-```
-No files with `$schema` → report and STOP.
-### Step 3: Resolve Schemas
-For each queued file:
-1. Parse the `$schema` value
-2. **Relative path** (e.g., `"my-schema.json"`): resolve relative to the JSON file's directory
-3. **Absolute path**: use as-is
-4. **URL** (e.g., `https://json-schema.org/...`): fetch via WebFetch if available, otherwise warn and skip
-5. Schema not found: ask "Schema `{$schema value}` not found for `{file}`. Provide schema path, or skip?" — path given → re-run with `--schema-override "file=schemaPath"`; skip → proceed without validating that file
-### Step 4: Validate
-For each file with a resolved schema, read both and check: `required` fields present; `type` constraints; `enum` values; `additionalProperties`; nested `properties` recursively; `pattern` on strings; `minimum`/`maximum` on numbers; `minItems`/`maxItems` on arrays. Collect all violations per file.
-### Step 5: Report Results
-```
-JSON Schema Validation Results
-------------------------------
-{file-path}
-  Schema: {schema-path}
-  Status: PASS | FAIL
-  {violation details if FAIL}
-
-Summary: {passed}/{total} files passed validation.
-```
-All pass → report success. Any fail → list violations grouped by file.
-## Fallback Mode (`--inline`)
-Runs the **scoped fallback**: for hosts without Node + `ajv`, or a parse sanity check only.
-**Does:** parse each file (catches malformed JSON); if the schema declares a trivially derivable top-level `type` (no `$ref` resolution), assert the file's top-level type matches.
-**Does NOT:** resolve `$ref`; run format validators (`date-time`, `uri`, `email`, …); check constraints beyond top-level type (no `required`, `enum`, `pattern`/`minimum`/`maximum`, nested `properties`, `additionalProperties`); traverse schemas recursively.
-**Output marker:** the JSON envelope carries `mode: "inline"` and a `note` stating "Structural check only; schema validation not performed."; per-file results also carry `mode: "inline"` so consumers can detect the scope gap programmatically.
-A file passing `--inline` is confirmed only as valid JSON with a matching top-level type, **not** against the full schema. For full validation install Node 24+ and `ajv` (`npm install ajv`) and re-run without `--inline`.
+The script finds files, resolves each `$schema` relative to the JSON file, validates and prints a JSON envelope. Scans skip `node_modules`, `.git`, build output, `.gitignore` entries, `package-lock.json` and `tsconfig.json`. Report what the script returns rather than searching for files or validating by hand.
+If the envelope has `mode: "preflight-failure"` (`ajv` is missing or older than 8), show it to the user verbatim and offer to re-run with `--inline`.
+### Step 2: Handle Skipped Schemas
+- **`Schema not found`:** ask the user "Schema `{$schema value}` not found for `{file}`. Provide schema path, or skip?" Given a path, re-run with `--schema-override "file=schemaPath"`.
+- **`Remote schema not supported`:** report the file as skipped. The script does not fetch remote schemas, and a remote `$ref` inside a local schema is an `ERROR`.
+### Step 3: Report Results
+Report each file's status, grouped by file, with its schema and errors:
+| Status | Meaning |
+|--------|---------|
+| PASS | The file satisfies its schema |
+| FAIL | The file violates its schema |
+| ERROR | The file or a schema could not be read or compiled, including an unresolved `$ref` |
+| UNCHECKED | The schema uses `format` but `ajv-formats` is not installed, so formats were not checked |
+| SKIPPED | No `$schema`, schema not found, or remote schema |
+Never present `UNCHECKED` or `SKIPPED` as a pass. Finish with the passed, failed, unchecked and skipped counts from `summary`. If no file declared a `$schema`, say so.
+An `--inline` result carries `mode: "inline"`: a pass means only that the file parsed and its top-level type matched. Say that schema validation was not performed.
+## Without Node
+Do the `--inline` check directly: read the JSON file and its schema, confirm the file parses, and, when the schema has a top-level string `type`, confirm the file's top-level value matches it. Report it as "Structural check only; schema validation not performed."

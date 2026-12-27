@@ -1,5 +1,5 @@
 # Render Blueprint — Infrastructure as Code
-# https://docs.render.com/blueprint-spec
+# https://render.com/docs/blueprint-spec
 
 services:
   - type: web
@@ -20,5 +20,8 @@ services:
 
 databases:
   - name: my-app-db
+    # A free Postgres database expires 30 days after creation, has no backups,
+    # and only one may be active per workspace. Use a paid plan for a database
+    # that must be kept.
     plan: free
     region: oregon

@@ -3,11 +3,12 @@ Architectural decision patterns for Astro — Islands hydration directives, Cont
 ## What's Included
 | File | Purpose |
 |------|---------|
-| `SKILL.md` | Islands Architecture overview, Content Collections API, rendering modes, quick-reference decision table |
-| `resources/islands-architecture.md` | Hydration directives with decision flowchart and performance trade-offs |
-| `resources/content-collections.md` | Schema design patterns with Zod validation, querying strategies, cross-collection references |
-| `resources/integration-and-deployment.md` | Multi-framework integration, rendering mode selection, deployment adapter configuration |
+| `SKILL.md` | Main guide covering Islands Architecture overview, Content Collections API, rendering modes, quick-reference decision table |
+| `resources/islands-architecture.md` | Deep dive into hydration directives (`client:load`, `client:idle`, `client:visible`, etc.) with selection rules and each directive's options |
+| `resources/content-collections.md` | Schema design patterns with Zod validation, querying strategies, cross-collection references, and live collections |
+| `resources/integration-and-deployment.md` | Multi-framework integration (React + Vue + Svelte), rendering mode selection (static, server and on-demand routes), and deployment adapter configuration |
 ## Quick Start
+> This is one approach. Adapt it to your project's structure.
 1. Install the skill (e.g., via Praxis Hub Manager or place in `.claude/skills/astro-development/`)
 2. Add a rule in `.claude/rules/` or `CLAUDE.md`:
 ```
@@ -18,8 +19,8 @@ file from resources/ for detailed guidance on Islands architecture, content
 collections, or integration/deployment.
 ```
 ## Customization
-- Update `resources/islands-architecture.md` for project-specific hydration rules
-- Extend `resources/content-collections.md` with your actual collection schemas and custom Zod validators
-- Edit `resources/integration-and-deployment.md` to document your chosen deployment adapter and hosting platform
+- Update `resources/islands-architecture.md` if your project has specific hydration rules (e.g., "always use `client:visible` for below-fold components").
+- Extend `resources/content-collections.md` with your project's actual collection schemas and custom Zod validators.
+- Edit `resources/integration-and-deployment.md` to document your chosen deployment adapter and hosting platform configuration.
 ## How IDPF Projects Use This
-In IDPF projects, this skill loads on demand when working on Astro-based applications. The framework detects `astro` in the tech stack and makes it available for architectural decisions. The approach above replicates that behavior for any Claude Code project.
+In IDPF projects, this skill is loaded on demand when working on Astro-based applications. The framework detects `astro` in the tech stack and makes this skill available for architectural decisions. When a developer asks about hydration, content schemas, or deployment, the relevant resource file is read into context. The approach above replicates that behavior for any Claude Code project.

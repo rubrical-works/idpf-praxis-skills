@@ -1,133 +1,89 @@
 # Sinatra Setup Verification Checklist
-**Version:** v0.32.0
-## Visual Verification
-### 1. Project Folder Structure
+**Version:** v0.33.0
+Version floors, install commands and the Gemfile template are in `sinatra-setup.config.json`.
+## Expected Project
 ```
 my-project/
-├── Gemfile        - You created this
-├── Gemfile.lock   - Bundle created this
-└── app.rb         - You created this
+├── Gemfile
+├── Gemfile.lock   (created by bundle install)
+└── app.rb
 ```
-### 2. Gemfile Contents
+`Gemfile` (that exact name, no extension):
 ```ruby
 source 'https://rubygems.org'
 
 gem 'sinatra'
+gem 'rackup'
+gem 'puma'
 ```
-- Must have `source` line
-- Must have `gem 'sinatra'` line
-- File named exactly "Gemfile" (no .txt or other extension)
-### 3. Ruby Version Check
-```bash
-ruby --version
-```
-**Expected:** ruby 3.0.0 or higher
-### 4. Bundler Version Check
-```bash
-bundle --version
-```
-**Expected:** Bundler version 2.0.0 or higher
-## Command-by-Command Verification
-### Test 1: Ruby Installed and Accessible
-```bash
-which ruby    # Mac/Linux
-where ruby    # Windows
-```
-**Expected:** Path to Ruby executable (e.g., `/usr/bin/ruby` or `C:\Ruby32\bin\ruby.exe`)
-### Test 2: Sinatra Gem Installed
-```bash
-bundle list | grep sinatra    # Mac/Linux
-bundle list | findstr sinatra # Windows
-```
-**Expected:** `* sinatra (X.X.X)`
-### Test 3: Sinatra Loadable
-```bash
-ruby -e "require 'sinatra'; puts Sinatra::VERSION"
-```
-**Expected:** Sinatra version number (e.g., `3.0.6`)
-### Test 4: All Gems Installed
-```bash
-bundle check
-```
-**Expected:** `The Gemfile's dependencies are satisfied`
+To hold Sinatra on its current major version, write `gem 'sinatra', '~> 4.2'`.
+## Verification Commands
+Run these from the project folder.
+| Command | Expected |
+|---------|----------|
+| `ruby --version` | 3.3 or later |
+| `bundle --version` | A version number such as `4.1.3` (Bundler 2 prints `Bundler version 2.x.x`) |
+| `bundle list` | Includes `sinatra`, `rackup` and `puma` |
+| `bundle exec ruby -e "require 'sinatra/base'; puts Sinatra::VERSION"` | A 4.x version such as `4.2.2` |
+| `bundle check` | `The Gemfile's dependencies are satisfied` (otherwise run `bundle install`) |
+To see which Ruby is in use: `which ruby` (macOS/Linux) or `where ruby` (Windows). On macOS, `/usr/bin/ruby` is the system Ruby and must not be used.
+## Quick Start Test
+1. Create `test.rb`:
+   ```ruby
+   require 'sinatra'
+
+   get '/' do
+     'Sinatra works!'
+   end
+   ```
+2. Run `bundle exec ruby test.rb`. Expect a line like `== Sinatra (v4.x.x) has taken the stage on 4567`.
+3. Open http://localhost:4567 and check that it shows "Sinatra works!".
+4. Stop the server with Ctrl+C, then delete `test.rb`.
 ## Common Problems and Solutions
-### Problem: "ruby: command not found"
-**Cause:** Ruby not installed or not in PATH
-**Solutions:**
-1. **Windows:** Install from https://rubyinstaller.org/ - Choose Ruby+Devkit, check "Add Ruby to PATH"
-2. **Mac:** `brew install ruby`
-3. **Linux:** `sudo apt-get update && sudo apt-get install ruby-full`
-4. Verify: `ruby --version`
-### Problem: "Could not locate Gemfile"
-**Cause:** Not in project directory or Gemfile doesn't exist
-**Solutions:**
-1. Check current directory: `pwd` (Mac/Linux) or `cd` (Windows)
-2. Navigate to project: `cd path/to/your/project`
-3. Verify Gemfile exists: `ls` (Mac/Linux) or `dir` (Windows)
-4. Create Gemfile if missing (see main SKILL.md)
-### Problem: "Permission denied" during bundle install
-**Solutions:**
-1. **Best:** `bundle install --path vendor/bundle`
-2. **Alternative:** `sudo bundle install` (Mac/Linux only, not recommended)
-3. **Long-term:** Use rbenv or rvm for Ruby version management
-### Problem: Gemfile.lock shows old versions
+### "ruby: command not found"
+Ruby is not installed or not on PATH. Install it as `platformInstall` in the config describes, open a new terminal and run `ruby --version`.
+### "Could not locate Gemfile"
+The current folder is not the project folder, or the Gemfile is missing. Check with `pwd` and `ls` (`cd` and `dir` on Windows).
+### "Permission denied" during bundle install
+There is no write access to Ruby's gem directory. Install into the project instead:
 ```bash
-rm Gemfile.lock   # Mac/Linux
-del Gemfile.lock  # Windows
+bundle config set --local path vendor/bundle
 bundle install
 ```
-### Problem: "LoadError: cannot load such file -- sinatra"
+For the long term, use a Ruby version manager such as rbenv. Do not run `bundle` or `gem` with `sudo`.
+### Gemfile.lock shows old versions
+Update one gem with `bundle update sinatra`, or all gems with `bundle update`. Deleting `Gemfile.lock` re-resolves every gem, so do it only as a last resort and after the learner agrees.
+### "cannot load such file -- sinatra"
+The gems are not installed, or the app was run without Bundler. Run `bundle install`, then `bundle exec ruby app.rb`.
+### "Sinatra could not start"
+`rackup` or a server gem is missing. Run `bundle add rackup puma`.
+### Network or download errors
+1. Check that https://rubygems.org opens in a browser.
+2. Behind a proxy, set the proxy environment variables:
+   ```bash
+   export HTTPS_PROXY=http://proxy.company.com:port        # macOS/Linux
+   $env:HTTPS_PROXY = "http://proxy.company.com:port"      # Windows PowerShell
+   ```
+   `HTTP_PROXY` covers plain HTTP sources. An `:http_proxy:` entry in `~/.gemrc` also works.
+3. Try a different network.
+4. `bundle install --local` uses gems already on the machine.
+### Old Ruby version
+An installed Ruby older than 3.3 needs replacing.
+- **Windows:** run the current installer from rubyinstaller.org.
+- **macOS:** `brew install ruby`, or rbenv below.
+- **Linux:** use rbenv.
+To install rbenv on macOS, run `brew install rbenv ruby-build`. On Linux, use git, because the rbenv packaged by Debian and Ubuntu is out of date:
 ```bash
-bundle list | grep sinatra  # Verify installed
-bundle install              # If not installed
-bundle exec ruby app.rb     # Run with bundler
+git clone https://github.com/rbenv/rbenv.git ~/.rbenv
+~/.rbenv/bin/rbenv init
+# open a new terminal, then:
+git clone https://github.com/rbenv/ruby-build.git "$(rbenv root)"/plugins/ruby-build
 ```
-### Problem: Network/download errors during bundle install
-1. Check internet: browse to https://rubygems.org
-2. Configure proxy: `bundle config set http_proxy http://proxy.company.com:port`
-3. Try different network
-4. Use cached gems: `bundle install --local`
-### Problem: Old Ruby version (< 3.0)
-- **Mac:** `brew install ruby`
-- **Windows:** Download latest from rubyinstaller.org
-- **Linux:** `rbenv install 3.2.2 && rbenv global 3.2.2`
-## Final Verification Checklist
-- [ ] `ruby --version` shows 3.0 or higher
-- [ ] `bundle --version` shows 2.0 or higher
-- [ ] `bundle list` shows sinatra
-- [ ] `bundle check` says dependencies satisfied
-- [ ] Gemfile exists in project root
-- [ ] Gemfile.lock exists (created by bundle install)
-- [ ] app.rb exists in project root
-- [ ] Text editor is open and ready
-## Quick Start Test
-**1. Create test file:** `test.rb`
-```ruby
-require 'sinatra'
-
-get '/' do
-  'Sinatra works!'
-end
-```
-**2. Run it:**
+Ruby is compiled from source, so first install the packages listed under [ruby-build's suggested build environment](https://github.com/rbenv/ruby-build/wiki#suggested-build-environment). Then, after `rbenv init` and a new terminal:
 ```bash
-ruby test.rb
+rbenv install 4.0.10
+rbenv global 4.0.10
+ruby --version
 ```
-**3. Expected:** `== Sinatra (vX.X.X) has taken the stage on 4567`
-**4. Test:** Open browser to http://localhost:4567 - should see "Sinatra works!"
-**5. Stop:** Press Ctrl+C in terminal
-## Gemfile Best Practices
-```ruby
-source 'https://rubygems.org'
-
-gem 'sinatra'
-gem 'sinatra-contrib'  # Optional: helpful utilities
-```
-**With version pinning:**
-```ruby
-source 'https://rubygems.org'
-
-gem 'sinatra', '~> 3.0'  # Any 3.x version
-```
-**After adding gems:** `bundle install`
-**To update all gems:** `bundle update`
+## If Something Still Fails
+Collect the step that failed, the exact error message and the output of `ruby --version`, `bundle --version`, `bundle list` and `pwd` (`cd` on Windows).

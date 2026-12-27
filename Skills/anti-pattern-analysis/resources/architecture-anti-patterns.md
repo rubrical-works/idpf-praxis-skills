@@ -1,7 +1,23 @@
 # Architecture Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 System design and structural issues that affect the overall codebase.
+
+---
+
+## Contents
+
+- [Big Ball of Mud](#big-ball-of-mud)
+- [Distributed Monolith](#distributed-monolith)
+- [Lava Flow](#lava-flow)
+- [Boat Anchor](#boat-anchor)
+- [Copy-Paste Programming](#copy-paste-programming)
+- [Spaghetti Code](#spaghetti-code)
+- [Lasagna Code](#lasagna-code)
+- [Swiss Army Knife](#swiss-army-knife)
+- [Vendor Lock-in Architecture](#vendor-lock-in-architecture)
+- [Accidental Architecture](#accidental-architecture)
+- [Detection Checklist](#detection-checklist)
 
 ---
 

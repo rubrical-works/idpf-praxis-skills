@@ -1,7 +1,23 @@
 # JavaScript Anti-Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Common anti-patterns specific to JavaScript and TypeScript development.
+
+---
+
+## Contents
+
+- [Callback Hell](#callback-hell)
+- [Implicit Type Coercion Reliance](#implicit-type-coercion-reliance)
+- [Polluting Global Scope](#polluting-global-scope)
+- [Memory Leaks](#memory-leaks)
+- [Blocking the Event Loop](#blocking-the-event-loop)
+- [Promise Anti-Patterns](#promise-anti-patterns)
+- [this Binding Issues](#this-binding-issues)
+- [Mutation of Shared State](#mutation-of-shared-state)
+- [Inefficient DOM Operations](#inefficient-dom-operations)
+- [typeof null Trap](#typeof-null-trap)
+- [Detection Checklist](#detection-checklist)
 
 ---
 
@@ -216,9 +232,12 @@ class Component {
 // Closure holding reference
 function createHandler(element) {
     const hugeData = new Array(1000000).fill('x');
+    const logSize = () => console.log(hugeData.length);
+    logSize();
 
     return function onClick() {
-        // hugeData is retained even if never used
+        // Never reads hugeData, but shares a scope with logSize, which
+        // does - so hugeData lives as long as onClick
         console.log('clicked');
     };
 }
@@ -249,7 +268,7 @@ class Component {
     }
 }
 
-// Don't capture unnecessary data
+// Keep large data out of the scope a long-lived closure shares
 function createHandler(element) {
     return function onClick() {
         console.log('clicked');
@@ -315,8 +334,13 @@ async function processLargeArray(items) {
         chunk.forEach(item => {
             // Process
         });
-        // Yield to event loop
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // Yield to event loop: scheduler.yield() resumes ahead of queued
+        // tasks; setTimeout is the fallback where it is missing
+        if (globalThis.scheduler?.yield) {
+            await globalThis.scheduler.yield();
+        } else {
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }
     }
 }
 
@@ -554,7 +578,7 @@ const config = Object.freeze({
 config.timeout = 1000;  // Silently fails (or throws in strict mode)
 
 // Immer for complex immutable updates
-import produce from 'immer';
+import { produce } from 'immer';
 const nextState = produce(state, draft => {
     draft.nested.value = 'new';  // Looks mutable but isn't
 });
@@ -576,13 +600,6 @@ const nextState = produce(state, draft => {
 
 **Example (Bad):**
 ```javascript
-// Multiple DOM updates causing reflows
-for (let i = 0; i < 1000; i++) {
-    const div = document.createElement('div');
-    div.textContent = i;
-    container.appendChild(div);  // 1000 reflows!
-}
-
 // Reading then writing in loop (layout thrashing)
 for (const el of elements) {
     const height = el.offsetHeight;  // Forces layout
@@ -591,30 +608,30 @@ for (const el of elements) {
 
 // innerHTML in loop
 for (const item of items) {
-    container.innerHTML += `<div>${item}</div>`;  // Parses entire HTML each time
+    // Re-parses everything each time, and runs markup found in item
+    container.innerHTML += `<div>${item}</div>`;
 }
 ```
 
 **Refactoring:**
 ```javascript
-// Batch DOM updates with DocumentFragment
-const fragment = document.createDocumentFragment();
-for (let i = 0; i < 1000; i++) {
-    const div = document.createElement('div');
-    div.textContent = i;
-    fragment.appendChild(div);
-}
-container.appendChild(fragment);  // Single reflow
-
 // Batch reads, then batch writes
 const heights = elements.map(el => el.offsetHeight);  // All reads
 elements.forEach((el, i) => {
     el.style.height = (heights[i] + 10) + 'px';  // All writes
 });
 
-// Build HTML string then set once
-const html = items.map(item => `<div>${item}</div>`).join('');
-container.innerHTML = html;
+// Build elements and set their text, then insert once.
+// textContent never parses markup, so item cannot inject script
+const divs = items.map(item => {
+    const div = document.createElement('div');
+    div.textContent = item;
+    return div;
+});
+container.replaceChildren(...divs);
+
+// If users supply real HTML, sanitize it (Element.setHTML() where
+// supported, or a sanitizer library) - never assign it to innerHTML
 
 // Use virtual DOM library for complex UIs
 // React, Vue, etc. handle this automatically
@@ -687,7 +704,8 @@ function processObject(value) {
 - [ ] Promises without `.catch()` or try/catch
 - [ ] Methods used as callbacks without binding
 - [ ] Objects/arrays mutated instead of cloned
-- [ ] DOM operations inside loops
+- [ ] Layout reads interleaved with DOM writes in loops
+- [ ] Unsanitized data assigned to `innerHTML`
 - [ ] Type checks not accounting for `null`
 
 ---

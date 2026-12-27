@@ -1,5 +1,15 @@
 # Flask-Specific Errors
-**Version:** v0.32.0
+**Version:** v0.33.0
+
+## Contents
+- Import/Routing Errors: `BuildError`, `UndefinedError`
+- Request Errors: `BadRequest: 400`
+- Context Errors: working outside of application context
+- Template Errors: `TemplateSyntaxError`, `'NoneType' object is not iterable`
+- Static File Errors: CSS/JS not loading
+- Debug Mode Errors: changes not auto-reloading
+- Session Errors: the session is unavailable (secret key)
+- Redirect Errors: wrong location, redirect loop
 
 ## Import/Routing Errors
 
@@ -122,12 +132,14 @@ my-project/
 ### Changes not auto-reloading
 **Cause:** Debug mode not enabled
 
-**Fix:**
-```python
-app.run(debug=True)  # Enables auto-reload
+**Fix:** start the server with the `flask` command and `--debug`:
+```bash
+flask --app app run --debug
 ```
 
-**Note:** Never use `debug=True` in production!
+For an app started with `python app.py`, use `app.run(debug=True)` inside `if __name__ == "__main__":` instead.
+
+**Note:** Never enable debug mode in production!
 
 ---
 
@@ -136,11 +148,22 @@ app.run(debug=True)  # Enables auto-reload
 ### RuntimeError: The session is unavailable
 **Cause:** Missing SECRET_KEY
 
-**Fix:**
-```python
-app = Flask(__name__)
-app.secret_key = 'your-secret-key'  # Required for sessions
+**Fix:** generate a random key, keep it outside the code, and load it at startup.
+
+1. Generate a key:
+```bash
+python -c 'import secrets; print(secrets.token_hex())'
 ```
+
+2. Store it in an environment variable named `SECRET_KEY`, then read it:
+```python
+import os
+
+app = Flask(__name__)
+app.secret_key = os.environ["SECRET_KEY"]  # Required for sessions
+```
+
+**Note:** Never write the key in the code or commit it. Anyone who knows the key can forge session cookies.
 
 ---
 
@@ -160,13 +183,4 @@ return redirect(url_for('home'))  # Redirects to home() route
 ```
 
 ### Redirect loop
-**Cause:** Route redirects to itself
-
-**Wrong:**
-```python
-@app.route('/')
-def home():
-    return redirect(url_for('home'))  # Infinite loop!
-```
-
-**Fix:** Ensure redirects point to different routes.
+**Cause:** a route redirects to itself (or two routes redirect to each other). Point the redirect at a different route.

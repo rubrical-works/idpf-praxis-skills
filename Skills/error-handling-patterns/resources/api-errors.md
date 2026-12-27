@@ -1,9 +1,43 @@
 # API Error Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Best practices for API error responses.
 
-## Standard Error Response Format
+## Contents
+
+- [Choosing a Response Format](#choosing-a-response-format)
+- [Status Mapping](#status-mapping)
+- [Error Code Design](#error-code-design)
+- [Validation Errors](#validation-errors)
+- [Headers](#headers)
+- [Rules for Specific Errors](#rules-for-specific-errors)
+
+## Choosing a Response Format
+
+One format per API; mixing envelopes inside one API is the failure to prevent.
+
+1. The API already has an error contract: keep it.
+2. The service follows JSON:API: use the JSON:API `errors` array.
+3. A new public API with no contract: prefer Problem Details (RFC 9457).
+4. An internal API that wants the least structure: the simple envelope.
+
+### Problem Details (RFC 9457)
+
+RFC 9457 obsoletes RFC 7807; the core members are unchanged. Served as `application/problem+json`. Extension members such as `errors` are allowed; RFC 9457's own example locates each problem with a JSON Pointer.
+
+```json
+{
+  "type": "https://api.example.com/problems/validation-error",
+  "title": "Your request is not valid.",
+  "status": 422,
+  "detail": "Two fields failed validation.",
+  "instance": "/api/users/123",
+  "errors": [
+    { "detail": "must be a valid email address", "pointer": "#/email" },
+    { "detail": "must be a positive integer", "pointer": "#/age" }
+  ]
+}
+```
 
 ### JSON:API Style
 
@@ -16,37 +50,13 @@ Best practices for API error responses.
       "code": "VALIDATION_ERROR",
       "title": "Validation Error",
       "detail": "The 'email' field must be a valid email address",
-      "source": {
-        "pointer": "/data/attributes/email",
-        "parameter": "email"
-      },
-      "meta": {
-        "received_value": "not-an-email"
-      }
+      "source": { "pointer": "/data/attributes/email" }
     }
   ]
 }
 ```
 
-### Problem Details (RFC 7807)
-
-```json
-{
-  "type": "https://api.example.com/problems/validation-error",
-  "title": "Validation Error",
-  "status": 400,
-  "detail": "The email field contains an invalid email address",
-  "instance": "/api/users/123",
-  "errors": [
-    {
-      "field": "email",
-      "message": "must be a valid email address"
-    }
-  ]
-}
-```
-
-### Custom Format (Simple)
+### Simple Envelope
 
 ```json
 {
@@ -55,7 +65,7 @@ Best practices for API error responses.
     "message": "Validation failed",
     "details": {
       "errors": [
-        {"field": "email", "message": "Invalid format"}
+        { "path": "email", "message": "Invalid format" }
       ]
     },
     "request_id": "abc-123"
@@ -63,116 +73,68 @@ Best practices for API error responses.
 }
 ```
 
-## HTTP Status Codes
+## Status Mapping
 
-### 4xx Client Errors
+The mapping from error type to HTTP status is made once, at the boundary handler.
 
-| Code | Name | When to Use |
-|------|------|-------------|
-| 400 | Bad Request | Malformed request, validation error |
-| 401 | Unauthorized | Missing or invalid authentication |
-| 403 | Forbidden | Authenticated but not authorized |
-| 404 | Not Found | Resource doesn't exist |
-| 405 | Method Not Allowed | HTTP method not supported |
-| 406 | Not Acceptable | Cannot produce requested content type |
-| 409 | Conflict | Resource conflict (duplicate, state conflict) |
-| 410 | Gone | Resource permanently removed |
-| 415 | Unsupported Media Type | Request content type not supported |
-| 422 | Unprocessable Entity | Semantic validation failure |
-| 429 | Too Many Requests | Rate limit exceeded |
+| Error type | Code | HTTP status |
+|------------|------|-------------|
+| ValidationError, malformed request | `VALIDATION_ERROR` | 400 |
+| ValidationError, well-formed but invalid | `VALIDATION_ERROR` | 422 |
+| AuthenticationError | `UNAUTHENTICATED` | 401 |
+| AuthorizationError | `FORBIDDEN` | 403 |
+| NotFoundError | `NOT_FOUND` | 404 |
+| ConflictError (duplicate, invalid state transition) | `CONFLICT` | 409 |
+| BusinessRuleError | `BUSINESS_RULE_VIOLATION` | 422 |
+| RateLimitError | `RATE_LIMIT_EXCEEDED` | 429 |
+| ExternalServiceError | `EXTERNAL_SERVICE_ERROR` | 502, 503 or 504 |
+| Anything unexpected | `INTERNAL_ERROR` | 500 |
 
-### 5xx Server Errors
-
-| Code | Name | When to Use |
-|------|------|-------------|
-| 500 | Internal Server Error | Unexpected error |
-| 501 | Not Implemented | Feature not implemented |
-| 502 | Bad Gateway | Upstream service error |
-| 503 | Service Unavailable | Service temporarily unavailable |
-| 504 | Gateway Timeout | Upstream service timeout |
+`AuthenticationError` and `AuthorizationError` are siblings, not parent and child: a handler that tests the parent first would return the wrong status.
 
 ### Choosing Between Similar Codes
 
 **400 vs 422:**
-- 400: Syntactically invalid (malformed JSON)
-- 422: Syntactically valid but semantically invalid (business rule violation)
+- 400: syntactically invalid (malformed JSON, wrong type).
+- 422 Unprocessable Content (formerly named "Unprocessable Entity"): syntactically valid, but a field value or a business rule rejects it.
+
+**409 vs 422:**
+- 409: the request conflicts with the current state of the resource (a duplicate, a state transition that is not allowed now).
+- 422: the request would be rejected whatever the resource's state.
 
 **401 vs 403:**
-- 401: "Who are you?" (authentication)
-- 403: "I know who you are, but you can't do this" (authorization)
+- 401: the caller is not identified (authentication).
+- 403: the caller is identified but may not do this (authorization).
 
 **404 vs 403:**
-- 404: Resource doesn't exist (or you're hiding it)
-- 403: Resource exists but you can't access it
-- Use 404 to hide existence for security-sensitive resources
+- 404: the resource does not exist.
+- 403: the resource exists but the caller may not access it.
+- Use 404 to hide the existence of security-sensitive resources.
 
 ## Error Code Design
 
-### Naming Conventions
+**Error codes are a public contract.** Once a code is published, never rename it and never reuse it for a different condition; add a new code instead.
 
-```
-PREFIX_CATEGORY_SPECIFIC
+Default naming scheme, for new codes only (an existing scheme in the project wins):
 
-Examples:
-- AUTH_TOKEN_EXPIRED
-- AUTH_INVALID_CREDENTIALS
-- VALIDATION_FIELD_REQUIRED
-- VALIDATION_FORMAT_INVALID
-- RESOURCE_NOT_FOUND
-- RESOURCE_ALREADY_EXISTS
-- PAYMENT_CARD_DECLINED
-- PAYMENT_INSUFFICIENT_FUNDS
-```
+- Upper snake case: `VALIDATION_ERROR`, `NOT_FOUND`, `INTERNAL_ERROR`.
+- A general code first; add one level of specificity when clients need to branch on it: `AUTH_TOKEN_EXPIRED`, `PAYMENT_CARD_DECLINED`.
+- Stop at one level: `USER_NOT_FOUND` is useful, `USER_PROFILE_NOT_FOUND` is too specific.
 
-### Code Hierarchy
-
-```
-General → Specific
-
-NOT_FOUND                    (general)
-USER_NOT_FOUND              (resource-specific)
-USER_PROFILE_NOT_FOUND      (too specific - avoid)
-
-VALIDATION_ERROR            (general)
-VALIDATION_FIELD_REQUIRED   (type-specific)
-```
-
-### Code Documentation
+Document each code with its status, meaning and resolution:
 
 ```yaml
-# error-codes.yaml
 codes:
   - code: AUTH_TOKEN_EXPIRED
     status: 401
     title: Authentication Token Expired
     description: The provided authentication token has expired
     resolution: Request a new token using the refresh token or re-authenticate
-    documentation: https://api.example.com/docs/errors#AUTH_TOKEN_EXPIRED
-
-  - code: VALIDATION_FIELD_REQUIRED
-    status: 400
-    title: Required Field Missing
-    description: A required field was not provided in the request
-    resolution: Include all required fields as documented
-    documentation: https://api.example.com/docs/errors#VALIDATION_FIELD_REQUIRED
 ```
 
-## Validation Error Patterns
+## Validation Errors
 
-### Single Field Error
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Email must be a valid email address",
-    "field": "email",
-    "received": "not-an-email"
-  }
-}
-```
-
-### Multiple Field Errors
+Report every failing field in one response, each located by a path that also works for nested objects and arrays:
 
 ```json
 {
@@ -180,156 +142,36 @@ codes:
     "code": "VALIDATION_ERROR",
     "message": "Request validation failed",
     "errors": [
-      {
-        "field": "email",
-        "code": "FORMAT_INVALID",
-        "message": "Must be a valid email address"
-      },
-      {
-        "field": "age",
-        "code": "OUT_OF_RANGE",
-        "message": "Must be between 0 and 150",
-        "received": -5
-      }
+      { "path": "email", "code": "FORMAT_INVALID", "message": "Must be a valid email address" },
+      { "path": "address.zipCode", "code": "FORMAT_INVALID", "message": "Must be a valid ZIP code" },
+      { "path": "contacts[0].age", "code": "OUT_OF_RANGE", "message": "Must be between 0 and 150" }
     ]
   }
 }
 ```
 
-### Nested Object Errors
+## Headers
+
+```
+X-Request-ID: abc-123     # Correlation id, echoed from the request or generated
+Retry-After: 60           # Seconds to wait; the standardized field for 429 and 503
+```
+
+Rate-limit quota headers are not yet standardized:
+
+- `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` are a widely used de facto convention whose meaning differs between vendors.
+- The IETF HTTPAPI working group's `draft-ietf-httpapi-ratelimit-headers` defines unprefixed `RateLimit` and `RateLimit-Policy` fields. It is still an Internet-Draft, not an RFC.
+
+Keep the convention an existing API already uses. For a new API, send `Retry-After` on 429 and 503, and add quota headers only when clients need them.
+
+Do not repeat the error code or documentation link in custom headers; they are already in the body.
+
+## Rules for Specific Errors
+
+- **Invalid credentials:** one message for a wrong email and a wrong password ("The email or password is incorrect"). Never reveal which field was wrong.
+- **Internal errors:** never expose internal details to clients. The body carries the generic code, a generic message and the request id; the exception type, message and stack trace go to the log only.
 
 ```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Request validation failed",
-    "errors": [
-      {
-        "path": "address.zipCode",
-        "code": "FORMAT_INVALID",
-        "message": "Must be a valid ZIP code"
-      },
-      {
-        "path": "contacts[0].email",
-        "code": "FORMAT_INVALID",
-        "message": "Must be a valid email address"
-      }
-    ]
-  }
-}
-```
-
-## Error Headers
-
-### Standard Headers
-
-```
-X-Request-ID: abc-123           # Correlation ID
-X-RateLimit-Limit: 100          # Rate limit ceiling
-X-RateLimit-Remaining: 0        # Remaining requests
-X-RateLimit-Reset: 1640000000   # Reset timestamp
-Retry-After: 60                 # Seconds to wait (429, 503)
-```
-
-### Custom Error Headers
-
-```
-X-Error-Code: VALIDATION_ERROR
-X-Error-Documentation: https://api.example.com/docs/errors
-```
-
-## Rate Limiting Errors
-
-```json
-{
-  "error": {
-    "code": "RATE_LIMIT_EXCEEDED",
-    "message": "Too many requests",
-    "details": {
-      "limit": 100,
-      "remaining": 0,
-      "reset_at": "2024-01-15T12:00:00Z",
-      "retry_after_seconds": 60
-    }
-  }
-}
-```
-
-## Authentication Errors
-
-### Invalid Credentials
-
-```json
-{
-  "error": {
-    "code": "INVALID_CREDENTIALS",
-    "message": "The email or password is incorrect"
-  }
-}
-```
-
-Note: Don't reveal which field is wrong for security.
-
-### Token Expired
-
-```json
-{
-  "error": {
-    "code": "TOKEN_EXPIRED",
-    "message": "Your session has expired",
-    "details": {
-      "expired_at": "2024-01-15T10:00:00Z"
-    }
-  }
-}
-```
-
-## Business Logic Errors
-
-### Resource Conflict
-
-```json
-{
-  "error": {
-    "code": "DUPLICATE_RESOURCE",
-    "message": "A user with this email already exists",
-    "details": {
-      "conflicting_field": "email"
-    }
-  }
-}
-```
-
-### State Transition Error
-
-```json
-{
-  "error": {
-    "code": "INVALID_STATE_TRANSITION",
-    "message": "Order cannot be cancelled",
-    "details": {
-      "current_state": "shipped",
-      "requested_state": "cancelled",
-      "allowed_transitions": ["delivered", "returned"]
-    }
-  }
-}
-```
-
-## Internal Server Errors
-
-**Never expose internal details to clients:**
-
-```json
-// BAD - exposes internals
-{
-  "error": {
-    "message": "NullPointerException at UserService.java:123",
-    "stack_trace": "..."
-  }
-}
-
-// GOOD - safe for client
 {
   "error": {
     "code": "INTERNAL_ERROR",
@@ -339,25 +181,4 @@ Note: Don't reveal which field is wrong for security.
 }
 ```
 
-## Error Localization
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Validation failed",        // Default/fallback
-    "localized_message": "Fehler bei der Validierung",  // Based on Accept-Language
-    "errors": [
-      {
-        "field": "email",
-        "message": "Invalid format",
-        "localized_message": "Ungültiges Format"
-      }
-    ]
-  }
-}
-```
-
----
-
-**See SKILL.md for complete error handling guidance**
+- **Localization:** the `code` is never localized. Localize `message` from `Accept-Language`, with a default-language fallback.

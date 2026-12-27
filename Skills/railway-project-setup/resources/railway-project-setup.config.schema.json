@@ -22,7 +22,7 @@
     },
     "deployCommands": {
       "type": "object",
-      "required": ["up", "logs", "rollback"],
+      "required": ["up", "logs"],
       "additionalProperties": { "type": "string" }
     },
     "secrets": {

@@ -1,12 +1,12 @@
 {
   "$schema": "flask-setup.config.schema.json",
   "_description": "Volatile configuration for flask-setup. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "language": {
     "name": "Python",
     "supportedMajors": [3],
-    "minimumVersion": "3.8",
-    "fallbackVersion": "3.12"
+    "minimumVersion": "3.11",
+    "fallbackVersion": "3.14"
   },
   "envManagement": {
     "createCommand": "python -m venv venv",
@@ -28,8 +28,9 @@
   "verify": {
     "languageVersion": "python --version",
     "languageVersionFallback": "python3 --version",
+    "pipLocation": "pip --version",
     "listPackages": "pip list",
-    "importTest": "python -c \"import flask; print(flask.__version__)\""
+    "importTest": "python -c \"import importlib.metadata; print(importlib.metadata.version('flask'))\""
   },
   "specFiles": {
     "verificationChecklist": "resources/verification-checklist.md"

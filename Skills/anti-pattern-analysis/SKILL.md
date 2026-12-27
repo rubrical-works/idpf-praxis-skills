@@ -1,12 +1,12 @@
 ---
 name: anti-pattern-analysis
-description: Systematic detection of anti-patterns during code review with actionable refactoring guidance
+description: Systematic detection of anti-patterns during code review with actionable refactoring guidance. Use when reviewing code, planning a refactoring, or assessing technical debt.
 type: injector
 disable-model-invocation: true
 user-invocable: false
-version: "1.0.0"
+version: "1.1.0"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-04-01"
+lastUpdated: "2026-12-22"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [javascript, typescript, python, java, go, rust, ruby, csharp]
@@ -43,16 +43,6 @@ Provides structured guidance for identifying common anti-patterns across languag
 2. Apply relevant anti-pattern checklist (see resources)
 3. Document findings with severity level
 4. Suggest specific refactoring approach
-
-### With PRD Extraction Workflow
-
-When used with `/create-prd extract`:
-
-1. **Analysis**: Run anti-pattern detection alongside codebase analysis
-2. **Extraction**: Include detected anti-patterns in Technical Debt section
-3. **Output**: Anti-patterns become suggested NFRs in extracted PRD
-
----
 
 ## Anti-Pattern Categories
 
@@ -123,7 +113,7 @@ When used with `/create-prd extract`:
 
 ### 6. Security Anti-Patterns
 
-> **Cross-reference:** For dedicated security guidance, consider a `security-patterns` skill. This section covers security patterns detectable during code review.
+Security patterns detectable during code review.
 
 | Pattern | Description | Severity |
 |---------|-------------|----------|
@@ -135,6 +125,9 @@ When used with `/create-prd extract`:
 | **Security by Obscurity** | Relying on hidden implementation | High |
 | **Missing Authentication** | Endpoints without auth checks | Critical |
 | **Verbose Error Messages** | Stack traces exposed to users | Medium |
+| **Unvetted Dependencies** | Unpinned, unmaintained or known-vulnerable third-party packages (software supply chain) | High |
+| **Failing Open** | An error path that grants access or carries on as if a check had passed | Critical |
+| **Missing Security Logging** | Authentication and access failures neither logged nor alerted on | Medium |
 
 ---
 
@@ -147,49 +140,21 @@ When used with `/create-prd extract`:
 | **Medium** | Code smell, degraded maintainability | Create follow-up issue |
 | **Low** | Minor improvement opportunity | Optional, address when convenient |
 
+**Severities and actions are defaults.** Raise or lower one when the context calls for it, and say why.
+
+**Size limits are signals, not verdicts.** Line, method and nesting limits mark code to look at. Judge cohesion and readability before reporting a finding.
+
 ---
 
-## Quick Review Checklist
+## Review Checklist
 
-### Design
-- [ ] No God objects (classes >500 lines or >10 public methods)
-- [ ] No Singleton abuse (prefer dependency injection)
-- [ ] No circular dependencies between modules
-- [ ] Single Responsibility principle followed
-- [ ] Reasonable inheritance depth (<4 levels)
-
-### Code Quality
-- [ ] No methods exceeding 20-30 lines
-- [ ] No nesting deeper than 3 levels
-- [ ] No magic numbers (use named constants)
-- [ ] No commented-out code
-- [ ] No duplicated code blocks (>10 lines)
-- [ ] No overly generic names (data, info, manager, handler)
-
-### Database
-- [ ] No N+1 query patterns (check loops with queries)
-- [ ] No SELECT * in production code
-- [ ] Indexes exist for frequently queried columns
-- [ ] Transactions used where needed
-- [ ] No string concatenation for SQL
-
-### Testing
-- [ ] Tests are deterministic (no random, no time-dependent)
-- [ ] Tests are independent (can run in any order)
-- [ ] Reasonable mock usage (not over-mocked)
-- [ ] Edge cases and errors tested
-- [ ] Test pyramid followed (more unit than E2E)
-
-### Security
-- [ ] No hardcoded secrets or credentials
-- [ ] Input validation at system boundaries
-- [ ] Parameterized queries used
-- [ ] Proper error handling (no stack traces to users)
-- [ ] Authentication/authorization on all endpoints
+Work through [the code review checklist](resources/code-review-checklist.md), which covers design, code quality, database, testing and security checks.
 
 ---
 
 ## Refactoring Guidance
+
+For every refactoring below: confirm tests cover the behavior (add them if not), change one unit at a time, and run the tests after each step.
 
 ### God Object → Single Responsibility
 ```
@@ -236,20 +201,24 @@ After:  EmailValidator class used by all 5 locations
 Before: Same 15-line block appears in 3 places with minor variations
 After:  Shared function with parameters for the variations
 ```
-**Steps:** Identify the common structure. Parameterize the differences. Extract to shared function. Replace all copies with calls. Verify behavior unchanged with existing tests.
+**Steps:** Identify the common structure. Parameterize the differences. Extract to shared function. Replace all copies with calls.
 
-### Circular Dependency → Dependency Inversion
+### Circular Dependency → Break the Cycle
 ```
 Before: Module A imports Module B, Module B imports Module A
 After:  Both depend on shared interface/contract module
 ```
-**Steps:** Identify the shared abstraction both modules need. Extract an interface or abstract type to a third module. Both original modules depend on the interface, not each other.
+**Choose by the cause of the cycle:**
+- The two modules are really one: merge them
+- Both need the same code: move it to a third module
+- One needs only the other's interface: define an interface both depend on (dependency inversion)
+- The import is only for types: use a type-only or lazy import
 
 ---
 
 ## Reverse-PRD Integration
 
-When analyzing existing codebases for PRD extraction:
+When analyzing an existing codebase for PRD extraction (`/create-prd --extract`), run anti-pattern detection alongside codebase analysis, record the findings under Technical Debt, and turn them into suggested NFRs.
 
 ### Detection Output Format
 ```markdown
@@ -284,6 +253,7 @@ When analyzing existing codebases for PRD extraction:
 - [Python Anti-Patterns](resources/language-specific/python-anti-patterns.md)
 - [Go Anti-Patterns](resources/language-specific/go-anti-patterns.md)
 - [Ruby Anti-Patterns](resources/language-specific/ruby-anti-patterns.md)
+- [HOWTO](resources/HOWTO.md) - Using this skill without the IDPF framework
 
 ---
 
@@ -293,7 +263,7 @@ When analyzing existing codebases for PRD extraction:
 - **Backend-Specialist**: Database and design patterns
 - **Security-Engineer**: Security anti-patterns
 - **codebase-analysis Skill**: Code analysis integration
-- **create-prd Skill**: PRD extraction workflow integration
+- **/create-prd command**: PRD extraction workflow integration
 
 ---
 

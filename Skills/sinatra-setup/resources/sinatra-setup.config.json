@@ -1,44 +1,45 @@
 {
   "$schema": "sinatra-setup.config.schema.json",
   "_description": "Volatile configuration for sinatra-setup. Re-read at invocation by SKILL.md Step 0.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "language": {
     "name": "Ruby",
-    "supportedMajors": [3],
-    "minimumVersion": "3.0",
-    "fallbackVersion": "3.2"
+    "supportedMajors": [3, 4],
+    "minimumVersion": "3.3",
+    "fallbackVersion": "4.0"
   },
   "platformInstall": {
     "windows": {
-      "url": "https://rubyinstaller.org/",
-      "guidance": "Download RubyInstaller — choose the 'Ruby+Devkit' bundle for the supported major. Check 'Add Ruby to PATH' during installation."
+      "url": "https://rubyinstaller.org/downloads/",
+      "guidance": "Download RubyInstaller and choose the Ruby+Devkit installer the download page recommends (currently Ruby+Devkit 4.0.X, x64). Check 'Add Ruby to PATH' during installation, then restart the terminal."
     },
     "macos": {
       "command": "brew install ruby",
-      "_note": "Pre-installed Ruby on macOS may be old; brew or rbenv recommended for current versions."
+      "_note": "Do not use the system Ruby that ships with macOS: it is 2.6, deprecated by Apple and too old for Sinatra. Install with Homebrew or a version manager such as rbenv."
     },
     "linux": {
-      "command": "sudo apt-get update && sudo apt-get install ruby-full",
-      "_note": "Ubuntu/Debian. Other distros use their own package managers."
+      "command": "sudo apt-get update && sudo apt-get install ruby-full build-essential",
+      "_note": "Ubuntu/Debian; other distros use their own package managers. build-essential compiles Puma. Check the version afterwards: apt's Ruby can be older than the minimum (Ubuntu 24.04 ships 3.2). If it is, use rbenv."
     }
   },
   "envManagement": {
     "bundlerInstallCommand": "gem install bundler",
-    "bundlerInstallSudoFallback": "sudo gem install bundler",
+    "bundlerInstallUserFallback": "gem install --user-install bundler",
     "bundleInstallCommand": "bundle install",
-    "bundleInstallLocalPathFallback": "bundle install --path vendor/bundle"
+    "bundleLocalPathConfigCommand": "bundle config set --local path vendor/bundle"
   },
   "starterGem": {
     "name": "sinatra",
+    "serverGems": ["rackup", "puma"],
     "gemfileSource": "https://rubygems.org",
-    "gemfileTemplate": "source '{gemfileSource}'\n\ngem '{name}'\n",
-    "_autoInstalled": ["rack", "rack-protection", "tilt"]
+    "gemfileTemplate": "source '{gemfileSource}'\n\ngem '{name}'\ngem 'rackup'\ngem 'puma'\n",
+    "_autoInstalled": ["logger", "mustermann", "rack", "rack-protection", "rack-session", "tilt"]
   },
   "verify": {
     "languageVersion": "ruby --version",
     "bundlerVersion": "bundle --version",
     "listGems": "bundle list",
-    "importTest": "ruby -e \"require 'sinatra'; puts 'Sinatra works!'\"",
+    "importTest": "bundle exec ruby -e \"require 'sinatra/base'; puts 'Sinatra works!'\"",
     "runApp": "bundle exec ruby app.rb"
   },
   "specFiles": {

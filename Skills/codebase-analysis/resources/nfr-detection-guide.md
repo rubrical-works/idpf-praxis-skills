@@ -1,20 +1,23 @@
 # NFR Detection Guide
-**Version:** v0.32.0
+**Version:** v0.33.0
 **Purpose:** Patterns for inferring Non-Functional Requirements from code
 ## Security (SEC)
 ### SEC-001: Password Hashing
 **Patterns:**
 ```python
+# Python
 bcrypt.hashpw(password, salt)
 argon2.hash(password)
 hashlib.pbkdf2_hmac('sha256', password, salt, iterations)
 ```
 ```javascript
+// JavaScript
 bcrypt.hash(password, saltRounds)
 argon2.hash(password)
 crypto.pbkdf2(password, salt, iterations, keylen, 'sha512')
 ```
 ```java
+// Java
 BCrypt.hashpw(password, BCrypt.gensalt())
 Argon2Factory.create().hash(iterations, memory, parallelism, password)
 ```
@@ -62,26 +65,35 @@ csrf_token()
 CSRFProtect(app)
 ```
 ```javascript
-app.use(csrf())
+app.use(csrf())                                           // csurf (see note below)
 csrfToken: req.csrfToken()
+const { doubleCsrfProtection } = doubleCsrf(options)      // csrf-csrf, double-submit cookie
+app.use(doubleCsrfProtection)
+res.cookie('session', id, { sameSite: 'strict' })         // SameSite cookie
 <input type="hidden" name="_csrf" value="{{csrfToken}}">
 ```
+**csurf is archived:** the `csurf` package (`csrf()`, `req.csrfToken()`) has been archived and unmaintained since May 2025. When detected, report the CSRF NFR and also report the unmaintained dependency as a security observation.
 **Inferred NFR:**
 > SEC-004: Cross-Site Request Forgery (CSRF) protection implemented for state-changing requests.
 ### SEC-005: Security Headers
 **Patterns:**
 ```javascript
 app.use(helmet())
-res.setHeader('X-Frame-Options', 'DENY')
+res.setHeader('Content-Security-Policy', "frame-ancestors 'none'")   // current clickjacking control
+res.setHeader('X-Frame-Options', 'DENY')                             // older clickjacking control
 res.setHeader('Content-Security-Policy', '...')
-res.setHeader('X-XSS-Protection', '1; mode=block')
 ```
 ```python
 response.headers['Strict-Transport-Security'] = 'max-age=...'
-SECURE_BROWSER_XSS_FILTER = True
+SECURE_HSTS_SECONDS = 31536000
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 ```
+**Legacy indicators (not evidence of this NFR):**
+- An `X-XSS-Protection` header set to `1; mode=block` is deprecated. OWASP says not to set the header, or to set it to `0`, and to rely on a Content Security Policy. Report it as a legacy header; CSP is the relevant control.
+- Django's `SECURE_BROWSER_XSS_FILTER` setting was removed in Django 4.0 and has no effect. Report it as a dead legacy setting.
 **Inferred NFR:**
-> SEC-005: Security headers (HSTS, CSP, X-Frame-Options, etc.) configured per OWASP recommendations.
+> SEC-005: Security response headers configured (name the headers observed: HSTS, CSP, `frame-ancestors` or X-Frame-Options, X-Content-Type-Options).
 ### SEC-006: Input Validation
 **Patterns:**
 ```python
@@ -90,14 +102,15 @@ cleaned_data = sanitize(user_input)
 escape_html(content)
 ```
 ```javascript
-joi.validate(input, schema)
+schema.validate(input)              // Joi v16+; also schema.validateAsync(input)
 validator.escape(input)
 sanitizeHtml(content)
 ```
 ```java
 @Valid @RequestBody UserDto user
-Jsoup.clean(html, Whitelist.basic())
+Jsoup.clean(html, Safelist.basic())
 ```
+**Legacy forms:** `Joi.validate(input, schema)` (removed in Joi v16) and jsoup's `Whitelist` class (removed in jsoup 1.15.1, replaced by `Safelist`) indicate the same NFR on an outdated dependency.
 **Inferred NFR:**
 > SEC-006: All user input validated and sanitized before processing.
 ### SEC-007: Data Encryption
@@ -120,9 +133,10 @@ encryptedData = cipher.update(data)
 limiter = Limiter(key_func=get_remote_address)
 ```
 ```javascript
-rateLimit({ windowMs: 60000, max: 100 })
-@Throttle(100, 60)
+rateLimit({ windowMs: 60000, limit: 100 })               // express-rate-limit v7+
+@Throttle({ default: { limit: 100, ttl: 60000 } })       // @nestjs/throttler v5+, ttl in milliseconds
 ```
+**Older forms:** express-rate-limit's `max` option is the pre-v7 name for `limit` and is still accepted; match both. The positional `@Throttle(limit, ttl)` form is pre-v5 @nestjs/throttler, where `ttl` is in seconds. Read the unit from the form before stating a rate.
 **Inferred NFR:**
 > SEC-008: API rate limiting implemented to prevent abuse (100 requests/minute detected).
 ## Performance (PERF)

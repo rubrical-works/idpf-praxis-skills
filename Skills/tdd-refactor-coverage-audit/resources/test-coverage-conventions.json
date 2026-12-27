@@ -8,7 +8,9 @@
     "typescript": {
       "sourceExtensions": [
         ".ts",
-        ".tsx"
+        ".tsx",
+        ".mts",
+        ".cts"
       ],
       "testPatterns": [
         "{dir}/{stem}.test.ts",
@@ -24,7 +26,17 @@
         "tests/**/{stem}.spec.tsx",
         "test/**/{stem}.test.ts",
         "test/**/{stem}.spec.ts",
-        "__tests__/**/{stem}.test.ts"
+        "__tests__/**/{stem}.test.ts",
+        "{dir}/{stem}.test.mts",
+        "{dir}/{stem}.spec.mts",
+        "{dir}/{stem}.test.cts",
+        "{dir}/{stem}.spec.cts",
+        "tests/**/{stem}.test.mts",
+        "tests/**/{stem}.spec.mts",
+        "tests/**/{stem}.test.cts",
+        "tests/**/{stem}.spec.cts",
+        "test/**/{stem}.test.mts",
+        "test/**/{stem}.test.cts"
       ],
       "excludePatterns": [
         "**/*.d.ts",
@@ -32,7 +44,13 @@
         "**/*.test.ts",
         "**/*.test.tsx",
         "**/*.spec.ts",
-        "**/*.spec.tsx"
+        "**/*.spec.tsx",
+        "**/*.d.mts",
+        "**/*.d.cts",
+        "**/*.test.mts",
+        "**/*.spec.mts",
+        "**/*.test.cts",
+        "**/*.spec.cts"
       ],
       "classes": {
         "module": {
@@ -75,14 +93,28 @@
         "tests/**/{stem}.spec.jsx",
         "test/**/{stem}.test.js",
         "test/**/{stem}.spec.js",
-        "__tests__/**/{stem}.test.js"
+        "__tests__/**/{stem}.test.js",
+        "{dir}/{stem}.test.mjs",
+        "{dir}/{stem}.spec.mjs",
+        "{dir}/{stem}.test.cjs",
+        "{dir}/{stem}.spec.cjs",
+        "tests/**/{stem}.test.mjs",
+        "tests/**/{stem}.spec.mjs",
+        "tests/**/{stem}.test.cjs",
+        "tests/**/{stem}.spec.cjs",
+        "test/**/{stem}.test.mjs",
+        "test/**/{stem}.test.cjs"
       ],
       "excludePatterns": [
         "**/node_modules/**",
         "**/*.test.js",
         "**/*.test.jsx",
         "**/*.spec.js",
-        "**/*.spec.jsx"
+        "**/*.spec.jsx",
+        "**/*.test.mjs",
+        "**/*.spec.mjs",
+        "**/*.test.cjs",
+        "**/*.spec.cjs"
       ],
       "classes": {
         "module": {
@@ -120,7 +152,15 @@
         "tests/**/{stem}.spec.js",
         "test/**/{stem}.test.ts",
         "test/**/{stem}.test.js",
-        "__tests__/**/{stem}.test.ts"
+        "__tests__/**/{stem}.test.ts",
+        "{dir}/{stem}.svelte.test.ts",
+        "{dir}/{stem}.svelte.test.js",
+        "{dir}/{stem}.svelte.spec.ts",
+        "{dir}/{stem}.svelte.spec.js",
+        "tests/**/{stem}.svelte.test.ts",
+        "tests/**/{stem}.svelte.test.js",
+        "tests/**/{stem}.svelte.spec.ts",
+        "tests/**/{stem}.svelte.spec.js"
       ],
       "classes": {
         "module": {
@@ -448,13 +488,17 @@
         "test/**/test_{stem}.gd",
         "test/**/{stem}Test.gd",
         "tests/**/test_{stem}.gd",
-        "tests/**/{stem}Test.gd"
+        "tests/**/{stem}Test.gd",
+        "{dir}/{stem}_test.gd",
+        "test/**/{stem}_test.gd",
+        "tests/**/{stem}_test.gd"
       ],
       "excludePatterns": [
         "**/test_*.gd",
-        "**/*Test.gd"
+        "**/*Test.gd",
+        "**/*_test.gd"
       ],
-      "_note": "GDScript has two mainstream harnesses with incompatible file conventions, and a Godot project may use either: GUT names tests test_{stem}.gd, gdUnit4 names them {stem}Test.gd. Both are listed because the entry cannot know which the project uses, and recognising only one reports every source in the other kind of project as untested. Colocated and mirror forms are both legal; the mirror patterns carry ** from the first commit rather than acquiring it in a later repair (#291/#292/#296), following the dart precedent. The excludePatterns keep both test shapes out of the source set, as the go entry does for **/*_test.go.",
+      "_note": "GDScript has two mainstream harnesses with incompatible file conventions, and a Godot project may use either: GUT names tests test_{stem}.gd; gdUnit4 names them by its naming-convention setting, {stem}_test.gd for a snake_case source (the GDScript style guide's file naming) and {stem}Test.gd for a PascalCase one. All three are listed because the entry cannot know which the project uses, and recognising only one reports every source in the other kind of project as untested. Colocated and mirror forms are both legal; the mirror patterns carry ** from the first commit rather than acquiring it in a later repair (#291/#292/#296), following the dart precedent. The excludePatterns keep every test shape out of the source set, as the go entry does for **/*_test.go.",
       "classes": {
         "module": {
           "pairing": "stem"
@@ -486,7 +530,7 @@
         "**/{stem}.Tests.cs",
         "**/{stem}Test.cs"
       ],
-      "_note": "The singular {stem}Test.cs form was added for Godot Mono (#309): it is the predominant naming in the gdUnit4Net repositories (ExampleProject.Test/test/CalculatorTest.cs, Api.Test/src/asserts/BoolAssertTest.cs), while the plural {stem}Tests.cs form the xUnit/NUnit idiom uses was already covered. The separate-test-project layout a Godot Mono solution uses needs no new pattern: the location-blind **/ forms already reach a sibling <Project>.Test/ directory, which {dir}-anchored patterns never could. Support-file ignores cover designer/generated output and the assembly-level declaration files, the home #294 named for per-language generated-code globs. Entry points are not excluded, following cmd/**/main.go (#326).",
+      "_note": "The singular {stem}Test.cs form was added for Godot Mono (#309): it is the predominant naming in the gdUnit4Net repositories (Example/test/ExampleTest.cs, Api.Test/src/asserts/BoolAssertTest.cs, Example.MultiProject/Game.Test/GameSceneTest.cs), while the plural {stem}Tests.cs form the xUnit/NUnit idiom uses was already covered. The separate-test-project layout a Godot Mono solution uses needs no new pattern: the location-blind **/ forms already reach a sibling <Project>.Test/ directory, which {dir}-anchored patterns never could. Support-file ignores cover designer/generated output and the assembly-level declaration files, the home #294 named for per-language generated-code globs. Entry points are not excluded, following cmd/**/main.go (#326).",
       "classes": {
         "module": {
           "pairing": "stem"

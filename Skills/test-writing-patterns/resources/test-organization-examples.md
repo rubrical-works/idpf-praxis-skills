@@ -1,7 +1,16 @@
 # Test Organization Examples
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Practical examples of test file and suite organization for different project types.
+
+## Contents
+
+- [Principle: Mirror Production Structure](#principle-mirror-production-structure)
+- [Organization by Test Type](#organization-by-test-type)
+- [Organization by Feature](#organization-by-feature)
+- [Organization by Convention (Language-Specific)](#organization-by-convention-language-specific)
+- [Naming Conventions](#naming-conventions)
+- [Fixtures and Test Data](#fixtures-and-test-data)
 
 ## Principle: Mirror Production Structure
 
@@ -134,7 +143,7 @@ project/
 - `.test.js` or `.spec.js` suffix
 - Co-located tests (next to source) for unit tests
 - `__tests__/` directory for integration/e2e
-- `jest.config.js` for configuration
+- `jest.config.js` (Jest), or `vitest.config.ts` / `vite.config.ts` (Vitest), in the project root for configuration
 
 ### Ruby (RSpec)
 
@@ -233,32 +242,6 @@ function createUser(overrides = {}):
 
 // Usage in tests
 user = createUser({role: "admin"})
-```
-
----
-
-## CI Integration
-
-### Test Execution Order
-
-```yaml
-# Run fastest tests first for fast feedback
-steps:
-  - name: Unit tests
-    run: test --type unit          # ~seconds
-  - name: Integration tests
-    run: test --type integration   # ~minutes
-  - name: E2E tests
-    run: test --type e2e           # ~minutes
-```
-
-### Coverage Reporting
-
-```
-tests/
-  .coveragerc          # Python coverage config
-  jest.config.js       # Jest coverage config
-  coverage/            # Generated reports (gitignored)
 ```
 
 ---

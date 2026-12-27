@@ -1,7 +1,14 @@
 # Assertion Patterns
-**Version:** v0.32.0
+**Version:** v0.33.0
 
 Common assertion patterns organized by scenario, with guidance on writing clear, specific assertions.
+
+## Contents
+
+- [Core Principles](#core-principles)
+- [Assertion Patterns by Scenario](#assertion-patterns-by-scenario)
+- [Anti-Patterns](#anti-patterns)
+- [Framework-Specific Assertion Styles](#framework-specific-assertion-styles)
 
 ## Core Principles
 
@@ -194,7 +201,9 @@ assert response.status == 200, "Expected OK but got {response.status}: {response
 | Jest | `expect(a).toBe(b)` | `expect(fn).toThrow(E)` | `expect(a).toBeCloseTo(b)` |
 | JUnit | `assertEquals(a, b)` | `assertThrows(E, fn)` | `assertEquals(a, b, delta)` |
 | RSpec | `expect(a).to eq(b)` | `expect{fn}.to raise_error(E)` | `expect(a).to be_within(d).of(b)` |
-| Node assert | `assert.equal(a, b)` | `assert.throws(fn, E)` | manual |
+| Node assert | `assert.strictEqual(a, b)` | `assert.throws(fn, E)` | manual |
+
+Node's non-strict equality method compares with `==` unless the module is imported as `node:assert/strict`; use `assert.strictEqual`.
 
 ---
 

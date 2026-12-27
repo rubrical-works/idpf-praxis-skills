@@ -3,7 +3,7 @@
   "$id": "digitalocean-app-setup.config.schema.json",
   "title": "digitalocean-app-setup configuration",
   "type": "object",
-  "required": ["version", "cli", "appCommands", "githubAction", "secrets", "specFiles"],
+  "required": ["version", "cli", "appCommands", "rollback", "githubAction", "secrets", "specFiles"],
   "additionalProperties": true,
   "properties": {
     "$schema": { "type": "string" },
@@ -19,6 +19,10 @@
           "required": ["macos", "linux", "windows"],
           "additionalProperties": { "type": "string" }
         },
+        "installNotes": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
         "auth": {
           "type": "object",
           "required": ["command", "envVar"],
@@ -31,16 +35,41 @@
     },
     "appCommands": {
       "type": "object",
-      "required": ["create", "createDeployment", "logs"],
+      "required": ["create", "list", "createDeployment", "rollback", "listDeployments", "logs"],
       "additionalProperties": { "type": "string" }
+    },
+    "rollback": {
+      "type": "object",
+      "required": ["maxRecentSuccessfulDeployments"],
+      "additionalProperties": true,
+      "properties": {
+        "maxRecentSuccessfulDeployments": { "type": "integer", "minimum": 1 }
+      }
     },
     "githubAction": {
       "type": "object",
-      "required": ["uses", "tokenInput"],
+      "required": ["uses", "tokenInput", "checkout", "deploy", "delete"],
       "additionalProperties": true,
       "properties": {
         "uses": { "type": "string", "pattern": "@" },
-        "tokenInput": { "type": "string" }
+        "tokenInput": { "type": "string" },
+        "checkout": { "type": "string", "pattern": "@" },
+        "deploy": {
+          "type": "object",
+          "required": ["uses", "previewInput", "defaultSpecLocation"],
+          "additionalProperties": { "type": "string" },
+          "properties": {
+            "uses": { "type": "string", "pattern": "@" }
+          }
+        },
+        "delete": {
+          "type": "object",
+          "required": ["uses", "fromPreviewInput"],
+          "additionalProperties": { "type": "string" },
+          "properties": {
+            "uses": { "type": "string", "pattern": "@" }
+          }
+        }
       }
     },
     "secrets": {
@@ -66,7 +95,8 @@
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "httpPort": { "type": "integer" }
+        "httpPort": { "type": "integer" },
+        "nodeBuildpackDefault": { "type": "string" }
       }
     },
     "specFiles": {
