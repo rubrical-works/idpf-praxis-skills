@@ -2,9 +2,9 @@
 name: vercel-project-setup
 description: Configures Vercel deployments for preview, staging, and production with GitHub Actions. Use when linking a project to Vercel, writing a Vercel deploy workflow, setting up a staging environment, or checking, debugging, or rolling back a Vercel deployment.
 type: invokable
-version: "2.1.1"
+version: "2.1.2"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-28"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [vercel, next, react, node, deployment]
@@ -26,19 +26,22 @@ Use `AskUserQuestion` with two required options (`"I accept responsibility — p
 Prerequisites: GitHub repository with push access, Vercel account. Hobby covers preview and production deployments; custom environments and rollback past the previous production deployment need Pro.
 Run in order; start a step only after the previous check passes; on a failed check, stop and report output.
 1. **Gate** — Step 1. Check: user chose `"I accept responsibility — proceed"`.
-2. **Install** — run `cli.installCommand`. Check: `cli.versionCommand` prints a version.
+2. **Install** — run `cli.installCommand` only when the CLI is missing or older than the version that command names, and keep a newer one. Check: `cli.versionCommand` prints a version.
 3. **Log in** — run `cli.loginCommand`. Check: `cli.whoamiCommand` prints the expected account.
 4. **Link or create** — `cli.linkCommand` for an existing Vercel project, `cli.createCommand` for a new one. Check: command exits 0 and names the project.
 5. **Confirm `.vercel/project.json`** — Check: holds `orgId` and `projectId`, and `.vercel/` is git-ignored. A project linked through its Git repository is saved in `.vercel/repo.json` at the repository root instead.
 6. **Set CI credentials** — for each config `secrets.required` entry, run `gh variable set <NAME>` when `store` is `variable` and `gh secret set <NAME>` when `secret`; skip an entry whose `when` does not apply (Step 3). Check: `gh variable list` and `gh secret list` show each name.
 Per-environment application variables: `resources/env-setup.md`.
 ## Step 3 — CI Authentication
-**Preferred: OIDC.** Create a Vercel CLI OIDC policy with `ciAuth.policyCommand` allowing this repository and the commands the workflow runs (deploy, env pull). Give the job `id-token: write` (`ciAuth.jobPermission`) and run `ciAuth.oidcAction` before any Vercel CLI step, with its `ciAuth.teamInput` input set to the team id (`team_…`, not the slug). It exchanges the job's OIDC token for a short-lived Vercel token, exporting `VERCEL_TOKEN` and `VERCEL_ORG_ID` — nothing to store or rotate.
+**Preferred: OIDC.** Create a Vercel CLI OIDC policy with `ciAuth.policyCommand` allowing this repository and the commands the workflow runs (deploy, env pull). Give the job `id-token: write` (`ciAuth.jobPermission`) and run `ciAuth.oidcAction` after the step that installs the CLI and before any step that runs `vercel`, with its `ciAuth.teamInput` input set to the team id (`team_…`, not the slug). It exchanges the job's OIDC token for a short-lived Vercel token, exporting `VERCEL_TOKEN` and `VERCEL_ORG_ID` to every later step — nothing to store or rotate, and the install must not come after it.
 Store `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as repository variables (`vars.*`), not secrets: they are not sensitive.
-**Fallback: a `VERCEL_TOKEN` repository secret**, only when OIDC is not set up: a token scoped to this one project, with an explicit expiration (`resources/env-setup.md`).
+**Fallback: a `VERCEL_TOKEN` repository secret**, only when OIDC is not set up: a token scoped to this one project, with an explicit expiration (`resources/env-setup.md`). Put it in the `env` of each step that runs `vercel`, never of a job or the workflow, so the install step runs without it (the header of `resources/deploy.yml` lists the edits).
 ## Step 4 — Deploy Workflow
 Start from `resources/deploy.yml` (config `specFiles.deployWorkflow`); do not write the workflow from scratch. It runs Vercel's prebuilt flow: `deployCommands.pull`, `deployCommands.build`, then `deployCommands.deployPrebuilt`, adding `deployCommands.deployProductionFlag` to build and deploy in the production job. The build runs once, in Actions; without `--prebuilt` Vercel builds again. The template pins actions to release commit SHAs, the config names tags: when reconciling them, keep a SHA pin whose release is under the config's tag.
-To use the third-party action instead of the three CLI steps, use the action from `githubAction.uses` and fill its inputs from `githubAction.*`: token, org id and project id in every job. The file's header shows the step. It receives the Vercel token: before using it, pin it to a commit SHA too, with its release in a trailing comment.
+To use the third-party action instead of the three CLI steps, use the action from `githubAction.uses` and fill its inputs from `githubAction.*`: token, org id and project id in every job; keep the install step and set `vercel-version` to the version it installs, or the action downloads a CLI while it holds the token. The file's header shows the step. It receives the Vercel token: before using it, pin it to a commit SHA too, with its release in a trailing comment.
+### CLI Version Pin
+Keep the Vercel CLI at an exact version, never `latest`, a range or no version. The workflow installs it from npm and then gives it the deploy token, so an unpinned install runs whatever npm serves that day with that token. `cli.installCommand`, the install step of each job and, with the third-party action, `vercel-version` carry the same version.
+To update it, get the current release with `npm view vercel version`, read its release notes, then change every install step and `vercel-version` in the workflow together. When changing this skill, change `cli.installCommand` with them. A workflow or machine already on a newer exact version keeps it; do not move it back to the config's.
 ## Custom Configuration
 ### vercel.json
 Add `vercel.json` only for what framework detection misses, starting from `resources/vercel.json`. Derive `buildCommand`, `outputDirectory` and `framework` from the project (`package.json` scripts, build output); never copy them from the reference.

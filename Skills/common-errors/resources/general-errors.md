@@ -1,5 +1,5 @@
 # General Web-Beginner Errors
-**Version:** v0.34.0
+**Version:** v0.35.0
 
 Pitfalls that are not specific to Flask or Sinatra but catch beginners building their first web app.
 

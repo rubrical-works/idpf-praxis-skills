@@ -1,7 +1,7 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.34.0",
-  "skillCount": 64,
+  "version": "0.35.0",
+  "skillCount": 65,
   "skills": [
     {
       "name": "anti-pattern-analysis",
@@ -695,6 +695,26 @@
       "copyright": "\"Rubrical Works (c) 2026\""
     },
     {
+      "name": "install-obsidian",
+      "description": "Installs the Obsidian note-taking app on Windows, macOS and Linux with one recommended command per platform, as a dry run unless execution is requested and acknowledged. Use when a user asks how to install, update or uninstall Obsidian.",
+      "triggers": [],
+      "version": "1.0.0",
+      "frameworkCompatibility": ">=0.60.0",
+      "lastUpdated": "2026-12-28",
+      "checksum": "40a95826fd323f565d0b160c758da8ea6a48da2a01b9d10af723d7a337fe4fb2",
+      "category": "devops",
+      "categoryLabel": "DevOps",
+      "relevantTechStack": [
+        "obsidian",
+        "markdown",
+        "installer",
+        "winget",
+        "brew",
+        "flatpak"
+      ],
+      "copyright": "\"Rubrical Works (c) 2026\""
+    },
+    {
       "name": "install-rust",
       "description": "Safe, guided installer for the Rust toolchain through rustup. Detects existing rustc, cargo and rustup, recommends one vetted command per platform, runs dry-run by default, and requires an explicit responsibility acknowledgement before any execution path. Use when rustc, cargo or rustup is missing from PATH, when a cargo-test, cargo-clippy or cargo-build suite cannot run, or when asked to install or update Rust.",
       "triggers": [],
@@ -983,10 +1003,10 @@
       "name": "railway-project-setup",
       "description": "Configure automated preview, staging, and production deployments with Railway. Use when setting up, migrating or troubleshooting Railway deployments for a GitHub repository.",
       "triggers": [],
-      "version": "3.0.1",
+      "version": "3.0.2",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-12-26",
-      "checksum": "d3cb6427516131e6843df2a33e8d2799e1b4b675af53c49912a0256a0be9f68b",
+      "lastUpdated": "2026-12-28",
+      "checksum": "9451b8e1d27454c7ac118e5b4877497b521ab32bbf6b13daee2f8dcbbd03e038",
       "category": "platform",
       "categoryLabel": "Platforms & Frameworks",
       "relevantTechStack": [
@@ -1076,10 +1096,10 @@
       "name": "responsibility-gate",
       "description": "Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.",
       "triggers": [],
-      "version": "1.0.4",
+      "version": "1.0.5",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-12-20",
-      "checksum": "ef795b7884aed7de14302c2dbc16737c5684820c805f8b9111b97e89ea7dc57a",
+      "lastUpdated": "2026-12-28",
+      "checksum": "feed245006195d942aa1136c6c32a558a1a6fbef59f9f09cfaefb6c0f2d35963",
       "category": "devops",
       "categoryLabel": "DevOps",
       "relevantTechStack": [
@@ -1131,10 +1151,10 @@
       "name": "spar-exocortex",
       "description": "Adversarial propose-attack-measure analyst for algorithmic and code-design problems. A baseline proposal is attacked with a concrete breaking input, a challenger takes a different approach, both run against a shared test harness, and a judge decides or demands round two. Use when a single plausible algorithm or code design needs stress-testing against a failing input before it is trusted.",
       "triggers": [],
-      "version": "1.1.1",
+      "version": "1.1.2",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-12-26",
-      "checksum": "2146d848e582fe546127a5c223b4af4f250f4d6f26c1e2352e13cc345bf2c76d",
+      "lastUpdated": "2026-12-28",
+      "checksum": "6a3924e6eb639dcb4200dc5c9e70ee33a23d0ae06b013241f8ad376a58ef97ed",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [
@@ -1328,10 +1348,10 @@
       "name": "vercel-project-setup",
       "description": "Configures Vercel deployments for preview, staging, and production with GitHub Actions. Use when linking a project to Vercel, writing a Vercel deploy workflow, setting up a staging environment, or checking, debugging, or rolling back a Vercel deployment.",
       "triggers": [],
-      "version": "2.1.1",
+      "version": "2.1.2",
       "frameworkCompatibility": ">=0.60.0",
-      "lastUpdated": "2026-12-26",
-      "checksum": "0b22f55ed03fd08c35e8466df667ed244c27fcc4148029f80d1aa8f359f8f5df",
+      "lastUpdated": "2026-12-28",
+      "checksum": "1c7a5d75b0c1e1f907079c426700fa320cd5a42b1add2f119305747f5780cafc",
       "category": "platform",
       "categoryLabel": "Platforms & Frameworks",
       "relevantTechStack": [

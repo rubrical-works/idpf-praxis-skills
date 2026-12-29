@@ -3,9 +3,9 @@ name: responsibility-gate
 description: Shared specification for the per-invocation responsibility-acknowledgement gate that every install-capable or modify-capable skill must present before executing any install, modify, or uninstall path. Defines when the gate fires, what it asks, decline behavior, and the per-invocation (never persisted) requirement.
 type: reference
 disable-model-invocation: true
-version: "1.0.4"
+version: "1.0.5"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-12-20"
+lastUpdated: "2026-12-28"
 license: Complete terms in LICENSE.txt
 category: devops
 relevantTechStack: [skill-authoring, safety, installation, user-consent]
@@ -92,6 +92,7 @@ These install, configure, or modify software and MUST implement the gate:
 | `mobile-emulator-setup` | Installs Android command-line tools, the emulator and a system image; creates an AVD under a user-chosen tool root; sets user environment variables and shell profile lines; admin phase installs the JDK and enables hardware acceleration, and can need a reboot. Added 2026-12-20 (#570). |
 | `install-go` | Installs Go and golangci-lint via winget / brew / the checksum-verified Linux archive; writes under the install directory and `$(go env GOPATH)/bin`; modifies PATH. Added 2026-12-20 (#570). |
 | `install-rust` | Installs the Rust toolchain via rustup's installer script / brew / winget; writes under the rustup and Cargo home directories; modifies PATH. Added 2026-12-20 (#570). |
+| `install-obsidian` | Installs, updates or uninstalls Obsidian via winget / brew / Flatpak; on Linux adds the Flathub remote for the current user. Added 2026-12-28 (#616). |
 ### Borderline — reclassified in this audit
 | Skill | Original flag | Final classification | Reason |
 |---|---|---|---|

@@ -1,5 +1,5 @@
 # Property Patterns
-**Version:** v0.34.0
+**Version:** v0.35.0
 
 Additional property patterns for common testing scenarios. The basic types (roundtrip, idempotence, commutativity, associativity, identity, invariant, reference) are in SKILL.md.
 

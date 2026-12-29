@@ -1,5 +1,5 @@
 # Sinatra Setup Verification Checklist
-**Version:** v0.34.0
+**Version:** v0.35.0
 Version floors, install commands and the Gemfile template are in `sinatra-setup.config.json`.
 ## Expected Project
 ```

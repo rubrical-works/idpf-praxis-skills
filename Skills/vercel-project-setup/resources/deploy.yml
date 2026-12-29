@@ -6,10 +6,17 @@
 # (prj_...); the repository secret VERCEL_AUTOMATION_BYPASS_SECRET for the
 # health check.
 #
+# Each job installs the CLI before "Authenticate Vercel CLI", which exports
+# VERCEL_TOKEN to every later step, so npm runs without it. Keep that order.
+#
 # Token fallback (no OIDC policy): delete the "Authenticate Vercel CLI" steps
-# and the id-token permission, and add to each job's env:
-#   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+# and the id-token permission, add to the workflow's env:
 #   VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+# and add this to the Pull, Build and Deploy steps of each job:
+#   env:
+#     VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+# Never put VERCEL_TOKEN in a job's or the workflow's env: the Install step
+# would run with it.
 #
 # Third-party action instead of the CLI steps: replace the Pull, Build and
 # Deploy steps with the action from config githubAction.uses, passing all three
@@ -18,11 +25,16 @@
 #     id: deploy
 #     uses: amondnet/vercel-action@v42
 #     with:
-#       vercel-token: ${{ env.VERCEL_TOKEN }}
+#       vercel-token: ${{ env.VERCEL_TOKEN }}   # token fallback: secrets.VERCEL_TOKEN
 #       vercel-org-id: ${{ vars.VERCEL_ORG_ID }}
 #       vercel-project-id: ${{ vars.VERCEL_PROJECT_ID }}
 #       vercel-args: '--prod'   # production job only
+#       vercel-version: '69.10.0'   # same as the Install step
 #   and read the URL from steps.deploy.outputs.preview-url.
+# Keep the Install step: the action runs `npx vercel@<vercel-version>`, which
+# uses that install when the versions match. When they differ, or
+# vercel-version is omitted, npx downloads another CLI with the token in the
+# environment.
 
 name: Vercel Deploy
 on:
@@ -53,13 +65,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Keep an exact version, and keep this step ahead of authentication.
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+
       - name: Authenticate Vercel CLI
         uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
         with:
           team: ${{ vars.VERCEL_ORG_ID }}
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
 
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=preview
@@ -91,13 +104,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Keep an exact version, and keep this step ahead of authentication.
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+
       - name: Authenticate Vercel CLI
         uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
         with:
           team: ${{ vars.VERCEL_ORG_ID }}
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
 
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=production

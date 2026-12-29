@@ -1,5 +1,5 @@
 # PostgreSQL Query Patterns
-**Version:** v0.34.0
+**Version:** v0.35.0
 ## Batch Processing
 **Claim a batch of jobs without workers blocking each other:**
 ```sql

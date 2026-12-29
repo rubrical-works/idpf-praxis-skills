@@ -1,5 +1,5 @@
 # Sinatra-Specific Errors
-**Version:** v0.34.0
+**Version:** v0.35.0
 
 ## Contents
 - Routing Errors: `undefined method 'get' for main`, missing leading slash

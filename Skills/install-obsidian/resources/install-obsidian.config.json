@@ -1,0 +1,100 @@
+{
+  "$schema": "install-obsidian.config.schema.json",
+  "_description": "Volatile configuration for install-obsidian. Re-read at invocation by SKILL.md Step 0. Updating a value is a JSON edit plus a lastUpdated bump in SKILL.md.",
+  "version": "1.0.0",
+  "downloadPage": "https://obsidian.md/download",
+  "installerVersionLocation": "Settings → General",
+  "platforms": {
+    "windows": {
+      "route": "winget",
+      "managerCheck": "winget --version",
+      "prepare": [],
+      "install": "winget install --id Obsidian.Obsidian -e --source winget --scope user",
+      "installed": {
+        "user": {
+          "detect": "winget list --id Obsidian.Obsidian -e --scope user",
+          "checkUpdate": "winget list --id Obsidian.Obsidian -e --scope user",
+          "update": "winget upgrade --id Obsidian.Obsidian -e --source winget --scope user",
+          "uninstall": "winget uninstall --id Obsidian.Obsidian -e --scope user",
+          "machineWide": false
+        },
+        "machine": {
+          "detect": "winget list --id Obsidian.Obsidian -e --scope machine",
+          "checkUpdate": "winget list --id Obsidian.Obsidian -e --scope machine",
+          "update": "winget upgrade --id Obsidian.Obsidian -e --source winget --scope machine",
+          "uninstall": "winget uninstall --id Obsidian.Obsidian -e --scope machine",
+          "machineWide": true
+        }
+      },
+      "directInstallDetect": [],
+      "notes": [
+        "winget list also shows copies installed by other means, so a listed copy is handled through winget whichever way it was installed.",
+        "In winget list output, an update column appears only when a newer version is available.",
+        "A machine-wide install needs administrator approval to change."
+      ]
+    },
+    "macos": {
+      "route": "brew",
+      "managerCheck": "brew --version",
+      "prepare": [],
+      "install": "brew install --cask --appdir=\"$HOME/Applications\" obsidian",
+      "installed": {
+        "user": {
+          "detect": "brew list --cask --versions obsidian && ls -d \"$HOME/Applications/Obsidian.app\"",
+          "checkUpdate": "brew outdated --cask --greedy-auto-updates",
+          "update": "brew upgrade --cask --greedy-auto-updates --appdir=\"$HOME/Applications\" obsidian",
+          "uninstall": "brew uninstall --cask obsidian",
+          "machineWide": false
+        },
+        "machine": {
+          "detect": "brew list --cask --versions obsidian && ls -d /Applications/Obsidian.app",
+          "checkUpdate": "brew outdated --cask --greedy-auto-updates",
+          "update": "brew upgrade --cask --greedy-auto-updates obsidian",
+          "uninstall": "brew uninstall --cask obsidian",
+          "machineWide": true
+        }
+      },
+      "directInstallDetect": [
+        "ls -d \"$HOME/Applications/Obsidian.app\"",
+        "ls -d /Applications/Obsidian.app"
+      ],
+      "notes": [
+        "The obsidian cask is marked as self-updating, so brew outdated lists it only with a greedy option.",
+        "An app in /Applications is shared by every account on the machine."
+      ]
+    },
+    "linux": {
+      "route": "flatpak",
+      "managerCheck": "flatpak --version",
+      "prepare": [
+        "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+      ],
+      "install": "flatpak install --user flathub md.obsidian.Obsidian",
+      "installed": {
+        "user": {
+          "detect": "flatpak info --user md.obsidian.Obsidian",
+          "checkUpdate": "flatpak remote-ls --user --updates",
+          "update": "flatpak update --user md.obsidian.Obsidian",
+          "uninstall": "flatpak uninstall --user md.obsidian.Obsidian",
+          "machineWide": false
+        },
+        "machine": {
+          "detect": "flatpak info --system md.obsidian.Obsidian",
+          "checkUpdate": "flatpak remote-ls --system --updates",
+          "update": "flatpak update --system md.obsidian.Obsidian",
+          "uninstall": "flatpak uninstall --system md.obsidian.Obsidian",
+          "machineWide": true
+        }
+      },
+      "directInstallDetect": [
+        "command -v obsidian",
+        "snap list obsidian",
+        "dpkg -s obsidian"
+      ],
+      "notes": [
+        "The Obsidian download page labels the Flatpak 'Community maintained'. Flathub lists it as verified against obsidian.md.",
+        "An AppImage can be saved anywhere, so ask the user whether they run one before reporting that Obsidian is not installed."
+      ]
+    }
+  }
+}

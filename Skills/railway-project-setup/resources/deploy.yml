@@ -18,8 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Keep an exact version: the next step gives this CLI the deploy token.
       - name: Install Railway CLI
-        run: npm install -g --allow-scripts=@railway/cli @railway/cli
+        run: npm install -g --allow-scripts=@railway/cli @railway/cli@5.91.2
 
       - name: Deploy Production
         run: railway up --service ${{ vars.RAILWAY_SERVICE }} --ci

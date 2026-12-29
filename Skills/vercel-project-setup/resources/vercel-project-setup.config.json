@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "cli": {
     "name": "vercel",
-    "installCommand": "npm install -g vercel",
+    "installCommand": "npm install -g vercel@69.10.0",
     "loginCommand": "vercel login",
     "linkCommand": "vercel link",
     "createCommand": "vercel",

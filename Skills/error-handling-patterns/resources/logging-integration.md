@@ -1,5 +1,5 @@
 # Logging Integration
-**Version:** v0.34.0
+**Version:** v0.35.0
 
 Integrating error handling with logging and monitoring systems. Use the project's existing logging library and its conventions; the samples here show the contract, not a library to add.
 

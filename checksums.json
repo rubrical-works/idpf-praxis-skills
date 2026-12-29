@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
-  "frameworkVersion": "0.34.0",
-  "generatedAt": "2026-12-27T04:02:24.814Z",
+  "frameworkVersion": "0.35.0",
+  "generatedAt": "2026-12-29T17:58:09.271Z",
   "fileCount": 21,
   "files": [
     {
@@ -96,8 +96,8 @@
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/run-harness.js",
-      "sha256": "64dc14800356e940a236c36d9b384bb926a9549399f523bc826233d5c3aab9b3",
-      "sizeBytes": 5865
+      "sha256": "a937e4af9b55739503a3a3002d4995264dda256cae9c5df4741461512ac459f5",
+      "sizeBytes": 7672
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/validate-output.js",

@@ -235,6 +235,12 @@
       "category": "devops",
       "path": "Skills/install-node"
     },
+    "install-obsidian": {
+      "version": "1.0.0",
+      "type": "invokable",
+      "category": "devops",
+      "path": "Skills/install-obsidian"
+    },
     "install-rust": {
       "version": "1.0.0",
       "type": "invokable",
@@ -347,7 +353,7 @@
       "path": "Skills/property-based-testing"
     },
     "railway-project-setup": {
-      "version": "3.0.1",
+      "version": "3.0.2",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/railway-project-setup"
@@ -404,7 +410,7 @@
       "path": "Skills/resilience-patterns"
     },
     "responsibility-gate": {
-      "version": "1.0.4",
+      "version": "1.0.5",
       "type": "reference",
       "category": "devops",
       "path": "Skills/responsibility-gate"
@@ -422,7 +428,7 @@
       "path": "Skills/sinatra-setup"
     },
     "spar-exocortex": {
-      "version": "1.1.1",
+      "version": "1.1.2",
       "type": "invokable",
       "category": "analysis",
       "path": "Skills/spar-exocortex"
@@ -482,7 +488,7 @@
       "path": "Skills/test-writing-patterns"
     },
     "vercel-project-setup": {
-      "version": "2.1.1",
+      "version": "2.1.2",
       "type": "invokable",
       "category": "platform",
       "path": "Skills/vercel-project-setup"

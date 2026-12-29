@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "cli": {
     "name": "railway",
-    "installCommand": "npm install -g --allow-scripts=@railway/cli @railway/cli",
+    "installCommand": "npm install -g --allow-scripts=@railway/cli @railway/cli@5.91.2",
     "loginCommand": "railway login",
     "linkCommand": "railway link",
     "initCommand": "railway init"

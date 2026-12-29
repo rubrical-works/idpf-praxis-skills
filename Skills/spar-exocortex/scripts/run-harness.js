@@ -10,8 +10,8 @@
  * Usage:
  *   node run-harness.js --language <js|ts|python> \
  *                       --baseline <impl-file> \
- *                       --challenger <impl-file> \
  *                       --cases <cases.json> \
+ *                       [--challenger <impl-file>] \
  *                       [--timeout-ms N]
  *
  * cases.json shape:
@@ -34,17 +34,32 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ADAPTERS_DIR = path.join(__dirname, 'adapters');
+// Largest delay a Node timer takes; far larger values make spawnSync throw.
+const MAX_TIMEOUT_MS = 2147483647;
 
+const FLAGS = new Map([
+  ['--language', 'language'],
+  ['--baseline', 'baseline'],
+  ['--challenger', 'challenger'],
+  ['--cases', 'cases'],
+  ['--timeout-ms', 'timeoutMs']
+]);
+
+/** Parsed arguments, or `{ error }` for the first one the harness cannot use. */
 function parseArgs(argv) {
   const args = { language: null, baseline: null, challenger: null, cases: null, timeoutMs: 5000 };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--language') args.language = argv[++i];
-    else if (a === '--baseline') args.baseline = argv[++i];
-    else if (a === '--challenger') args.challenger = argv[++i];
-    else if (a === '--cases') args.cases = argv[++i];
-    else if (a === '--timeout-ms') args.timeoutMs = parseInt(argv[++i], 10) || 5000;
+  for (let i = 0; i < argv.length; i += 2) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if (!FLAGS.has(flag)) return { error: `Unknown argument "${flag}".` };
+    if (!value || value.startsWith('--')) return { error: `${flag} needs a value.` };
+    args[FLAGS.get(flag)] = value;
   }
+  const timeout = String(args.timeoutMs);
+  if (!/^\d+$/.test(timeout) || Number(timeout) < 1 || Number(timeout) > MAX_TIMEOUT_MS) {
+    return { error: `--timeout-ms must be a positive integer no greater than ${MAX_TIMEOUT_MS}, got "${timeout}".` };
+  }
+  args.timeoutMs = Number(timeout);
   return args;
 }
 
@@ -75,6 +90,12 @@ function adapterCommand(language) {
   return null;
 }
 
+/** Both ends of a long text: Node names its error early, Python last. */
+function shorten(text) {
+  const t = text.trim();
+  return t.length <= 600 ? t : `${t.slice(0, 300)} ... ${t.slice(-300)}`;
+}
+
 function runOne(adapter, language, candidateName, candidateFile, caseFile, caseName, timeoutMs) {
   // nosemgrep: detect-child-process -- adapter.cmd is `node` or a name from PYTHON_COMMANDS (see adapterCommand), and the arguments are an array passed with no shell
   const r = spawnSync(adapter.cmd, [
@@ -99,34 +120,62 @@ function runOne(adapter, language, candidateName, candidateFile, caseFile, caseN
   try {
     return JSON.parse(r.stdout);
   } catch (e) {
-    return { candidate: candidateName, case: caseName, outcome: 'error', errorMessage: `adapter output not JSON: ${r.stdout.slice(0, 200)}` };
+    return {
+      candidate: candidateName,
+      case: caseName,
+      outcome: 'error',
+      errorMessage: `adapter output not JSON (exit status ${r.status}, signal ${r.signal}): stdout: ${r.stdout.slice(0, 200)}; stderr: ${shorten(r.stderr)}`
+    };
   }
+}
+
+/** Report a run that cannot start or finish, and exit 2. */
+function fail(error) {
+  process.stdout.write(JSON.stringify({ ok: false, error }));
+  process.exit(2);
+}
+
+/** The parsed cases array; exits 2 when the file cannot be run. */
+function readCases(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    fail(`Cannot read cases file "${file}": ${e.message}`);
+  }
+  let cases;
+  try {
+    cases = JSON.parse(text);
+  } catch (e) {
+    fail(`Cases file "${file}" is not valid JSON: ${e.message}`);
+  }
+  if (!Array.isArray(cases)) fail(`Cases file "${file}" must hold a JSON array of cases.`);
+  const unnamed = cases.findIndex((tc) => typeof tc?.name !== 'string');
+  if (unnamed !== -1) fail(`Cases file "${file}": case ${unnamed} has no string "name".`);
+  return cases;
 }
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.error) fail(args.error);
   if (!args.language || !args.baseline || !args.cases) {
-    process.stdout.write(JSON.stringify({ ok: false, error: 'Missing required args: --language, --baseline, --cases (and optionally --challenger)' }));
-    process.exit(2);
+    fail('Missing required args: --language, --baseline, --cases (and optionally --challenger)');
   }
 
   const adapter = adapterCommand(args.language);
-  if (!adapter) {
-    process.stdout.write(JSON.stringify({ ok: false, error: `Unsupported language "${args.language}". Supported: js, ts, python.` }));
-    process.exit(2);
-  }
-  if (!adapter.cmd) {
-    process.stdout.write(JSON.stringify({ ok: false, error: 'No Python 3.11 or later found (tried python3, python, py -3).' }));
-    process.exit(2);
-  }
-  if (!fs.existsSync(adapter.script)) {
-    process.stdout.write(JSON.stringify({ ok: false, error: `Adapter script not found: ${adapter.script}` }));
-    process.exit(2);
-  }
+  if (!adapter) fail(`Unsupported language "${args.language}". Supported: js, ts, python.`);
+  if (!adapter.cmd) fail('No Python 3.11 or later found (tried python3, python, py -3).');
+  if (!fs.existsSync(adapter.script)) fail(`Adapter script not found: ${adapter.script}`);
 
-  const cases = JSON.parse(fs.readFileSync(args.cases, 'utf8'));
-  const tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'spar-harness-'));
+  const cases = readCases(args.cases);
+  let tmpDir;
+  try {
+    tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'spar-harness-'));
+  } catch (e) {
+    fail(`Cannot create a temp directory: ${e.message}`);
+  }
   const results = [];
+  let stopped = null;
 
   try {
     for (const tc of cases) {
@@ -137,9 +186,17 @@ function main() {
         results.push(runOne(adapter, args.language, 'challenger', args.challenger, caseFile, tc.name, args.timeoutMs));
       }
     }
+  } catch (e) {
+    stopped = e;
   } finally {
-    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_e) {}
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch (e) {
+      process.stderr.write(`Warning: could not remove temp directory ${tmpDir}: ${e.message}\n`);
+    }
   }
+  // Reported after the cleanup: process.exit inside the try would skip it.
+  if (stopped) fail(`Run stopped before all cases ran: ${stopped.message}`);
 
   process.stdout.write(JSON.stringify(results, null, 2));
 }

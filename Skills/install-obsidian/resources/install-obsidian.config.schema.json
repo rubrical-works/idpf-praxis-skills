@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "install-obsidian.config.schema.json",
+  "title": "install-obsidian skill configuration",
+  "description": "Validates resources/install-obsidian.config.json",
+  "type": "object",
+  "required": ["version", "downloadPage", "installerVersionLocation", "platforms"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "_description": { "type": "string" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "downloadPage": { "type": "string", "pattern": "^https://" },
+    "installerVersionLocation": { "type": "string", "minLength": 1 },
+    "platforms": {
+      "type": "object",
+      "required": ["windows", "macos", "linux"],
+      "additionalProperties": false,
+      "properties": {
+        "windows": { "$ref": "#/definitions/platform" },
+        "macos": { "$ref": "#/definitions/platform" },
+        "linux": { "$ref": "#/definitions/platform" }
+      }
+    }
+  },
+  "definitions": {
+    "commandList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "installedCopy": {
+      "type": "object",
+      "required": ["detect", "checkUpdate", "update", "uninstall", "machineWide"],
+      "additionalProperties": false,
+      "properties": {
+        "detect": { "type": "string", "minLength": 1 },
+        "checkUpdate": { "type": "string", "minLength": 1 },
+        "update": { "type": "string", "minLength": 1 },
+        "uninstall": { "type": "string", "minLength": 1 },
+        "machineWide": { "type": "boolean" }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "required": ["route", "managerCheck", "prepare", "install", "installed", "directInstallDetect", "notes"],
+      "additionalProperties": false,
+      "properties": {
+        "route": { "type": "string", "enum": ["winget", "brew", "flatpak"] },
+        "managerCheck": { "type": "string", "minLength": 1 },
+        "prepare": { "$ref": "#/definitions/commandList" },
+        "install": { "type": "string", "minLength": 1 },
+        "installed": {
+          "type": "object",
+          "required": ["user", "machine"],
+          "additionalProperties": false,
+          "properties": {
+            "user": { "$ref": "#/definitions/installedCopy" },
+            "machine": { "$ref": "#/definitions/installedCopy" }
+          }
+        },
+        "directInstallDetect": { "$ref": "#/definitions/commandList" },
+        "notes": { "$ref": "#/definitions/commandList" }
+      }
+    }
+  }
+}

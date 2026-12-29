@@ -1,5 +1,5 @@
 # Ruby Anti-Patterns
-**Version:** v0.34.0
+**Version:** v0.35.0
 
 Common anti-patterns specific to Ruby development.
 

@@ -2,9 +2,9 @@
 name: railway-project-setup
 description: Configure automated preview, staging, and production deployments with Railway. Use when setting up, migrating or troubleshooting Railway deployments for a GitHub repository.
 type: invokable
-version: "3.0.1"
+version: "3.0.2"
 frameworkCompatibility: ">=0.60.0"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-28"
 license: Complete terms in LICENSE.txt
 category: platform
 relevantTechStack: [railway, docker, node, python, deployment]
@@ -40,12 +40,12 @@ Secret and variable names: config `secrets.required`, `secrets.vars`. `RAILWAY_T
 - A shared variable does not propagate on its own: share it with each service that needs it
 - An app service gets a database URL only through a reference variable
 - Do not shadow the names in `autoInjectedEnv`
-See `resources/env-setup.md` for the complete guide.
+Full guide: `resources/env-setup.md`.
 ## GitHub Integration
 ### Native GitHub Integration
 Connect the GitHub repository in Railway. Source repository and trigger branch are set in **each service's settings**; pushes to that branch auto-deploy. Turn on **Wait for CI** there to hold a deploy until GitHub workflows pass.
 ### GitHub Actions Deployment
-For more control, use GitHub Actions:
+For more control:
 1. Copy `resources/deploy.yml` to `.github/workflows/`
 2. Add the `RAILWAY_TOKEN` secret (production project token) and the `RAILWAY_SERVICE` and `RAILWAY_PRODUCTION_URL` variables
 3. Adapt the branch name and health check path
@@ -54,8 +54,11 @@ The deploy step in that workflow:
 ```yaml
   run: railway up --service ${{ vars.RAILWAY_SERVICE }} --ci
 ```
+### CLI Version Pin
+Keep the Railway CLI at an exact version, never `latest`, a range or no version. The workflow installs it from npm and then runs it with the deploy token, so an unpinned install runs whatever npm serves that day with that token. `cli.installCommand` and the workflow's install step carry the version.
+To update it, get the current release with `npm view @railway/cli version`, read its release notes, then write that version into the workflow's install step. When changing this skill, change `cli.installCommand` and `resources/deploy.yml` together. A workflow already on a newer exact version keeps it; do not move it back to the config's.
 ## PR Environments (Preview Deployments)
-Railway creates a temporary environment per pull request, deleted when the PR is merged or closed. This is the skill's preview path; `deploy.yml` deploys production only.
+Railway creates a temporary environment per PR, deleted on merge or close. This is the skill's preview path; `deploy.yml` deploys production only.
 ### Enabling PR Environments
 1. **Choose the base environment first.** PR environments copy **production** by default, including its variables and secrets. Set the base to a staging environment in the project settings.
 2. Enable PR environments (Project Settings > Environments)
@@ -85,7 +88,7 @@ Use `deployCommands.logs` (substitute `{service}`) for live streams or `deployCo
 Set `healthcheck` and `healthcheckTimeout` on the service in `.railway/railway.ts` (see `resources/railway.ts`).
 ## Common Pitfalls and Troubleshooting
 ### Build Issues
-- **Railpack detection failure**: ensure the project has standard manifest files (`package.json`, `requirements.txt`, etc.) or add a Dockerfile, which Railway uses when present
+- **Railpack detection failure**: include standard manifest files (`package.json`, `requirements.txt`, etc.) or add a Dockerfile, which Railway uses when present
 - **Missing system packages**: set `RAILPACK_BUILD_APT_PACKAGES` or `RAILPACK_DEPLOY_APT_PACKAGES`, or declare them in `railpack.json`; Railpack does not read `nixpacks.toml`
 - **Build timeout**: exclude unnecessary files with `.railwayignore`
 ### Deployment Issues

@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.35.0] - 2026-12-29
+
+A new `install-obsidian` skill installs, updates or uninstalls Obsidian on Windows, macOS and Linux, and changes nothing until you ask it to. The `railway-project-setup` and `vercel-project-setup` deploy templates now install their command-line tools at an exact version, so a newly published release is not run with your deploy token until you choose it. The `spar-exocortex` test harness now explains bad arguments and unusable test case files instead of ignoring them or stopping with a stack trace.
+
+**Upgrade notes:**
+- **Re-import the skills you use from this list:** `railway-project-setup` 3.0.2, `responsibility-gate` 1.0.5, `spar-exocortex` 1.1.2 and `vercel-project-setup` 2.1.2.
+- **A deploy workflow you already copied into a project does not change.** To get the pinned versions, copy the CLI install steps from the new `resources/deploy.yml`.
+- **Pinned CLIs no longer update on their own.** Each skill's "CLI Version Pin" section says how to move to a newer release.
+- **If you use a `VERCEL_TOKEN` secret instead of OIDC,** set it on the steps that run `vercel`, not on the job or the workflow.
+- **The `spar-exocortex` harness is stricter.** An unknown argument, a flag with no value or an invalid `--timeout-ms` now stops the run with an error.
+
+### Added
+- **`install-obsidian` skill (#616).** One recommended command per platform, a dry run by default, and two confirmations before `--apply` runs anything.
+
+### Changed
+- **Railway and Vercel CLIs are pinned to exact versions (#614).** Applies to the deploy templates, configs and guides of `railway-project-setup` and `vercel-project-setup`.
+- **`vercel-project-setup` keeps a newer CLI (#614).** It installs only when the CLI is missing or older, and installs it before authentication so the token is not exposed to `npm`.
+- **`responsibility-gate` lists `install-obsidian` among the skills that use it (#616).**
+
+### Fixed
+- **`spar-exocortex`: the harness reports problems instead of crashing or staying silent (#612).** It covers bad arguments, unusable case files, temporary directory failures and adapters that print no result.
+
+### Repository
+- **The authoring check covers skills that ship hooks and agents through a plugin manifest (#618).**
+- **`/fw-add-skill` handles the responsibility gate for skills that change a system (#617).**
+- **The Semgrep job has a ten-minute limit (#611).**
+- **The IDPF framework is upgraded to 0.133.0.**
+
 ## [0.34.0] - 2026-12-26
 
 The GitHub Actions deploy templates in `digitalocean-app-setup`, `railway-project-setup` and `vercel-project-setup` now pin every action to the exact commit of a release, so a moved tag cannot change what runs with your deploy credentials. The DigitalOcean and Vercel guides also say to pin the optional actions that receive your token. If you scan your project with Semgrep, imported copies of `mermaid-uml`, `beginner-testing` and `spar-exocortex` no longer raise findings for code that is intended, and each exception states its reason.

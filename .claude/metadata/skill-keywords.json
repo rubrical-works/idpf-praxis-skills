@@ -210,6 +210,11 @@
       "install",
       "node"
     ],
+    "install-obsidian": [
+      "install-obsidian",
+      "install",
+      "obsidian"
+    ],
     "install-rust": [
       "install-rust",
       "install",
@@ -436,6 +441,7 @@
     "i18n-setup": "platform",
     "install-go": "devops",
     "install-node": "devops",
+    "install-obsidian": "devops",
     "install-rust": "devops",
     "json-validator": "analysis",
     "mermaid-cli-setup": "devops",

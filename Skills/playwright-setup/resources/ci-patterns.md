@@ -1,5 +1,5 @@
 # CI/CD Patterns for Playwright
-**Version:** v0.34.0
+**Version:** v0.35.0
 Workflow templates for running Playwright tests in CI. Action pins, the Node version and the Docker image come from `playwright-setup.config.json` (`ci.*`), read at SKILL.md Step 0; when a template and the config differ, the config wins.
 ## Docker Image Tag
 Every container template below uses `mcr.microsoft.com/playwright:v<playwright-version>-noble`. Replace `<playwright-version>` with the project's installed Playwright version (`verify.packageCheckCommand` prints it). The tag must match that version: an image built for another version holds browser builds the project's Playwright cannot find. Update the tag in the same change that upgrades the package.

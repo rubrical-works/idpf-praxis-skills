@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.34.0
+**Version:** v0.35.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -47,6 +47,7 @@
 | i18n-setup | 2.1.0 | 2026-12-25 | Active |
 | install-go | 1.0.1 | 2026-12-23 | Active |
 | install-node | 2.3.0 | 2026-12-16 | Active |
+| install-obsidian | 1.0.0 | 2026-12-28 | Active |
 | install-rust | 1.0.0 | 2026-12-20 | Active |
 | json-validator | 1.1.1 | 2026-12-24 | Active |
 | mermaid-cli-setup | 1.0.1 | 2026-12-06 | Active |
@@ -60,14 +61,14 @@
 | postgresql-integration | 3.0.0 | 2026-12-23 | Active |
 | privacy-compliance | 1.0.0 | 2026-03-17 | Active |
 | property-based-testing | 1.1.0 | 2026-12-22 | Active |
-| railway-project-setup | 3.0.1 | 2026-12-26 | Active |
+| railway-project-setup | 3.0.2 | 2026-12-28 | Active |
 | react-native-android-setup | 1.1.0 | 2026-11-20 | Active |
 | render-project-setup | 2.1.0 | 2026-12-26 | Active |
 | resilience-patterns | 1.0.0 | 2026-04-01 | Active |
-| responsibility-gate | 1.0.4 | 2026-12-20 | Active |
+| responsibility-gate | 1.0.5 | 2026-12-28 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
 | sinatra-setup | 2.1.0 | 2026-12-22 | Active |
-| spar-exocortex | 1.1.1 | 2026-12-26 | Active |
+| spar-exocortex | 1.1.2 | 2026-12-28 | Active |
 | sqlite-integration | 2.1.0 | 2026-12-22 | Active |
 | tdd-failure-recovery | 1.0.0 | 2026-04-02 | Active |
 | tdd-green-phase | 1.0.0 | 2026-04-01 | Active |
@@ -77,7 +78,7 @@
 | tdd-refactor-phase | 1.0.0 | 2026-04-01 | Active |
 | test-scaffold | 1.3.0 | 2026-12-13 | Active |
 | test-writing-patterns | 2.0.0 | 2026-12-25 | Active |
-| vercel-project-setup | 2.1.1 | 2026-12-26 | Active |
+| vercel-project-setup | 2.1.2 | 2026-12-28 | Active |
 
 **Status Values:** Active, Deprecated, Archived
 
