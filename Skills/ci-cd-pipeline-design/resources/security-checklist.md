@@ -1,5 +1,5 @@
 # CI/CD Security Checklist
-**Version:** v0.35.0
+**Version:** v0.36.0
 ## Pipeline Security
 ### Authentication & Authorization
 - [ ] **Pipeline triggers secured**

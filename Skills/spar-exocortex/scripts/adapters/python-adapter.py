@@ -34,13 +34,29 @@ def parse_args():
     return p.parse_args()
 
 
+envelope_out = sys.stdout
+
+
+def reserve_stdout():
+    """
+    Keep stdout for the result envelope and nothing else. The envelope gets a
+    private copy of it; file descriptor 1 and sys.stdout then point at stderr,
+    so a candidate's print(), direct writes and child processes land there.
+    """
+    global envelope_out
+    envelope_out = os.fdopen(os.dup(1), 'w')
+    os.dup2(2, 1)
+    sys.stdout = sys.stderr
+
+
 def emit(obj):
-    sys.stdout.write(json.dumps(obj))
-    sys.stdout.flush()
+    envelope_out.write(json.dumps(obj))
+    envelope_out.flush()
 
 
 def main():
     args = parse_args()
+    reserve_stdout()
 
     with open(args.candidate_file, 'r', encoding='utf-8') as f:
         candidate_src = f.read()

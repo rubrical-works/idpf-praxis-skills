@@ -1,5 +1,5 @@
 # Mutation Score Interpretation
-**Version:** v0.35.0
+**Version:** v0.36.0
 Understanding mutation testing results and improving scores.
 ## Understanding Your Score
 ### Score Formula

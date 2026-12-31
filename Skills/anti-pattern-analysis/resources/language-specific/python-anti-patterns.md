@@ -1,5 +1,5 @@
 # Python Anti-Patterns
-**Version:** v0.35.0
+**Version:** v0.36.0
 
 Common anti-patterns specific to Python development.
 

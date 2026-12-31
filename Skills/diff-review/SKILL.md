@@ -5,9 +5,9 @@ type: injector
 disable-model-invocation: true
 user-invocable: false
 defaultSkill: true
-version: "1.8.0"
+version: "1.9.0"
 frameworkCompatibility: ">=0.108.0"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-30"
 license: Complete terms in LICENSE.txt
 category: code-quality
 relevantTechStack: [code-review, git, json-schema]
@@ -39,8 +39,11 @@ The reviewer receives exactly these inputs:
 | Issue number and its acceptance criteria | `#N` plus the AC checklist text, and the issue's `Files to modify:` declaration when one exists | Every hunk is mapped against these |
 | Charter path | `CHARTER.md` (or the project's equivalent) | Tech stack, conventions and declared spelling policy |
 | Domain ids | Optional list, e.g. `security`, `accessibility` | Narrows which extension checks apply; absent means core criteria only |
+| Design decision records | Paths listed in the brief (the reviewer's prompt), when any: the records that name a changed file | A behavior a record deliberately chose is not a defect |
 
-**Explicitly not inputs — the read is unanchored.** The implementer's summary is never an input, and neither is the implementing agent's report, any prior verdict, or any statement of what the diff is "supposed" to do beyond the acceptance criteria themselves. Commit messages are read only to check `Refs #N`; their descriptions are not trusted as evidence of what the code does. A reviewer handed the implementer's account tends to confirm it; withholding it is what makes the second read independent.
+**Explicitly not inputs — the read is unanchored.** The implementer's summary is never an input, and neither is the implementing agent's report, any prior verdict, or any statement of what the diff is "supposed" to do beyond the acceptance criteria themselves. Commit messages are read only to check `Refs #N`; their descriptions are not trusted as evidence of what the code does. A reviewer handed the implementer's account tends to confirm it; withholding it is what makes the second read independent. The one exception is the design decision records listed in the brief: each says what the code is meant to do, and is read all the same.
+
+**Design decision records.** Read every design decision record the brief lists before judging the diff. A behavior a record deliberately chose is not a defect: report it as `pass` under the criterion that would have raised it, with evidence citing the record. This agrees with `findingsPolicy.describedDefect`, since the evidence says why the code is correct. A record added or edited within the reviewed range excuses nothing in that range, so a change cannot excuse its own defect: judge the behavior as if that record did not exist.
 
 ## Read Budget
 
@@ -68,7 +71,7 @@ Re-read `review-criteria.json` from disk and evaluate **every** entry in `criter
 More criteria ask whether the changed logic is **correct**, the class of defect a scope-and-tests read misses:
 
 - `error-path-outcome` (fail) — a changed catch, error branch or early return reports success, discards a returned failure, exits 0 on failure, or drops a warning it promised; or a changed or added path leaves a throw or rejection unhandled, a missing handler included.
-- `edge-input` (warn) — changed parsing or matching mishandles CRLF, git-quoted paths, `null`, empty or non-array values, or matches a substring where a whole word is meant.
+- `edge-input` (warn) — changed parsing or matching mishandles CRLF, git-quoted paths, `null`, empty or non-array values, or matches a substring where a whole word is meant; the evidence names what produces the input.
 - `path-containment` (fail) — a path built from external input (a manifest, a config file, renderer or CLI arguments) is used without a check that it stays inside its root.
 - `state-composition` (warn) — a write replaces a whole structure that another feature or an earlier step also writes, instead of merging into it.
 - `external-contract` (warn) — a call to an external CLI or API relies on flags, output shape or a platform executable name (`npm` versus `npm.cmd`) that nothing in the range shows was checked.
@@ -98,7 +101,7 @@ The gate acts on `verdict` and routes `findings[]` without reading prose. No rec
 
 `impact` is an optional judgment of what follows from a finding, so a consumer can tell a stale comment from a behavior defect raised under the same criterion. Absent means unspecified: documents written before the field, and consumers that ignore it, stay valid.
 
-- `low` — no behavior change follows from the finding: comment or documentation text, wording, naming.
+- `low` — no behavior change follows from the finding: comment or documentation text, wording, naming. Also `low`: a behavior defect that depends on an input, when the finding names no source for that input (below; security faults and destruction of a user's files excepted).
 - `normal` — a behavior defect with a bounded effect: one path, one input class or one caller gets the wrong result, and nothing is lost or exposed.
 - `high` — data loss, a security fault, or a gate that passes when it should fail.
 
@@ -107,6 +110,8 @@ Assign it from what the finding's evidence describes, not from the criterion: im
 - `spelling-policy`, `commit-refs` and `charter-conventions` findings on wording or naming are `low`; so is any finding, under any criterion, whose evidence is comment or documentation text only.
 - `security-obvious` and `path-containment` findings are `high`; so is an `error-path-outcome` finding that reports success, or exits 0, on a failure a gate or caller acts on.
 - The remaining criteria default to `normal` and move to `high` when the evidence shows data loss, an exposed secret or a gate passing when it should fail.
+
+**A defect that depends on an input names its source.** When a defect shows only on a particular input, the finding's evidence names what produces that input: a real file, a documented format or a tool's documented output. A finding that names no source for that input is `low`. This overrides every starting point above and the definition of `high`: a gate that would pass when it should fail and an `error-path-outcome` success-on-failure are `low` too. Only security faults and destruction of a user's files stay `high`. An item a parser fails to read is not destruction, since the item is still where it was, so neither that exception nor the data loss in `high` takes it.
 
 Set `impact` on `warn` and `fail` findings; leave it off `pass` findings. It never changes the finding's `status` or the `verdict` — the verdict rule above reads `status` alone.
 

@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
-  "frameworkVersion": "0.35.0",
-  "generatedAt": "2026-12-29T17:58:09.271Z",
+  "frameworkVersion": "0.36.0",
+  "generatedAt": "2026-12-31T23:42:20.108Z",
   "fileCount": 21,
   "files": [
     {
@@ -91,13 +91,13 @@
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/adapters/node-adapter.js",
-      "sha256": "f3166688ac41bc9eb9d2219b859743ec32078076c7d9a35cafdb2402334ad270",
-      "sizeBytes": 4741
+      "sha256": "5684c08fa9f069c84e5c18f0d045c317e0ed691ec9edbf4a3666261f7c9279a8",
+      "sizeBytes": 5036
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/run-harness.js",
-      "sha256": "a937e4af9b55739503a3a3002d4995264dda256cae9c5df4741461512ac459f5",
-      "sizeBytes": 7672
+      "sha256": "ebde714f4f9f4290572975c67fe8b521b55077910c2ddaad288ae581478084d3",
+      "sizeBytes": 8761
     },
     {
       "relativePath": "Skills/spar-exocortex/scripts/validate-output.js",

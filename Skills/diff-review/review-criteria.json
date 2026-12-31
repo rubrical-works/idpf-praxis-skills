@@ -99,7 +99,7 @@
       "severity": "warn",
       "description": "Changed code that parses or matches input handles the edge cases that real input carries.",
       "check": "For each added or changed parser, split, regex or comparison over text, file content, paths or JSON, ask whether it handles: CRLF line endings; git-quoted paths (spaces or non-ASCII characters, which git wraps in quotes and escapes); a JSON null, an empty value or a non-array where an array is expected; and whole-word or whole-token matching where a substring match is wrong (java inside JavaScript). An unhandled case that the input source can produce is a finding.",
-      "evidence": "The file and line of the parse or match, the input case it mishandles, and what it does with that input."
+      "evidence": "The file and line of the parse or match, the input case it mishandles, what produces that input (a real file, a documented format or a tool's documented output), and what it does with that input. A finding that names no producer is rated impact low, except a security fault or destruction of a user's files, which stays high."
     },
     {
       "id": "path-containment",
@@ -153,7 +153,7 @@
   "findingsPolicy": {
     "perCriterion": "Emit at least one finding per criterion. A criterion with no violation emits one pass finding; each violation emits its own finding at the criterion's severity.",
     "lineAnchoring": "file and line are null only for findings that are not line-anchored, such as a commit message or a whole-range observation.",
-    "describedDefect": "A finding whose evidence describes a defect is warn or fail, never pass: calling it an observation, a minor note, pre-existing or outside the acceptance criteria does not make it pass. Record it at the criterion's severity and mark its age or scope with the finding's preExisting or outsideScope flag instead. A pass finding's evidence states why the code is correct, not a defect seen and set aside.",
+    "describedDefect": "A finding whose evidence describes a defect is warn or fail, never pass: calling it an observation, a minor note, pre-existing or outside the acceptance criteria does not make it pass. Record it at the criterion's severity and mark its age or scope with the finding's preExisting or outsideScope flag instead. A pass finding's evidence states why the code is correct, not a defect seen and set aside. A behavior a design decision record listed in the brief deliberately chose is not a defect: it is a pass whose evidence cites the record. A record added or edited within the reviewed range excuses nothing in that range.",
     "title": "A warn and fail finding may carry a title, and a pass finding never does. The title is one sentence stating the wrong behavior and the condition under which it happens, naming the component, written from the caller's or user's side, so a consumer can file the finding as an issue under it. It carries no line numbers, commit hashes, code fragments or criterion phrase; those stay in evidence. The file may follow in parentheses. Keep it to about 90 characters. Before the document is written, every title is checked against the 120-character limit (output-schema.json findings[].title maxLength) and one over it is rewritten as a shorter sentence; a title is never clipped. Optional: a finding without one is still valid."
   },
   "verdict": {

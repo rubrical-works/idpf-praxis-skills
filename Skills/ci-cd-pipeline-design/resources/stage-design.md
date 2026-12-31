@@ -1,5 +1,5 @@
 # Stage Design Guide
-**Version:** v0.35.0
+**Version:** v0.36.0
 ## Build Stage
 ### Purpose
 Transform source code into deployable artifacts.

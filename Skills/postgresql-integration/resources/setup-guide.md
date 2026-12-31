@@ -1,5 +1,5 @@
 # PostgreSQL Setup Guide
-**Version:** v0.35.0
+**Version:** v0.36.0
 ## Environment Setup
 ### 1. Install PostgreSQL Client Library
 **Python and Node.js:** use the install commands in the `clientLibraries` block of [postgresql-integration.config.json](postgresql-integration.config.json).

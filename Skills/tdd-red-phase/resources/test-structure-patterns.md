@@ -1,5 +1,5 @@
 # Test Structure Patterns
-**Version:** v0.35.0
+**Version:** v0.36.0
 Patterns for organizing and structuring tests in the RED phase of TDD.
 ## Arrange-Act-Assert (AAA)
 ```python

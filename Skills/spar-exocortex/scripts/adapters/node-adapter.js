@@ -26,8 +26,14 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+// stdout carries the result envelope and nothing else. Everything written to
+// process.stdout from here on, the candidate's console output included, goes to
+// stderr.
+const writeEnvelope = process.stdout.write.bind(process.stdout);
+process.stdout.write = process.stderr.write.bind(process.stderr);
+
 function emit(obj) {
-  process.stdout.write(JSON.stringify(obj));
+  writeEnvelope(JSON.stringify(obj));
 }
 
 function parseArgs(argv) {

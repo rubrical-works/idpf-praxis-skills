@@ -1,5 +1,5 @@
 # AAA Pattern Template
-**Version:** v0.35.0
+**Version:** v0.36.0
 
 Template and examples for the Arrange-Act-Assert test structure pattern.
 

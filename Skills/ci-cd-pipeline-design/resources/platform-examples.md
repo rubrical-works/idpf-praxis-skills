@@ -1,5 +1,5 @@
 # Platform-Specific Examples
-**Version:** v0.35.0
+**Version:** v0.36.0
 ## GitHub Actions
 ### Complete Pipeline
 ```yaml

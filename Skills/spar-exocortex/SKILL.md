@@ -3,9 +3,9 @@ name: spar-exocortex
 description: Adversarial propose-attack-measure analyst for algorithmic and code-design problems. A baseline proposal is attacked with a concrete breaking input, a challenger takes a different approach, both run against a shared test harness, and a judge decides or demands round two. Use when a single plausible algorithm or code design needs stress-testing against a failing input before it is trusted.
 effort: high
 type: invokable
-version: "1.1.2"
+version: "1.1.3"
 frameworkCompatibility: ">=0.80.0"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-30"
 license: Complete terms in LICENSE.txt
 category: analysis
 relevantTechStack: [algorithms, data-structures, execution-validation, adversarial-analysis, json-schema]
@@ -140,6 +140,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/run-harness.js" --language <js|ts|python> \
 **Limits:**
 - Per-case timeout: `--execution-timeout-ms` (default 5000ms); an overrunning candidate is killed at latest 2s later and recorded `timeout`.
 - No memory cap is enforced.
+- A candidate may print: output goes to the adapter's stderr, outcome unchanged. Over 256 MB from one candidate on one case is recorded `error`.
 - A fresh process per candidate run separates state between cases, nothing more.
 ### Step 5 — Judge pass (third subagent)
 Judge reads baseline (with implementation), attacker output, challenger report (with implementation), execution results table. Output schema (`judge-output-schema.json`):

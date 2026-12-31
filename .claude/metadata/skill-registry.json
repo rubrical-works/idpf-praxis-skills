@@ -1,6 +1,6 @@
 {
   "generatedAt": "2020-01-01T00:00:00.000Z",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "skillCount": 65,
   "skills": [
     {
@@ -241,10 +241,10 @@
       "name": "diff-review",
       "description": "Lightweight, unanchored per-diff code review against an issue's acceptance criteria and the project charter, emitting machine-readable findings",
       "triggers": [],
-      "version": "1.8.0",
+      "version": "1.9.0",
       "frameworkCompatibility": ">=0.108.0",
-      "lastUpdated": "2026-12-26",
-      "checksum": "4733beb5df84e05ebb6c190f7f14a5a1402011600b1f6b4a79952e6e696b922d",
+      "lastUpdated": "2026-12-30",
+      "checksum": "707f84d0910c6a6a8a6fb943b6277bc81ebbd7f34d6460685b9a0f074530e0be",
       "category": "code-quality",
       "categoryLabel": "Code Quality",
       "relevantTechStack": [
@@ -1151,10 +1151,10 @@
       "name": "spar-exocortex",
       "description": "Adversarial propose-attack-measure analyst for algorithmic and code-design problems. A baseline proposal is attacked with a concrete breaking input, a challenger takes a different approach, both run against a shared test harness, and a judge decides or demands round two. Use when a single plausible algorithm or code design needs stress-testing against a failing input before it is trusted.",
       "triggers": [],
-      "version": "1.1.2",
+      "version": "1.1.3",
       "frameworkCompatibility": ">=0.80.0",
-      "lastUpdated": "2026-12-28",
-      "checksum": "6a3924e6eb639dcb4200dc5c9e70ee33a23d0ae06b013241f8ad376a58ef97ed",
+      "lastUpdated": "2026-12-30",
+      "checksum": "c775be1a84895183b2b070b3ba802df07c5ca9779a14c027b63bddcee365dbf4",
       "category": "analysis",
       "categoryLabel": "Analysis",
       "relevantTechStack": [

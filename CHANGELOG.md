@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0] - 2026-12-31
+
+`diff-review` now rates a finding that depends on a particular input as `low` unless it names what produces that input, and it no longer reports as a defect a behavior that a design decision record deliberately chose. Security faults and destruction of a user's files stay `high`. The `spar-exocortex` test harness now gives a candidate the same outcome whether or not it prints, and its header documents the failure output and the default timeout.
+
+**Upgrade notes:**
+- **Re-import the skills you use from this list:** `diff-review` 1.9.0 and `spar-exocortex` 1.1.3.
+- **`diff-review` may rate some findings lower than before.** A tool that acts on `impact` treats a `low` finding accordingly.
+- **A `spar-exocortex` candidate that prints more than 256 MB on one case is recorded as `error`.**
+- **Known issue:** `spar-exocortex` can record a wrong result as `pass`: a Python `True` matches an expected `1`, and a JavaScript Promise or `Map` matches `{}`. Earlier versions do the same (#629).
+
+### Changed
+- **`diff-review` asks a finding about input to name its source (#627).** A real file, a documented format or a tool's documented output.
+- **`diff-review` respects design decision records (#627).** It reads the records listed in its brief and reports a behavior they chose as `pass`.
+- **`spar-exocortex` documents its failure output and default timeout (#624).**
+
+### Fixed
+- **`spar-exocortex`: a candidate's printed output no longer turns its result into an `error` (#620).** Applies to JavaScript, TypeScript and Python candidates.
+
+### Repository
+- **The authoring check sees hook scripts run behind a wrapper with options (#622).**
+- **The check's shell tokenizer is split into testable parts (#623).**
+- **Development dependencies with `npm audit` advisories are updated (#628).** None were runtime dependencies.
+
 ## [0.35.0] - 2026-12-29
 
 A new `install-obsidian` skill installs, updates or uninstalls Obsidian on Windows, macOS and Linux, and changes nothing until you ask it to. The `railway-project-setup` and `vercel-project-setup` deploy templates now install their command-line tools at an exact version, so a newly published release is not run with your deploy token until you choose it. The `spar-exocortex` test harness now explains bad arguments and unusable test case files instead of ignoring them or stopping with a stack trace.

@@ -15,7 +15,7 @@ A lightweight, unanchored per-diff code review: a reviewer agent reads one commi
 > This is one approach. Adapt it to your project's structure.
 
 1. Install the skill into your project (for example by placing it at `.claude/skills/diff-review/`).
-2. When a branch is ready to merge, spawn a **read-only** agent with the prompt in the Worked Example below, filling in the commit range, the issue's acceptance criteria and the charter path. Give it nothing else: no summary of the change, no description from the implementer, no prior review.
+2. When a branch is ready to merge, spawn a **read-only** agent with the prompt in the Worked Example below, filling in the commit range, the issue's acceptance criteria, the charter path and the design decision records that name a changed file (`none` when there are none). Give it nothing else: no summary of the change, no description from the implementer, no prior review.
 3. Parse the agent's final message as JSON and validate it against `.claude/skills/diff-review/output-schema.json`.
 4. Act on `verdict`: `fail` blocks the merge, `warn` merges with the findings attached, `pass` merges. Route each `findings[]` entry by its `criterion` id.
 
@@ -36,13 +36,19 @@ Inputs:
   Files to modify: src/routes/sessions.js, src/auth/verify.js, tests/routes/sessions.test.js
 - Charter: CHARTER.md
 - Domain ids: none
+- Design decision records that name a changed file: docs/decisions/session-errors.md
 
 Not inputs: you have not been given the implementer's summary, and you must not
 ask for it or infer one from commit messages. Judge the diff against the
-acceptance criteria and the charter only.
+acceptance criteria and the charter only, with one exception: the design
+decision records listed above.
 
 Procedure:
-1. Read .claude/skills/diff-review/review-criteria.json from disk.
+1. Read .claude/skills/diff-review/review-criteria.json from disk. Read every design
+   decision record listed above. A behavior a record deliberately chose is not a
+   defect: report it as pass under the criterion that would have raised it, with
+   evidence citing the record. A record added or edited within main..work/142
+   excuses nothing in that range.
 2. Count first: run git diff --numstat main...work/142 (three dots: merge-base form) and
    git log --oneline main..work/142 (two dots: the commit range).
    Record the file list, line counts and commits in the budget block before reading any hunk.
@@ -224,7 +230,7 @@ A tech-stack detector that matches a substring where a whole word is meant:
   "range": "main..work/202",
   "budget": { "filesListed": 1, "filesReadInFull": 1, "diffLinesListed": 2, "diffLinesRead": 4, "countedNotRead": [], "binaryFiles": [], "lineCountBasis": "function-context" },
   "findings": [
-    { "criterion": "edge-input", "file": "src/charter/detect-stack.js", "line": 5, "status": "warn", "evidence": "includes() is a substring match: 'JavaScript' yields java and 'Django' yields go. The lowercase comparison is wanted, but the match must be whole-word." }
+    { "criterion": "edge-input", "file": "src/charter/detect-stack.js", "line": 5, "status": "warn", "evidence": "includes() is a substring match: 'JavaScript' yields java and 'Django' yields go. The input is the Tech Stack table of the project's CHARTER.md, a real file whose rows name JavaScript and Django. The lowercase comparison is wanted, but the match must be whole-word." }
   ],
   "verdict": "warn"
 }
@@ -424,7 +430,7 @@ A reviewer once passed this as "outside AC scope". Under the policy it is an `ed
   "range": "main..work/207",
   "budget": { "filesListed": 1, "filesReadInFull": 1, "diffLinesListed": 4, "diffLinesRead": 6, "countedNotRead": [], "binaryFiles": [], "lineCountBasis": "function-context" },
   "findings": [
-    { "criterion": "edge-input", "file": "src/cli/status.js", "line": 9, "status": "warn", "outsideScope": true, "evidence": "sort() with no comparator orders the issue numbers as strings, so [9, 10] prints as [10, 9] in both the JSON and the text output. No acceptance criterion asks for the sort; the defect is in the changed hunk all the same." }
+    { "criterion": "edge-input", "file": "src/cli/status.js", "line": 9, "status": "warn", "outsideScope": true, "evidence": "sort() with no comparator orders the issue numbers as strings, so [9, 10] prints as [10, 9] in both the JSON and the text output. The numbers are the integer issue numbers the GitHub REST API documents, so any repository with both a one-digit and a two-digit issue number produces such a list. No acceptance criterion asks for the sort; the defect is in the changed hunk all the same." }
   ],
   "verdict": "warn"
 }

@@ -1,5 +1,5 @@
 # Common Playwright Errors and Solutions
-**Version:** v0.35.0
+**Version:** v0.36.0
 Install, launch and CI-environment errors. Commands are named by their field in `playwright-setup.config.json`, read at SKILL.md Step 0.
 ## Installation Errors
 ### "Executable doesn't exist"

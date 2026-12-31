@@ -1,5 +1,5 @@
 # Skills Maintenance Process
-**Version:** v0.35.0
+**Version:** v0.36.0
 
 **Purpose:** Define the process for reviewing, updating, versioning, and releasing skills in the IDPF Framework.
 
@@ -26,7 +26,7 @@
 | common-errors | 1.1.0 | 2026-12-24 | Active |
 | debate-prism | 1.0.2 | 2026-05-18 | Active |
 | desktop-app-sandbox-e2e | 1.1.0 | 2026-12-24 | Active |
-| diff-review | 1.8.0 | 2026-12-26 | Active |
+| diff-review | 1.9.0 | 2026-12-30 | Active |
 | digitalocean-app-setup | 2.1.1 | 2026-12-26 | Active |
 | docker-development | 1.0.0 | 2026-12-24 | Active |
 | drawio-generation | 1.0.0 | 2026-03-17 | Active |
@@ -68,7 +68,7 @@
 | responsibility-gate | 1.0.5 | 2026-12-28 | Active |
 | seo-optimization | 1.0.0 | 2026-04-01 | Active |
 | sinatra-setup | 2.1.0 | 2026-12-22 | Active |
-| spar-exocortex | 1.1.2 | 2026-12-28 | Active |
+| spar-exocortex | 1.1.3 | 2026-12-30 | Active |
 | sqlite-integration | 2.1.0 | 2026-12-22 | Active |
 | tdd-failure-recovery | 1.0.0 | 2026-04-02 | Active |
 | tdd-green-phase | 1.0.0 | 2026-04-01 | Active |

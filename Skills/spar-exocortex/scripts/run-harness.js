@@ -14,10 +14,16 @@
  *                       [--challenger <impl-file>] \
  *                       [--timeout-ms N]
  *
+ * --timeout-ms is the limit for one candidate on one case (default 5000 ms).
+ * What a candidate prints goes to the adapter's stderr and does not change its
+ * outcome, up to 256 MB per case.
+ *
  * cases.json shape:
  *   [{ "name": "case-id", "input": <any>, "expected": <any>, "kind": "standard"|"attacker"|"edge" }]
  *
  * Output: JSON array of per-case results (one per candidate × case).
+ * A run that cannot start or finish instead prints
+ * {"ok": false, "error": "<message>"} on stdout and exits with status 2.
  * The adapter is selected from --language:
  *   js, ts → node-adapter.js
  *   python → python-adapter.py (run by the first of python3, python, py -3
@@ -30,12 +36,15 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ADAPTERS_DIR = path.join(__dirname, 'adapters');
 // Largest delay a Node timer takes; far larger values make spawnSync throw.
 const MAX_TIMEOUT_MS = 2147483647;
+// Output captured from one adapter run, a candidate's own printing included.
+const MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
 
 const FLAGS = new Map([
   ['--language', 'language'],
@@ -79,6 +88,10 @@ function resolvePython(probe = spawnSync) {
   return null;
 }
 
+/**
+ * How to run the adapter for `language`: `{ cmd, pre, script }`, or null for an
+ * unsupported language. There is no `cmd` when no usable Python is found.
+ */
 function adapterCommand(language) {
   if (language === 'js' || language === 'ts') {
     return { cmd: 'node', pre: [], script: path.join(ADAPTERS_DIR, 'node-adapter.js') };
@@ -96,6 +109,11 @@ function shorten(text) {
   return t.length <= 600 ? t : `${t.slice(0, 300)} ... ${t.slice(-300)}`;
 }
 
+/**
+ * Run one candidate on one case in its own adapter process. Returns what the
+ * adapter printed, or a `timeout` or `error` result when the harness has to
+ * kill it, cannot start it or cannot parse its output.
+ */
 function runOne(adapter, language, candidateName, candidateFile, caseFile, caseName, timeoutMs) {
   // nosemgrep: detect-child-process -- adapter.cmd is `node` or a name from PYTHON_COMMANDS (see adapterCommand), and the arguments are an array passed with no shell
   const r = spawnSync(adapter.cmd, [
@@ -107,12 +125,15 @@ function runOne(adapter, language, candidateName, candidateFile, caseFile, caseN
     '--candidate-name', candidateName,
     '--case-name', caseName,
     '--timeout-ms', String(timeoutMs)
-  ], { encoding: 'utf8', timeout: timeoutMs + 2000 });
+  ], { encoding: 'utf8', timeout: timeoutMs + 2000, maxBuffer: MAX_OUTPUT_BYTES });
 
   // The adapters' own limits do not cover every hang (a looping solve() in the
   // Node adapter, any Python candidate on Windows), so the kill is a timeout.
   if (r.error && r.error.code === 'ETIMEDOUT') {
     return { candidate: candidateName, case: caseName, outcome: 'timeout', errorMessage: `timed out: no result within ${timeoutMs}ms, killed by the harness` };
+  }
+  if (r.error && r.error.code === 'ENOBUFS') {
+    return { candidate: candidateName, case: caseName, outcome: 'error', errorMessage: `candidate output exceeded ${MAX_OUTPUT_BYTES} bytes, killed by the harness` };
   }
   if (r.error) {
     return { candidate: candidateName, case: caseName, outcome: 'error', errorMessage: `adapter spawn failed: ${r.error.message}` };
@@ -170,7 +191,7 @@ function main() {
   const cases = readCases(args.cases);
   let tmpDir;
   try {
-    tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'spar-harness-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spar-harness-'));
   } catch (e) {
     fail(`Cannot create a temp directory: ${e.message}`);
   }
